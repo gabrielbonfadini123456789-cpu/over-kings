@@ -858,7 +858,7 @@ function newGame() {
 function migrate(s) {
   if (!s || typeof s !== "object" || !Array.isArray(s.blds)) return null;
   const d = newGame(), o = { ...d, ...s };
-  o.res = { ...d.res, ...(s.res || {}) }; o.army = { ...d.army, ...(s.army || {}) }; o.trained = { ...d.trained, ...(s.trained || {}) };
+  o.res = { ...d.res, ...(s.res || {}) }; o.army = { ...d.army, ...(s.army || {}) }; o.trained = { ...d.trained, ...(s.trained || {}) }; for (const k in U) { o.army[k] = Math.max(0, +o.army[k] || 0); o.trained[k] = Math.max(0, +o.trained[k] || 0); }
   o.opts = { ...d.opts, ...(s.opts || {}) }; o.daily = { ...d.daily, ...(s.daily || {}) };
   for (const k of ["heroes", "missions", "flags", "cleared"]) o[k] = s[k] && typeof s[k] === "object" ? s[k] : {};
   o.items = Array.isArray(s.items) ? s.items.filter(i => i && ITEM_SLOTS[i.slot]) : []; o.tower = { ...d.tower, ...(s.tower || {}) }; o.ach = s.ach && typeof s.ach === "object" ? s.ach : {};
@@ -6137,9 +6137,10 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 32;
+const NEWS_V = 33;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 33, t: "Novidades da versão 33", l: ["<b>5 tropas novas</b>, uma para cada nível do Quartel: <b>Machadeiro Anão</b> (nível 1), <b>Batedora Élfica</b> (2), <b>Assassina das Sombras</b> (3), <b>Mago de Batalha</b> (4) e <b>Ogro de Guerra</b> (5). Todas sobem até o nível 5.", "Corrigido o aviso de erro da Arena que aparecia na tela."] },
   { v: 32, t: "Novidades da versão 32", l: ["<b>Ruínas</b>: prédio destruído agora vira escombros de verdade, com paredes quebradas, vigas queimadas e fumaça, até ser reconstruído.", "<b>Nova tropa: Goblin Saqueador</b> (Quartel nível 2). Ele ignora as defesas e corre direto para fazendas, serrarias, pedreiras, casas e armazéns, com dano em dobro neles.", "<b>Níveis das tropas</b>: no Exército, melhore cada tropa até o nível 5. Cada nível dá +15% de ataque e vida. O Quartel precisa estar no mesmo nível.", "<b>Heróis da Ilha das Marés</b>: Durgan chega quando o castelo da ilha estiver no nível 3, e Sylwen no nível 5."] },
   { v: 31, t: "Novidades da versão 31", l: ["<b>Saquear vilas</b>: no botão <b>SAQUEAR</b> (ou na Arena), procure uma vila, veja o saque e ataque com as suas tropas. Cada prédio destruído entrega recursos. Ganhe até 3 estrelas.", "<b>Alcance das defesas</b>: cada defesa atira só dentro do seu círculo. Toque numa torre para ver o círculo, o dano e o alvo. No editor de layout, use o botão <b>Alcances</b>.", "<b>Layouts prontos de defesa</b> para o Castelo 3 até o 10, com link: no Castelo, em <b>Layouts da vila</b>. Você também pode mandar o link do seu layout para os amigos.", "<b>Mover árvores e rochas</b>: pagou 1 gema uma vez, aquele objeto fica livre para mover de graça para sempre.", "Os corais agora se chamam <b>Escamas de Coral Mágicas</b>, e o arquimago <b>Valdric</b> ganhou um retrato novo, bem mais detalhado."] },
   { v: 30, t: "Novidades da versão 30", l: ["<b>Recursos rebalanceados</b>: a comida agora também é usada nas obras, e pedra e madeira ficaram mais fáceis. Começo rápido, e fica mais puxado aos poucos.", "<b>Editor de layout</b>: toque no <b>Castelo</b> e em <b>Layouts da vila</b>. São 3 layouts: o ★ principal é a sua vila, e os outros dois você monta à vontade.", "<b>Vários construtores na mesma obra</b>: use o botão do martelo ao lado da tela, ou abra a obra e toque em +.", "<b>Casinhas dos construtores</b>: cada construtor tem a sua. Eles vão até a obra martelar e, sem trabalho, voltam para descansar."] },
@@ -6499,7 +6500,7 @@ function openArmy() {
   openModal("Exército", () => {
     const ql = quartelLvl(), F = fixOf();
     let h = `<div class="card"><div class="row" style="justify-content:space-between"><b>Tropas: ${sum(S.army)} / ${armyCap()}</b><span class="cost">${icon("sword")} ${power(S.army, heroMods(S.leader))}</span></div>
-      <div class="muted">${ql ? `Quartel nível ${ql} · as tropas ficam prontas na hora` : "Construa um Quartel para treinar tropas."}<br>Lanceiro vence Cavaleiro · Cavaleiro vence Arqueiro · Arqueiro vence Lanceiro · Goblin vai direto nos recursos<br>Melhore cada tropa até o nível 5 (precisa do Quartel no mesmo nível).</div></div>`;
+      <div class="muted">${ql ? `Quartel nível ${ql} · as tropas ficam prontas na hora` : "Construa um Quartel para treinar tropas."}<br>Lanceiro vence Cavaleiro · Cavaleiro vence Arqueiro · Arqueiro vence Lanceiro · Goblin vai direto nos recursos · Ogro derruba muralhas<br>Melhore cada tropa até o nível 5 (precisa do Quartel no mesmo nível).</div></div>`;
     for (const k in U) {
       const u = U[k], ok = ql >= u.q;
       h += `<div class="card li"><div class="pic">${unitThumb(k, "")}</div><div class="g">
@@ -7119,7 +7120,7 @@ function cleanVil(v) {
 }
 { const cc0 = cleanCard; cleanCard = function (d, id) { const c = cc0(d, id); if (c && d && d.vil) c.vil = cleanVil(d.vil); return c; }; }
 function withReal(fn) { if (!ATK) return fn(); const k = S.blds; S.blds = ATK.real; try { return fn(); } finally { S.blds = k; } }
-{ const ac0 = arenaCard; arenaCard = function () { return withReal(() => { const c = ac0(); c.vil = { blds: homeBlds().filter(b => b.lvl > 0 && B[b.type] && !PRE_WATER.has(b.type) && !B[b.type].water).slice(0, 400).map(b => [b.type, b.x, b.y, b.lvl]), loot: {} }; for (const k in RES) c.vil.loot[k] = Math.floor((S.res[k] || 0) * .2); return c; }); }; }
+{ const ac0 = arenaCard; arenaCard = function () { return withReal(() => { const c = ac0(); c.vil = { blds: homeBlds().filter(b => b.lvl > 0 && B[b.type] && !PRE_WATER.has(b.type) && !B[b.type].water).slice(0, 400).map(b => b.type + "," + b.x + "," + b.y + "," + b.lvl).join(";"), loot: {} }; for (const k in RES) c.vil.loot[k] = Math.floor((S.res[k] || 0) * .2); return c; }); }; }
 { const s1 = saveData; saveData = function () { if (!ATK) return s1(); return withReal(() => JSON.parse(JSON.stringify(s1()))); }; }
 setInterval(() => safe("arena", () => { if (!ATK && !LE && CUR === "home" && S && S.intro) arenaPush(false); }), 120000);
 function atkFind() {
@@ -7184,7 +7185,7 @@ function atkUnit(type, gx, gy) {
   const md = heroMods(S.leader), ra = 1 + .06 * rsc("taticas"), rh = 1 + .06 * rsc("medicina");
   if (type === "hero") { const st = heroStats(S.leader); const hp = st.hp * 6 * rh; return { hero: S.leader, type: "hero", team: 0, x: gx, y: gy, hp, max: hp, dps: st.atk * 1.8 * ra, range: st.ranged ? 3 : .8, sp: 1.4, cd: 0, step: 0, alive: true, die: 0 }; }
   const kL = ATK_K[ATK.myL] || 1, u = U[type], hp = u.hp * 15 * (md.hp || 1) * rh * kL * ulvM(type), dps = u.atk * 3 * (1 + (md.atk[type] || 0)) * ra * kL * ulvM(type);
-  return { type, team: 0, x: gx, y: gy, hp, max: hp, dps, range: u.ranged ? 3 : .75, sp: type === "cavaleiro" ? 1.7 : type === "goblin" ? 2.1 : 1.3, cd: Math.random() * .5, step: Math.random() * 6, alive: true, die: 0, def: type === "cavaleiro", gob: type === "goblin" };
+  return { type, team: 0, x: gx, y: gy, hp, max: hp, dps, range: u.ranged ? (type === "batedora" || type === "magobat" ? 3.5 : 3) : type === "ogro" ? 1 : .75, sp: u.asp || (type === "cavaleiro" ? 1.7 : type === "goblin" ? 2.1 : 1.3), cd: Math.random() * .5, step: Math.random() * 6, alive: true, die: 0, def: type === "cavaleiro", gob: type === "goblin" };
 }
 function atkDrop(gx, gy) {
   const A = ATK; if (!A || A.phase === "end") return false;
@@ -7236,7 +7237,7 @@ function atkTick(dt) {
     if (u.tgt && u.tgt.dead) u.tgt = null; if (u.wall && u.wall.dead) u.wall = null;
     if (!u.tgt) u.tgt = atkPick(u);
     const T = u.wall || u.tgt; if (!T) { u.step += dt * 2; continue; }
-    if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u.cd = 1; atkHit(T, u.dps * (u.gob && isLootB(T) ? 2 : 1)); } }
+    if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u.cd = 1; atkHit(T, u.dps * (u.gob && isLootB(T) ? 2 : 1) * (u.type === "ogro" && isWallT(T.type) ? 3 : 1)); } }
     else {
       const f = fpOf(T.type), dx = T.x + f / 2 - u.x, dy = T.y + f / 2 - u.y, dd = Math.hypot(dx, dy) || 1, s = u.sp * dt, nx = u.x + dx / dd * s, ny = u.y + dy / dd * s;
       const wb = bldAt(Math.floor(nx), Math.floor(ny));
@@ -7539,6 +7540,37 @@ function ulvUp(k) {
   const c = ulvCost(k, L + 1); if (!canPay(c)) return fail("Recursos insuficientes.");
   pay(c); S.ulv[k] = L + 1; sfx("build"); toast(`${U[k].n} agora é nível ${L + 1}! (+15% de ataque e vida)`, "sword"); changed();
 }
+/* =====================================================================
+   v33: correção da Arena (o Firebase não aceita lista dentro de lista) e
+   uma tropa nova para cada nível do Quartel.
+   ===================================================================== */
+/* --- 1) Arena: a vila vai para a nuvem como texto "tipo,x,y,nível;..." --- */
+function cleanVil(v) {
+  if (!v || typeof v !== "object") return null;
+  let arr = v.blds;
+  if (typeof arr === "string") arr = arr.split(";").slice(0, 400).map(s => s.split(","));
+  if (!Array.isArray(arr)) return null;
+  const n = x => Math.max(0, Math.min(1e6, Math.floor(+x || 0)));
+  const blds = arr.slice(0, 400).filter(e => Array.isArray(e) && B[e[0]] && !PRE_WATER.has(e[0]) && !B[e[0]].water).map(e => [String(e[0]), Math.min(N - 1, n(e[1])), Math.min(N - 1, n(e[2])), Math.max(1, Math.min(10, n(e[3]) || 1))]);
+  const loot = {}; for (const k in RES) loot[k] = Math.min(400000, n(v.loot && v.loot[k]));
+  return blds.length ? { blds, loot } : null;
+}
+/* --- 2) tropas novas: uma para cada nível do Quartel --- */
+Object.assign(U, {
+  anao: { n: "Machadeiro Anão", atk: 5, hp: 17, def: 5, spd: 3, cost: { comida: 30, ouro: 20, pedra: 10 }, t: 8, q: 1, beats: "goblin", asp: 1.15, d: "Baixinho e muito resistente: aguenta pancada na linha de frente." },
+  batedora: { n: "Batedora Élfica", atk: 7, hp: 9, def: 1, spd: 6, ranged: true, cost: { comida: 30, madeira: 25, ouro: 20 }, t: 9, q: 2, beats: "lanceiro", asp: 1.5, d: "Atira magia de longe, um pouco mais longe que o Arqueiro." },
+  assassina: { n: "Assassina das Sombras", atk: 12, hp: 10, def: 2, spd: 9, cost: { comida: 40, ouro: 45 }, t: 10, q: 3, beats: "arqueiro", asp: 2.2, d: "Muito rápida e com muito dano, mas pouca vida." },
+  magobat: { n: "Mago de Batalha", atk: 14, hp: 10, def: 1, spd: 4, ranged: true, cost: { comida: 60, ouro: 70, madeira: 30 }, t: 14, q: 4, beats: "lanceiro", asp: 1.2, d: "Bola de fogo de longe: dano alto. Fica atrás das outras tropas." },
+  ogro: { n: "Ogro de Guerra", atk: 14, hp: 45, def: 6, spd: 3, cost: { comida: 120, ouro: 90 }, t: 20, q: 5, beats: "cavaleiro", asp: 1.1, d: "Enorme e cheio de vida. Derruba muralhas com dano triplo." },
+});
+const TROOP_LOOK = {
+  anao: t => ({ type: "anao", body: t ? "#4a4458" : "#8a5a2a", trim: t ? "#f0443a" : "#ffd23f", beard: "#c8743a", nocrown: 1, plain: 1 }),
+  batedora: t => ({ type: "elfa", body: t ? "#4a4458" : "#2f9a5a", trim: t ? "#f0443a" : "#ffd23f", hair: "#e8c070", nocrown: 1, orb: "#7dff8a" }),
+  assassina: t => ({ type: "ladra", body: t ? "#3a3448" : "#3a3a5a", trim: t ? "#f0443a" : "#5ab0ff", cape: t ? "#2a1a2a" : "#22223a", nocrown: 1 }),
+  magobat: t => ({ type: "mago", body: t ? "#4a4458" : "#c0401e", trim: t ? "#f0443a" : "#ffd23f", hat: t ? "#3a3448" : "#a0301a", orb: "#ff8a20", beard: "#d8d8e0", nocrown: 1 }),
+  ogro: t => ({ type: "orc", body: t ? "#4a3a30" : "#6a4a2a", trim: t ? "#f0443a" : "#c8d2de", skin: "#8aa850", nocrown: 1 }),
+};
+{ const sl1 = soldierLook; soldierLook = function (type, team) { return TROOP_LOOK[type] ? TROOP_LOOK[type](team) : sl1(type, team); }; }
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
