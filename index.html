@@ -876,7 +876,7 @@ function migrate(s) {
   return o;
 }
 /* ---------- VERSÃO DE TESTE: vila bonita já no máximo (castelo 5), save separado, sem conta ---------- */
-const TEST_V = "26";   // muda quando a vila de teste precisa ser refeita no máximo
+const TEST_V = "27";   // muda quando a vila de teste precisa ser refeita no máximo
 function testVillage() {
   const t = Date.now(), s = newGame(); S = s;
   s.blds = [{ ...s.blds[0], lvl: 10 }, { id: 2, type: "doca", x: CX, y: 0, lvl: B.doca.max, until: 0, stored: 0, last: t }]; s.nextId = 3;
@@ -1175,7 +1175,7 @@ const CASTLE_UP = {
   10: { cost: { ouro: 90000, madeira: 85000, pedra: 80000, essencia: 500 }, t: 28800 },
 };
 function costOf(type, L) { if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; } if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost }; const c = {}; for (const k in B[type].cost) c[k] = Math.round(B[type].cost[k] * COST_G[L]); return c; }
-function timeOf(type, L) { const e = 1 - .08 * rsc("engenharia"); if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
+function timeOf(type, L) { if (isWallT(type) && castleLvl() <= 10) return 0; const e = 1 - .08 * rsc("engenharia"); if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
 function rateOf(b) { return B[b.type].prod ? Math.round(B[b.type].rate * b.lvl * prodMult(b) * 10) / 10 : 0; }
 function capOfBuilding(b) { return B[b.type].prod ? B[b.type].rate * b.lvl * 30 : 0; }   // guarda 30 min de produção
 function capRes() { let c = 400 + castleLvl() * 300; allBlds().forEach(b => { if (b.type === "armazem") c += b.lvl * 500; }); return TEST ? Math.max(c, 99999) : c; }
@@ -1236,6 +1236,7 @@ function defense() {
 function raidPower() { const L = castleLvl(); return Math.round([0, 60, 70, 180, 420, 800, 1250][L] + Math.min(S.raidsWon || 0, 10) * (L <= 2 ? 5 : 15)); }   // ataques fracos no começo
 
 function accrue(b, t) {
+  if (b.brk || b.rep) { b.last = t; return; }   // v27: quebrado não produz
   if (!B[b.type].prod || b.lvl < 1 || b.until) return;
   b.stored = Math.min(capOfBuilding(b), b.stored + rateOf(b) * (t - b.last) / 60000);
   b.last = t;
@@ -1249,18 +1250,6 @@ function addXp(n) {
    AÇÕES
    ===================================================================== */
 function fail(msg, ic) { sfx("error"); toast(msg, ic); }
-function collect(id) {
-  const b = S.blds.find(x => x.id === id); if (!b) return;
-  accrue(b, now());
-  const res = B[b.type].prod, amount = Math.floor(b.stored), space = SPECIAL[res] ? 1e9 : Math.max(0, capRes() - S.res[res]);
-  const got = Math.min(amount, space);
-  if (amount <= 0) return toast("Nada para coletar ainda.");
-  if (got <= 0) return fail(`Limite de ${RES[res]} cheio! Construa um Armazém.`, res);
-  S.res[res] += got; b.stored -= got; S.flags.collected = true; dq("collect");
-  addXp(Math.max(1, Math.ceil(got / 25)));
-  const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + got, res); sfx("coin");
-  changed();
-}
 function placeBuilding(type, x, y) {
   if (!canPlaceFp(x, y, fpOf(type), undefined, type)) return fail("Não dá para construir aqui.");
   if (count(type) >= limitOf(type)) return fail("Evolua o Castelo para construir mais deste prédio.");
@@ -1268,19 +1257,22 @@ function placeBuilding(type, x, y) {
   const c = costOf(type, 1); if (!canPay(c)) return fail("Recursos insuficientes.");
   pay(c);
   const t = now();
-  if (instantT(type)) { S.blds.push({ id: S.nextId++, type, x, y, lvl: 1, until: 0, stored: 0, last: t }); hapC.t = 0; const p = iso(x + .5, y + .5); sparkle(p.x, p.y - 20); addXp(2); }
+  if (instantT(type) || timeOf(type, 1) <= 0) { S.blds.push({ id: S.nextId++, type, x, y, lvl: 1, until: 0, stored: 0, last: t }); hapC.t = 0; const p = iso(x + .5, y + .5); sparkle(p.x, p.y - 20); addXp(2); }
   else S.blds.push({ id: S.nextId++, type, x, y, lvl: 0, until: t + (tutFast() ? Math.min(6000, timeOf(type, 1)) : timeOf(type, 1)), stored: 0, last: t });
   if ((type !== "muralha" && !instantT(type)) || count(type) >= limitOf(type) || !canPay(costOf(type, 1))) cancelPlace();
   dust(x + .5, y + .5); sfx("chop"); changed();
 }
 function upgrade(id) {
   const b = S.blds.find(x => x.id === id); if (!b || b.until) return;
+  if (isBroken(b)) return fail("Espere a reconstrução terminar.");
+  if (castleGate(b) && castleMissing().length) return fail("Construa tudo o que este nível do castelo libera antes de evoluir.", "castle");
   const L = b.lvl + 1;
   if (L > B[b.type].max) return;
   if (b.type !== "castelo" && L > mapLvl()) return fail("Evolua o Castelo primeiro.");
-  if (busyBuilders() >= MAX_BUILDERS) return fail("Todos os construtores estão ocupados.");
+  if (!isWallT(b.type) && busyBuilders() >= MAX_BUILDERS) return fail("Todos os construtores estão ocupados.");
   const c = costOf(b.type, L); if (!canPay(c)) return fail("Recursos insuficientes.");
   accrue(b, now()); pay(c);
+  if (timeOf(b.type, L) <= 0) { b.lvl = L; b.last = now(); const cc = bCenter(b); sparkle(cc.x, cc.y - 20); addXp(2); toast(`${B[b.type].n} nível ${L}!`, "star"); sfx("build"); dirtyGround = true; for (const k in last) delete last[k]; changed(); return; }   // v27: muros e portões na hora
   b.until = now() + (tutFast() ? Math.min(8000, timeOf(b.type, L)) : timeOf(b.type, L));
   closeModal(); toast(`Evoluindo ${B[b.type].n} para nível ${L}`); sfx("chop"); changed();
 }
@@ -1393,6 +1385,7 @@ function openChest() {
 }
 function startMove(id) {
   const b = S.blds.find(x => x.id === id); if (!b || b.until || b.type === "castelo") return;
+  if (isBroken(b)) return fail("Espere a reconstrução terminar.");
   placing = { move: id, type: b.type }; closeModal();
   $("placetxt").textContent = `Toque no novo lugar`;
   $("placebar").classList.remove("hidden");
@@ -2099,6 +2092,7 @@ const raidFoe = () => S.raid && S.raid.pirate ? "os Piratas da Maré Negra" : "o
 function raidOutcome() {
   const def = defense(), atk = Math.round(S.raid.power * (.9 + Math.random() * .2)), win = def >= atk;
   const out = { win, def, atk, pirate: !!S.raid.pirate };
+  out.broken = pickBreaks(win, out.pirate);
   if (win) out.loot = { ouro: 60 + S.raid.power, comida: 40 + Math.round(S.raid.power / 2) };
   else {
     out.lost = {}; for (const k in RES) out.lost[k] = Math.floor(S.res[k] * (castleLvl() <= 2 ? .05 : castleLvl() === 3 ? .1 : .15));
@@ -2108,12 +2102,14 @@ function raidOutcome() {
 }
 function applyRaid(out, away) {
   S.raid = null; S.raidsTotal = (S.raidsTotal || 0) + 1;
+  if (CUR === "home") (out.broken || []).forEach(id => breakBld(S.blds.find(b => b.id === id), false));
+  const nRep = startRepairs();
   if (out.win) { give(out.loot); S.raidsWon = (S.raidsWon || 0) + 1; addXp(30); sfx("win"); dq("raid"); }
   else { for (const k in out.lost) S.res[k] -= out.lost[k]; for (const k in out.troops) S.army[k] = Math.max(0, S.army[k] - out.troops[k]); sfx("lose"); }
   scheduleRaid(now()); changed();
   openModal(out.win ? "Vila defendida!" : "A vila foi saqueada", () => `
     <p class="story">${away ? `Enquanto você estava fora, ${out.pirate ? "piratas desembarcaram na praia" : "os Corvos de Ferro atacaram"}. ` : ""}${out.win ? "Suas muralhas, torres e soldados expulsaram os invasores!" : "Os invasores romperam as defesas e levaram parte dos recursos."}</p>
-    <div class="card"><div class="cost"><span>${icon("shield")} Defesa ${out.def}</span><span>${icon("sword")} Ataque ${out.atk}</span></div></div>
+    ${nRep ? `<div class="card"><h3>${icon("hammer")} ${nRep} ${nRep > 1 ? "construções quebradas" : "construção quebrada"}</h3><div class="muted">Os aldeões já estão reconstruindo tudo sozinhos, de graça. Acompanhe a barrinha verde em cima de cada uma.</div></div>` : ""}<span>${icon("sword")} Ataque ${out.atk}</span></div></div>
     ${out.win ? `<div class="card"><h3>Saque recuperado</h3><div class="cost">${costHtml(out.loot, false)}</div></div>`
       : `<div class="card"><h3>Perdas</h3><div class="cost">${costHtml(out.lost, false)}</div><div class="muted">${Object.keys(out.troops).filter(k => out.troops[k]).map(k => `${U[k].n} ${out.troops[k]}`).join(" · ") || "Nenhuma tropa perdida"}</div></div>
       <p class="muted">Dica: construa Torres e Muralhas, treine tropas e recrute Brom para aumentar a defesa.</p>`}
@@ -2149,6 +2145,8 @@ let dirtyGround = true;
 function tick() {
   const t = now(); let dirty = false;
   S.blds.forEach(b => {
+    if (b.rep && b.rep.e <= t) { b.rep = 0; b.last = t; dirty = true; const c = bCenter(b); sparkle(c.x, c.y - B[b.type].h / 2); }
+    if (b.brk && !raidAnim) { b.brk = 0; b.rep = { s: t, e: t + repairMs(b) }; dirty = true; }
     if (b.until && b.until <= t) {
       b.lvl++; b.until = 0; b.last = t; dirty = true;
       addXp(10 * b.lvl);
@@ -4428,7 +4426,7 @@ function updateRaid(dt) {
   });
   if (R.shotT > .45) {
     R.shotT = 0; R.vol = (R.vol || 0) + 1;
-    S.blds.filter(b => b.lvl > 0 && !b.until && (b.type === "torre" || b.type === "castelo" || b.type === "torremago" || (b.type === "canhao" && R.vol % 3 === 0))).forEach(b => {
+    S.blds.filter(b => b.lvl > 0 && !b.until && !b.brk && (b.type === "torre" || b.type === "castelo" || b.type === "torremago" || (b.type === "canhao" && R.vol % 3 === 0))).forEach(b => {
       const c = bCenter(b); let best = null, bd = 99;
       R.raiders.forEach(r => { if (!r.alive) return; const d = Math.hypot(r.x - (b.x + .5), r.y - (b.y + .5)); if (d < bd) { bd = d; best = r; } });
       const range = b.type === "canhao" ? 13 : 9;
@@ -4451,6 +4449,7 @@ function updateRaid(dt) {
       } else if (s.r.alive && (R.killed < target || (s.spell && R.killed < R.kills))) { s.r.alive = false; R.killed++; dust(s.r.x, s.r.y); sfx("hit"); }
     }
   }
+  (R.out.broken || []).forEach((id, i, A) => { R.bk = R.bk || {}; if (R.bk[id] || R.t < 2 + i * (R.dur - 4) / Math.max(1, A.length)) return; R.bk[id] = 1; breakBld(S.blds.find(b => b.id === id), true); });   // v27: invasores derrubam prédios
   if (R.t >= R.dur) {
     R.raiders.forEach(r => { if (r.alive && R.killed < R.kills) { r.alive = false; R.killed++; dust(r.x, r.y); } });
     raidAnim = null; applyRaid(R.out, false); renderSpellbar();
@@ -4509,10 +4508,10 @@ function draw(time) {
   if (placing) {
     const fp = fpOf(placing.type), ign = placing.move;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (freeTile(x, y, ign)) { const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], "rgba(140,255,120,.2)"); }
-    if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
+    if (placing.row) drawRowGhost(); else if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
   }
   const objs = [];
-  S.blds.forEach(b => { if (placing && placing.move === b.id) return; const f = fpOf(b.type); objs.push({ d: b.x + b.y + f * 2 - 1, b }); });
+  S.blds.forEach(b => { if (placing && (placing.move === b.id || (placing.row && placing.row.some(r => r.id === b.id)))) return; const f = fpOf(b.type); objs.push({ d: b.x + b.y + f * 2 - 1, b }); });
   DECOR.forEach(d => { if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
   if (CUR === "home") objs.push({ d: CHEST.x + CHEST.y + 1, chest: true });
   TORCHES.forEach(t => objs.push({ d: t.x + t.y + .9, torch: t }));
@@ -4530,7 +4529,9 @@ function draw(time) {
     if (o.b) {
       const b = o.b, f = fpOf(b.type), c = bCenter(b), an = ANIM[b.type];
       const s = b.lvl === 0 ? tileSprite(`site:${f}`, f, cc => drawSite(cc, f)) : bldSprite(b.type, b.lvl, isWallT(b.type) ? wallMask(b) : an && !b.until ? Math.floor(time * an.fps) % an.n : 0);
-      ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h);
+      if (isBroken(b)) ctx.filter = "brightness(.45) saturate(.35)";
+      ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.filter = "none";
+      if (isBroken(b)) drawBroken(b, c, f, time);
       hitList.push({ b, x0: c.x - TW / 2 * f * .9, x1: c.x + TW / 2 * f * .9, y0: c.y - B[b.type].h, y1: c.y + TH / 2 * f });
       if (b.until && b.lvl > 0) { const st = tileSprite(`scaf:${f}`, f, cc => { cc.strokeStyle = "#8a4f2a"; cc.lineWidth = 3; const hw = TW / 2 * f * .7, hh = TH / 2 * f * .7; [[-hw, 0], [0, hh], [hw, 0]].forEach(p => { cc.beginPath(); cc.moveTo(p[0], p[1]); cc.lineTo(p[0], p[1] - 50 * f); cc.stroke(); }); for (const hy of [18, 36]) { cc.beginPath(); cc.moveTo(-hw, -hy * f); cc.lineTo(0, hh - hy * f); cc.lineTo(hw, -hy * f); cc.stroke(); } }); ctx.drawImage(st.cv, c.x - st.ox, c.y - st.oy, st.w, st.h); }
     } else if (o.dec) {
@@ -4559,7 +4560,7 @@ function draw(time) {
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy), s.w, s.h); ctx.globalAlpha = 1;
     }
   } catch (e) { ctx.globalAlpha = 1; showErr(o.b ? "prédio " + o.b.type : o.p ? "aldeão" : o.a ? "animal" : o.dec ? "árvore" : "objeto", e); }
-  if (placing && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
+  if (placing && !placing.row && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
     const f = fpOf(placing.type), c = iso(hover.x + f / 2, hover.y + f / 2), b0 = placing.move ? S.blds.find(b => b.id === placing.move) : null;
     const s = bldSprite(placing.type, b0 ? b0.lvl : 1, isWallT(placing.type) ? 5 : 0);
     ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1;
@@ -4644,6 +4645,7 @@ function tapAt(sx, sy) {
   if (raidAnim) return;
   if (placing) {
     const fp = fpOf(placing.type);
+    if (placing.row) return placeRow(g.x, g.y);
     if (placing.move) {
       if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail("Escolha um espaço livre e verde.");
       const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
@@ -4759,7 +4761,7 @@ function openBuildMenu(g, focus) {
       return `<div class="bcard ${I.lock ? "lock" : ""} ${I.can ? "can" : ""} ${buildFocus === k ? "focus" : ""}" id="bc_${k}">
         <div class="pic">${bThumb(k, 1)}</div><span class="cnt">${I.n}/${I.lim}</span>
         <h3>${I.d.n}</h3><div class="muted" style="font-size:16px;line-height:1">${I.d.d}</div>
-        <div class="cost">${costHtml(I.c)}<span>⏱${instantT(k) ? "na hora" : fmtT(timeOf(k, 1))}</span></div>
+        <div class="cost">${costHtml(I.c)}<span>⏱${instantT(k) || timeOf(k, 1) <= 0 ? "na hora" : fmtT(timeOf(k, 1))}</span></div>
         ${I.lock ? `<div class="warn">🔒 ${I.lock}</div>` : I.noB ? `<div class="warn">Construtores ocupados</div>` : ""}
         <button class="btn sm ${I.can ? "green" : ""}" ${I.can ? "" : "disabled"} onclick="${act}">Construir</button></div>`;
     }).join("");
@@ -4774,6 +4776,7 @@ function openBuilding(id) {
     const b = S.blds.find(x => x.id === id); if (!b) { setTimeout(closeModal); return ""; }
     const d = B[b.type];
     let h = `<div class="li card"><div class="pic">${bThumb(b.type, Math.max(1, b.lvl))}</div><div class="g"><h3>${d.n} — nível ${b.lvl}</h3><div class="muted">${d.d}</div></div></div>`;
+    if (isBroken(b)) return h + `<div class="card"><h3>${icon("hammer")} ${b.brk ? "Quebrado no ataque" : "Reconstruindo sozinho"}</h3><div class="muted">${b.brk ? "Assim que o ataque acabar, os aldeões começam a reconstruir, de graça." : `Volta ao normal em ${timer(b.rep.e)}. Não custa nada.`}</div>${b.rep ? `<div class="bar" style="margin:8px 0"><i style="width:${Math.round(Math.min(1, (now() - b.rep.s) / (b.rep.e - b.rep.s)) * 100)}%;background:var(--green)"></i></div>` : ""}</div>`;
     if (b.until) {
       const total = b.lvl === 0 ? timeOf(b.type, 1) : timeOf(b.type, b.lvl + 1);
       return h + `<div class="card"><h3>${b.lvl === 0 ? "Em construção" : `Evoluindo para nível ${b.lvl + 1}`}</h3>Falta ${timer(b.until)}
@@ -4790,12 +4793,13 @@ function openBuilding(id) {
     if (b.type === "muralha" && b.lvl > 0 && !b.until) { const gc = costOf("portao", 1), ok = count("portao") < limitOf("portao") && canPay(gc);
       h += `<div class="card"><h3>Abrir um portão aqui</h3><div class="muted">Troca este trecho por um Portão: os aldeões passam por ele.</div><div class="cost" style="margin:4px 0">${costHtml(gc)}</div>
         <button class="btn sm" ${ok ? "" : "disabled"} onclick="wallToGate(${id})">Transformar em Portão</button>${count("portao") >= limitOf("portao") ? `<div class="warn">Limite de portões: evolua o Castelo.</div>` : ""}</div>`; }
+    h += wallRowHtml(b);
     if (b.type === "mercado") h += marketHtml();
     if (b.lvl > 0) h += extraHtml(b);
     if (b.lvl < d.max) {
-      const L = b.lvl + 1, c = costOf(b.type, L), blocked = b.type !== "castelo" && L > mapLvl(), can = !blocked && canPay(c) && busyBuilders() < MAX_BUILDERS;
-      h += `<div class="card li"><div class="pic">${bThumb(b.type, L)}</div><div class="g"><h3>Evoluir p/ nível ${L}</h3><div class="cost">${costHtml(c)}<span>${fmtT(timeOf(b.type, L))}</span></div>
-        ${blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : ""}
+      const L = b.lvl + 1, c = costOf(b.type, L), miss = castleGate(b) ? castleMissingHtml() : "", blocked = (b.type !== "castelo" && L > mapLvl()) || !!miss, can = !blocked && canPay(c) && (isWallT(b.type) || busyBuilders() < MAX_BUILDERS);
+      h += `<div class="card li"><div class="pic">${bThumb(b.type, L)}</div><div class="g"><h3>Evoluir p/ nível ${L}</h3><div class="cost">${costHtml(c)}<span>${timeOf(b.type, L) <= 0 ? "na hora" : fmtT(timeOf(b.type, L))}</span></div>
+        ${miss || (blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : "")}
         <button class="btn" style="margin-top:6px" ${can ? "" : "disabled"} onclick="upgrade(${id})">Evoluir</button></div></div>`;
     } else h += `<div class="card ok"><h3>Nível máximo!</h3></div>`;
     if (b.type !== "castelo") h += `<div class="row"><button class="btn alt sm" onclick="startMove(${id})">Mover</button><button class="btn alt sm" onclick="demolish(${id})">Demolir</button></div>`;
@@ -5863,6 +5867,137 @@ document.addEventListener("click", e => {   // bloqueia toques fora do lugar ind
   return tap0(sx, sy);
 }; }
 setInterval(() => safe("guia", guideTick), 250);
+/* =====================================================================
+   v27: ataques que quebram a vila (e ela se reconstrói sozinha), coleta de todos os
+   prédios iguais, fileiras de muros, castelo só evolui com tudo construído e muros sem tempo.
+   Campos novos nos prédios: brk (quebrado no meio do ataque) e rep {s,e} (reconstruindo).
+   ===================================================================== */
+const isBroken = b => !!(b && (b.brk || b.rep));
+function repairMs(b) { return b.type === "castelo" ? 60000 : isWallT(b.type) ? 8000 : Math.min(45000, 15000 + 5000 * b.lvl); }
+function pickBreaks(win, pir) {   // o que os invasores derrubam: os prédios mais perto de onde eles entram
+  if (CUR !== "home") return [];
+  const ex = pir ? CX + 1 : CX - 4, ey = pir ? 1 : CY + 1;
+  const L = S.blds.filter(b => b.lvl > 0 && !b.until && !isBroken(b) && !isDeco(b.type) && !isTrap(b.type) && !isWaterB(b.type) && b.type !== "doca")
+    .sort((a, b) => Math.hypot(a.x - ex, a.y - ey) - Math.hypot(b.x - ex, b.y - ey));
+  const n = win ? Math.floor(Math.random() * 3) : Math.max(2, Math.round(L.length * .3));
+  return L.slice(0, n).map(b => b.id);
+}
+function breakBld(b, fx) {
+  if (!b || b.brk) return; b.brk = 1; b.rep = 0;
+  if (fx) { boom(b.x + fpOf(b.type) / 2, b.y + fpOf(b.type) / 2, .9); sfx("hit"); }
+}
+function startRepairs() { const t = now(); let n = 0; S.blds.forEach(b => { if (b.brk) { b.brk = 0; b.rep = { s: t, e: t + repairMs(b) }; n++; } }); return n; }
+function drawBroken(b, c, f, time) {   // escombros, fumaça e a barrinha (vermelha = quebrado, verde = reconstruindo)
+  const t = now(), h = Math.min(B[b.type].h, 160);
+  for (let i = 0; i < 5 + f * 3; i++) { const a = i * 2.3, r = (8 + (i % 3) * 7) * f, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * .5; ctx.fillStyle = i % 2 ? "#6a6070" : "#8a7a6a"; ctx.fillRect(px(x), px(y - 4), PX * 3, PX * 2); }
+  if (b.brk) {
+    for (let i = 0; i < 4; i++) { const fx = c.x + (i - 1.5) * 9 * f, fh = 8 + Math.sin(time * 10 + i * 2) * 4; ctx.fillStyle = i % 2 ? "#ff6a1a" : "#ffd23f"; ctx.fillRect(px(fx), px(c.y - h * .35 - fh), PX * 2, px(fh)); }
+    if (Math.random() < .3) parts.push({ x: c.x + (Math.random() - .5) * 20 * f, y: c.y - h * .4, vx: 0, vy: -25, life: 1.2, max: 1.2, r: 4, col: "60,50,60", smoke: true });
+  } else if (Math.random() < .08) parts.push({ x: c.x + (Math.random() - .5) * 20 * f, y: c.y - h * .4, vx: 0, vy: -20, life: 1, max: 1, r: 3, col: "200,190,180", smoke: true });
+  const w = 34 + f * 6, y0 = c.y - h - 12, x0 = c.x - w / 2 + 7, p = b.rep ? Math.max(0, Math.min(1, (t - b.rep.s) / (b.rep.e - b.rep.s))) : 0;
+  ctx.fillStyle = "#24142a"; ctx.fillRect(px(x0 - 2), px(y0 - 2), px(w + 4), PX * 4);
+  ctx.fillStyle = b.brk ? "#f0443a" : "#4a3a40"; ctx.fillRect(px(x0), px(y0), px(w), PX * 2);
+  if (b.rep) { ctx.fillStyle = "#3cc84a"; ctx.fillRect(px(x0), px(y0), px(w * p), PX * 2); }
+  const ix = x0 - 9, iy = y0 + 2;   // ícone: martelo quebrado (vermelho) ou seta girando (reconstruindo)
+  ctx.fillStyle = "#24142a"; ctx.beginPath(); ctx.arc(ix, iy, 7, 0, 7); ctx.fill();
+  if (b.rep) { ctx.strokeStyle = "#3cc84a"; ctx.lineWidth = 2.5; const a0 = time * 6; ctx.beginPath(); ctx.arc(ix, iy, 4, a0, a0 + 4.6); ctx.stroke(); ctx.fillStyle = "#3cc84a"; ctx.fillRect(px(ix + Math.cos(a0 + 4.6) * 4 - 2), px(iy + Math.sin(a0 + 4.6) * 4 - 2), PX * 2, PX * 2); }
+  else { ctx.fillStyle = "#f0443a"; ctx.fillRect(px(ix - 1), px(iy - 4), PX * 1, PX * 4); ctx.fillRect(px(ix - 1), px(iy + 2), PX, PX); }
+}
+/* --- coleta: um toque coleta de todos os prédios que produzem o mesmo recurso --- */
+function collect(id) {
+  const b0 = S.blds.find(x => x.id === id); if (!b0) return;
+  const res = B[b0.type].prod; if (!res) return;
+  const t = now(), L = S.blds.filter(b => B[b.type].prod === res && b.lvl >= 1 && !b.until && !isBroken(b));
+  L.forEach(b => accrue(b, t));
+  const total = L.reduce((s, b) => s + Math.floor(b.stored), 0);
+  if (total <= 0) return toast("Nada para coletar ainda.");
+  let space = SPECIAL[res] ? 1e9 : Math.max(0, capRes() - S.res[res]);
+  if (space <= 0) return fail(`Limite de ${RES[res]} cheio! Construa um Armazém.`, res);
+  let got = 0, n = 0;
+  [b0, ...L.filter(b => b !== b0)].forEach(b => {
+    const g = Math.min(Math.floor(b.stored), space); if (g <= 0) return;
+    b.stored -= g; space -= g; got += g; n++;
+    const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + g, res);
+  });
+  S.res[res] += got; S.flags.collected = true; dq("collect");
+  addXp(Math.max(1, Math.ceil(got / 25)));
+  if (n > 1) toast(`Coletado de ${n} prédios: +${fmt(got)}`, res);
+  sfx("coin"); changed();
+}
+/* --- castelo: para evoluir, tudo o que o nível atual libera precisa estar construído --- */
+const CASTLE_SKIP = new Set(["castelo", "portal", "catalisador"]);
+function castleMissing() {
+  const L = [], seen = new Set();
+  const types = CUR === "home" ? Object.keys(LIMIT) : Object.keys(ISLES[CUR].limit || {});
+  types.forEach(k => {
+    if (seen.has(k) || !B[k] || CASTLE_SKIP.has(k) || isDeco(k)) return; seen.add(k);
+    const lim = limitOf(k), have = S.blds.filter(b => b.type === k && b.lvl >= 1).length;
+    if (lim > 0 && have < lim) L.push({ k, have, lim });
+  });
+  return L;
+}
+const castleGate = b => b.type === "castelo" && b.lvl >= 2;   // do nível 1 para o 2 é livre (tutorial)
+function castleMissingHtml() {
+  const M = castleMissing(); if (!M.length) return "";
+  return `<div class="warn" style="margin-top:4px">Antes de evoluir, construa tudo o que este nível libera:</div><div class="muted" style="font-size:16px">${M.map(m => `${B[m.k].n} <b>${m.have}/${m.lim}</b>`).join(" · ")}</div><button class="btn sm alt" style="margin-top:4px" onclick="closeModal();openBuildMenu(null,'${M[0].k}')">Ir construir</button>`;
+}
+/* --- fileiras de muros: mover e evoluir vários de uma vez --- */
+function wallRow(b, axis) {
+  const at = (x, y) => S.blds.find(w => w.x === x && w.y === y && isWallT(w.type) && w.lvl >= 1 && !w.until);
+  const R = [b];
+  for (const dir of [-1, 1]) for (let k = 1; ; k++) { const w = axis === "x" ? at(b.x + dir * k, b.y) : at(b.x, b.y + dir * k); if (!w) break; R.push(w); }
+  return R;
+}
+function rowUpList(R) { return R.filter(w => !isBroken(w) && w.lvl < B[w.type].max && w.lvl + 1 <= mapLvl()); }
+function rowCost(R) { const c = {}; rowUpList(R).forEach(w => { const k = costOf(w.type, w.lvl + 1); for (const r in k) c[r] = (c[r] || 0) + k[r]; }); return c; }
+function wallRowHtml(b) {
+  if (!isWallT(b.type) || b.lvl < 1 || b.until || isBroken(b)) return "";
+  const rows = ["x", "y"].map(a => ({ a, R: wallRow(b, a) })).filter(o => o.R.length > 1);
+  if (!rows.length) return "";
+  return `<div class="card"><h3>Muros em fileira</h3><div class="muted" style="font-size:16px">Mova ou evolua a fileira inteira de uma vez, ou use os botões de baixo para mexer só neste trecho.</div>` + rows.map(({ a, R }) => {
+    const up = rowUpList(R), c = rowCost(R);
+    return `<div style="margin-top:8px"><b style="font:8px var(--pf)">${rows.length > 1 ? (a === "x" ? "Fileira A" : "Fileira B") : "Fileira"}: ${R.length} trechos</b>
+      <div class="row" style="margin-top:4px"><button class="btn sm alt" onclick="startMoveRow(${b.id},'${a}')">Mover fileira</button>
+      ${up.length ? `<button class="btn sm" ${canPay(c) ? "" : "disabled"} onclick="upgradeRow(${b.id},'${a}')">Evoluir os ${up.length}</button><div class="cost" style="width:100%">Custa ${costHtml(c)} · na hora</div>` : `<span class="muted">Fileira no nível máximo do castelo</span>`}</div></div>`;
+  }).join("") + `</div>`;
+}
+function upgradeRow(id, axis) {
+  const b = S.blds.find(x => x.id === id); if (!b) return;
+  const up = rowUpList(wallRow(b, axis)); if (!up.length) return;
+  const c = rowCost(wallRow(b, axis)); if (!canPay(c)) return fail("Recursos insuficientes.");
+  pay(c); const t = now();
+  up.forEach(w => { const L = w.lvl + 1, ms = timeOf(w.type, L); if (ms <= 0) { w.lvl = L; w.last = t; const cc = bCenter(w); sparkle(cc.x, cc.y - 20); } else w.until = t + ms; });
+  addXp(2 * up.length); toast(`${up.length} trechos de muralha evoluídos!`, "star"); sfx("build"); dirtyGround = true; for (const k in last) delete last[k]; changed();
+}
+function startMoveRow(id, axis) {
+  const b = S.blds.find(x => x.id === id); if (!b) return;
+  const R = wallRow(b, axis);
+  placing = { row: R.map(w => ({ id: w.id, dx: w.x - b.x, dy: w.y - b.y })), type: b.type, anchor: id }; closeModal();
+  $("placetxt").textContent = `Toque no novo lugar da fileira (${R.length})`;
+  $("placebar").classList.remove("hidden");
+}
+function canPlaceRow(x, y) {
+  const ids = new Set(placing.row.map(r => r.id));
+  return placing.row.every(r => { const tx = x + r.dx, ty = y + r.dy;
+    if (!(tx >= 0 && ty >= 0 && tx < N && ty < N) || isWater(tx, ty) || !inTerr(tx, ty) || decorAt(tx, ty) || (CUR === "home" && tx === CHEST.x && ty === CHEST.y)) return false;
+    return !S.blds.some(o => !ids.has(o.id) && tx >= o.x && tx < o.x + fpOf(o.type) && ty >= o.y && ty < o.y + fpOf(o.type)); });
+}
+function placeRow(x, y) {
+  if (!canPlaceRow(x, y)) return fail("A fileira não cabe aí: escolha um espaço livre e verde.");
+  placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (w) { w.x = x + r.dx; w.y = y + r.dy; } });
+  S.flags.moved = true; cancelPlace(); dust(x + .5, y + .5); sfx("chop"); dirtyGround = true; for (const k in last) delete last[k]; changed();
+}
+function drawRowGhost() {
+  if (!placing || !placing.row || !hover) return;
+  const ok = canPlaceRow(hover.x, hover.y);
+  placing.row.forEach(r => {
+    const w = S.blds.find(o => o.id === r.id); if (!w) return;
+    const x = hover.x + r.dx, y = hover.y + r.dy, T = iso(x, y), Rr = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1);
+    poly(ctx, [[T.x, T.y], [Rr.x, Rr.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2);
+  });
+  if (ok) placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (!w) return; const c = iso(hover.x + r.dx + .5, hover.y + r.dy + .5), s = bldSprite(w.type, w.lvl, 5); ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1; });
+}
+
 S = load();
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
