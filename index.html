@@ -100,6 +100,12 @@ img{image-rendering:pixelated}
 .rbtn.big .c{width:70px;height:70px;background:var(--gold);box-shadow:inset -4px -4px 0 var(--gold2),inset 4px 4px 0 #fff3a8,0 3px 0 #000a}
 .rbtn.big .c img{width:44px;height:44px}
 .rbtn:active .c,.sbtn:active,.btn:active{transform:translateY(2px)}
+body.ledit #hud-bot,body.ledit #side,body.ledit #quest{display:none!important}
+#lebar{position:fixed;left:8px;right:8px;bottom:8px;z-index:6;padding:8px;font:8px var(--pf)}
+.letray{display:flex;gap:6px;overflow-x:auto;margin-top:6px;min-height:50px;align-items:center}
+.leit{position:relative;flex:0 0 auto;width:54px;height:54px;padding:2px;background:#3a2a4a;border:2px solid #24142a;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.leit img{max-width:100%;max-height:100%}
+.leit b{position:absolute;right:3px;bottom:1px;color:#fff;font:9px var(--pf);text-shadow:1px 1px 0 #000}
 #placebar{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:6;padding:8px 10px;display:flex;gap:10px;align-items:center;font:9px var(--pf);white-space:nowrap}
 .hidden{display:none!important}
 #gate{position:fixed;inset:0;z-index:990;background:radial-gradient(circle at 50% 30%,#4a3480,#120a20);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
@@ -272,6 +278,7 @@ img{image-rendering:pixelated}
 <div id="side">
   <button class="sbtn dk" id="bNews" onclick="openNews()"></button>
   <button class="sbtn dk" id="bChest" onclick="openChest()"></button>
+  <button class="sbtn dk" id="bCrew" onclick="openCrew()"></button>
   <button class="sbtn dk hidden" id="bRaid" onclick="openRaid()"></button>
   <button class="sbtn dk hidden" id="bShip" onclick="openMerchant()"></button>
   <button class="sbtn dk hidden" id="bTrader" onclick="openTrader()"></button>
@@ -281,7 +288,7 @@ img{image-rendering:pixelated}
   <button class="sbtn dk" id="bHome" onclick="centerCam()"></button>
   <button class="sbtn dk" id="bAcct" onclick="openAccount()"></button>
 </div>
-<div id="placebar" class="box hidden"><span id="placetxt"></span><button class="btn sm alt" onclick="cancelPlace()">Cancelar</button></div>
+<div id="placebar" class="box hidden"><span id="placetxt"></span><button class="btn sm" id="rotBtn" onclick="rotateRow()" style="display:none">Girar</button><button class="btn sm alt" onclick="cancelPlace()">Cancelar</button></div>
 
 <div id="hud-bot">
   <button class="rbtn" onclick="openQuests('reino')" style="position:relative"><div class="c" id="iQuest"></div>Missões<span class="dot hidden" id="qDot" style="top:-4px;right:2px"></span></button>
@@ -297,7 +304,7 @@ img{image-rendering:pixelated}
   <svg id="campsvg" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges"></svg>
 </div>
 
-<div id="modal" class="hidden" onclick="if(event.target===this)closeModal()">
+<div id="modal" class="hidden" onclick="if(event.target===this&&Date.now()-(window.MODAL_T||0)>600)closeModal()">
   <div class="sheet box">
     <div class="sheet-head dk"><b id="mtitle"></b><button class="ibtn" onclick="closeModal()">X</button></div>
     <div id="mbody"></div>
@@ -1234,7 +1241,7 @@ function defense() {
   if (S.heroes.brom) d *= 1 + .3 * heroMult("brom");
   return Math.round(d);
 }
-function raidPower() { const L = castleLvl(); return Math.round([0, 60, 70, 180, 420, 800, 1250][L] + Math.min(S.raidsWon || 0, 10) * (L <= 2 ? 5 : 15)); }   // ataques fracos no começo
+function raidPower() { const L = castleLvl(); return Math.round([0, 60, 70, 180, 420, 800, 1250, 1800, 2500, 3300, 4200][Math.min(10, L)] + Math.min(S.raidsWon || 0, 10) * (L <= 2 ? 5 : 15)); }   // ataques fracos no começo
 
 function accrue(b, t) {
   if (b.brk || b.rep) { b.last = t; return; }   // v27: quebrado não produz
@@ -1990,7 +1997,7 @@ function endBattle(win, fled) {
     give(rew); addXp(xp); dq("tower"); dq("win");
   } else if (win) {
     const first = !S.missions[id];
-    rew = {}; for (const k in m.r) rew[k] = Math.round((first ? m.r[k] : Math.floor(m.r[k] / 3)) * (k === "gems" ? 1 : evMult("battle")));
+    rew = {}; for (const k in m.r) rew[k] = Math.round((first ? m.r[k] : Math.floor(m.r[k] * .1)) * (k === "gems" ? 1 : evMult("battle")));
     if (!first) delete rew.gems;
     xp = first ? m.xp : Math.floor(m.xp / 3);
     give(rew); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;
@@ -2105,6 +2112,7 @@ function raidOutcome() {
   else {
     out.lost = {}; for (const k in RES) out.lost[k] = Math.floor(S.res[k] * (castleLvl() <= 2 ? .05 : castleLvl() === 3 ? .1 : .15));
     out.troops = {}; for (const k in U) out.troops[k] = Math.ceil(S.army[k] * (built("igreja") ? .12 : .25));
+    out.bl = {}; out.blk = {}; if (CUR === "home") S.blds.forEach(b => { if (!B[b.type].prod || !RES[B[b.type].prod] || b.lvl < 1 || b.until) return; accrue(b, now()); const a = Math.floor(b.stored * .5); if (a > 0) { const k = B[b.type].prod; out.bl[b.id] = a; out.blk[k] = (out.blk[k] || 0) + a; out.lost[k] = (out.lost[k] || 0) + a; } });   // v29: levam metade do que está nos prédios
   }
   return out;
 }
@@ -2113,7 +2121,7 @@ function applyRaid(out, away) {
   if (CUR === "home") (out.broken || []).forEach(id => breakBld(S.blds.find(b => b.id === id), false));
   const nRep = startRepairs();
   if (out.win) { give(out.loot); S.raidsWon = (S.raidsWon || 0) + 1; addXp(30); sfx("win"); dq("raid"); }
-  else { for (const k in out.lost) S.res[k] -= out.lost[k]; for (const k in out.troops) S.army[k] = Math.max(0, S.army[k] - out.troops[k]); sfx("lose"); }
+  else { for (const k in out.lost) S.res[k] = Math.max(0, S.res[k] - (out.lost[k] - ((out.blk || {})[k] || 0))); for (const id in (out.bl || {})) { const b = S.blds.find(x => x.id === +id); if (b) b.stored = Math.max(0, b.stored - out.bl[id]); } for (const k in out.troops) S.army[k] = Math.max(0, S.army[k] - out.troops[k]); sfx("lose"); }
   scheduleRaid(now()); changed();
   openModal(out.win ? "Vila defendida!" : "A vila foi saqueada", () => `
     <p class="story">${away ? `Enquanto você estava fora, ${out.pirate ? "piratas desembarcaram na praia" : "os Corvos de Ferro atacaram"}. ` : ""}${out.win ? "Suas muralhas, torres e soldados expulsaram os invasores!" : "Os invasores romperam as defesas e levaram parte dos recursos."}</p>
@@ -2141,7 +2149,7 @@ function openRaid() {
     return `<p class="story">${S.raid.pirate ? "Vigias avistaram velas negras no horizonte: os <b>Piratas da Maré Negra</b> vão desembarcar na praia" : "Batedores avistaram um bando dos Corvos de Ferro marchando para a vila"}. Eles chegam em <b>${timer(S.raid.at)}</b>.</p>
       <div class="card"><div class="row" style="justify-content:space-between"><span class="cost">${icon("shield")} Defesa: <b>${def}</b></span><span class="cost">${icon("sword")} Inimigo: ~<b>${atk}</b></span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, def / atk * 50)}%;background:${def >= atk ? "var(--green)" : "var(--red)"}"></i></div></div>
-      <p class="muted">A defesa soma: Castelo, Torres, Muralhas, tropas em casa (com o bônus do herói líder) e o bônus de Brom. Se perder, os invasores levam 15% dos recursos.</p>
+      <p class="muted">A defesa soma: Castelo, Torres, Muralhas, tropas em casa (com o bônus do herói líder) e o bônus de Brom. Os Corvos vêm atrás dos seus <b>recursos</b>: se perder, levam parte do que está guardado e metade do que está nos prédios.</p>
       <button class="btn red" onclick="raidNow()">Enfrentar agora</button>`;
   });
 }
@@ -2156,7 +2164,7 @@ function tick() {
     if (b.rep && b.rep.e <= t) { b.rep = 0; b.last = t; dirty = true; const c = bCenter(b); sparkle(c.x, c.y - B[b.type].h / 2); }
     if (b.brk && !raidAnim) { b.brk = 0; b.rep = { s: t, e: t + repairMs(b) }; dirty = true; }
     if (b.until && b.until <= t) {
-      b.lvl++; b.until = 0; b.last = t; dirty = true;
+      b.lvl++; b.until = 0; b.bs = 0; b.last = t; dirty = true;
       addXp(10 * b.lvl);
       const c = bCenter(b); sparkle(c.x, c.y - B[b.type].h / 2);
       if (b.type !== "muralha") { toast(`${B[b.type].n} ${b.lvl === 1 ? "construído" : "nível " + b.lvl}!`, "star"); sfx("build"); dq("build"); }
@@ -4414,13 +4422,13 @@ function update(dt) {
 }
 function updateRaid(dt) {
   const R = raidAnim; R.t += dt; R.shotT += dt; if (R.freeze > 0) R.freeze -= dt;
-  const gx = CX + 1, gy = CY + 1;
-  R.raiders.forEach(r => {
+  R.raiders.forEach((r, i) => {
     if (!r.alive) { r.die += dt; return; }
-    const dx = gx - r.x, dy = gy - r.y, d = Math.hypot(dx, dy);
+    if (r.tx === undefined) raidAim(R, r, i);   // v29: cada invasor vai atrás de um prédio de recursos
+    const back = !!r.loot, tx = back ? r.hx : r.tx, ty = back ? r.hy : r.ty, dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy);
     if (R.freeze > 0) {}
-    else if (d > 2.4) { r.x += dx / d * 1.2 * dt; r.y += dy / d * 1.2 * dt; r.step += dt * 10; }
-    else r.step += dt * 4;
+    else if (d > .35) { const sp = back ? 1.1 : 1.6; r.x += dx / d * sp * dt; r.y += dy / d * sp * dt; r.step += dt * 10; }
+    else if (!back) raidGrab(R, r); else r.step += dt * 4;
     // armadilhas: disparam uma vez quando um invasor pisa perto
     R.sprung = R.sprung || {};
     S.blds.forEach(b => {
@@ -4524,6 +4532,7 @@ function draw(time) {
   if (CUR === "home") objs.push({ d: CHEST.x + CHEST.y + 1, chest: true });
   TORCHES.forEach(t => objs.push({ d: t.x + t.y + .9, torch: t }));
   people.forEach(p => objs.push({ d: p.x + p.y, p }));
+  crewObjs(objs);
   animals.forEach(a => objs.push({ d: a.b.x + a.b.y + 1.02, a }));
   if (people.some(p => !p.hero)) objs.push({ d: dog.x + dog.y, a: { kind: "cao", x: dog.x, y: dog.y, step: dog.step, flip: dog.flip, wait: 0 } });
   if (raidAnim) raidAnim.raiders.forEach(r => { if (r.alive || r.die < .6) objs.push({ d: r.x + r.y, r }); });
@@ -4540,24 +4549,25 @@ function draw(time) {
       if (isBroken(b)) ctx.filter = "brightness(.45) saturate(.35)";
       ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.filter = "none";
       if (isBroken(b)) drawBroken(b, c, f, time);
-      hitList.push({ b, x0: c.x - TW / 2 * f * .9, x1: c.x + TW / 2 * f * .9, y0: c.y - B[b.type].h, y1: c.y + TH / 2 * f });
+      hitList.push({ b, s, sx: c.x - s.ox, sy: c.y - s.oy, x0: c.x - TW / 2 * f * .9, x1: c.x + TW / 2 * f * .9, y0: c.y - B[b.type].h, y1: c.y + TH / 2 * f });
       if (b.until && b.lvl > 0) { const st = tileSprite(`scaf:${f}`, f, cc => { cc.strokeStyle = "#8a4f2a"; cc.lineWidth = 3; const hw = TW / 2 * f * .7, hh = TH / 2 * f * .7; [[-hw, 0], [0, hh], [hw, 0]].forEach(p => { cc.beginPath(); cc.moveTo(p[0], p[1]); cc.lineTo(p[0], p[1] - 50 * f); cc.stroke(); }); for (const hy of [18, 36]) { cc.beginPath(); cc.moveTo(-hw, -hy * f); cc.lineTo(0, hh - hy * f); cc.lineTo(hw, -hy * f); cc.stroke(); } }); ctx.drawImage(st.cv, c.x - st.ox, c.y - st.oy, st.w, st.h); }
     } else if (o.dec) {
       const d = o.dec, c = iso(d.x + .5, d.y + .5), s = decorSprite(d);
       ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h);
-      hitList.push({ dec: d, x0: c.x - 20, x1: c.x + 20, y0: c.y - 60, y1: c.y + 12 });
+      hitList.push({ dec: d, s, sx: c.x - s.ox, sy: c.y - s.oy, x0: c.x - 20, x1: c.x + 20, y0: c.y - 60, y1: c.y + 12 });
     } else if (o.chest) {
       const ready = chestReady(), c = iso(CHEST.x + .5, CHEST.y + .5), s = chestSprite(!ready), bob = ready ? px(Math.abs(Math.sin(time * 3)) * 6) : 0;
       ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy - bob, s.w, s.h);
       if (ready && Math.random() < .15) parts.push({ x: c.x + (Math.random() - .5) * 30, y: c.y - 20, vx: 0, vy: -30, life: .8, max: .8, r: 2, col: "255,230,80", smoke: true });
-      hitList.push({ chest: true, x0: c.x - 22, x1: c.x + 22, y0: c.y - 40, y1: c.y + 12 });
+      hitList.push({ chest: true, s, sx: c.x - s.ox, sy: c.y - s.oy - bob, x0: c.x - 22, x1: c.x + 22, y0: c.y - 40, y1: c.y + 12 });
     } else if (o.torch) {
       const m = iso(o.torch.x + .82, o.torch.y + .5), s = pxSprite("torch:" + (Math.floor(time * 6) % 3), 24, 60, 12, 54, cc => drawTorch(cc, Math.floor(time * 6) % 3));
       ctx.drawImage(s.cv, px(m.x - s.ox), px(m.y - s.oy), s.w, s.h);
     } else if (o.p) {
       const p = o.p, c = iso(p.x, p.y), f = p.path.length && p.wait <= 0 ? Math.floor(p.step / 1.57) % 4 : 0;
-      const s = p.hero ? unitSpr("x", 0, f, p.hero, 1) : personSpr(p.kind, f, p.path.length ? p.carry : null, p.path.length ? p.tool : null);
+      const s = p.crew ? crewSpr(p, f, time) : p.hero ? unitSpr("x", 0, f, p.hero, 1) : personSpr(p.kind, f, p.path.length ? p.carry : null, p.path.length ? p.tool : null);
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy), s.w, s.h);
+      if (p.crew) crewFx(p, c, s, time);
       if (!p.hero) hitList.push({ p, x0: c.x - 14, x1: c.x + 14, y0: c.y - 46, y1: c.y + 4 });
     } else if (o.a) {
       const a = o.a, c = iso(a.x, a.y), s = aniSpr(a.kind, a.wait > 0 ? 0 : Math.floor(a.step) % 2, a.flip);
@@ -4566,9 +4576,11 @@ function draw(time) {
       const r = o.r, c = iso(r.x, r.y), s = unitSpr(r.pir ? "x" : r.type, 1, Math.floor(r.step / 1.57) % 4, r.pir ? "pir_" + r.type : "", 1);
       ctx.globalAlpha = r.alive ? 1 : Math.max(0, 1 - r.die / .6);
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy), s.w, s.h); ctx.globalAlpha = 1;
+      if (r.loot && r.alive) { ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 11), px(c.y - s.oy - 20), 22, 20); ctx.fillStyle = "#c8945a"; ctx.fillRect(px(c.x - 9), px(c.y - s.oy - 18), 18, 16); ctx.drawImage(iconCv(r.loot), px(c.x - 8), px(c.y - s.oy - 18), 16, 16); }
     }
   } catch (e) { ctx.globalAlpha = 1; showErr(o.b ? "prédio " + o.b.type : o.p ? "aldeão" : o.a ? "animal" : o.dec ? "árvore" : "objeto", e); }
-  if (placing && !placing.row && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
+  if (placing && placing.decor && hover) drawDecorGhost();
+  else if (placing && !placing.row && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
     const f = fpOf(placing.type), c = iso(hover.x + f / 2, hover.y + f / 2), b0 = placing.move ? S.blds.find(b => b.id === placing.move) : null;
     const s = bldSprite(placing.type, b0 ? b0.lvl : 1, isWallT(placing.type) ? 5 : 0);
     ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1;
@@ -4615,7 +4627,7 @@ function draw(time) {
       ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - 15, by - 15, 30, 30); ctx.fillRect(bx - 3, by + 15, 6, 6);
       ctx.drawImage(iconCv(B[b.type].prod), bx - 12, by - 12, 24, 24);
     }
-    if (b.lvl > 0 && cam.z > .7 && !isWallT(b.type) && !instantT(b.type)) {
+    if (b.lvl > 0 && cam.z > .7 && !isWallT(b.type) && !instantT(b.type) && b.type !== "choupana") {
       const lx = px(c.x + TW / 2 * fpOf(b.type) * .45), ly = px(c.y + TH / 2 * fpOf(b.type) * .45);
       ctx.fillStyle = "#24142a"; ctx.fillRect(lx - 9, ly - 9, 18, 18); ctx.fillStyle = "#ffd23f"; ctx.fillRect(lx - 6, ly - 6, 12, 12);
       pixText(String(b.lvl), lx + .5, ly + 4, 8, "#24142a", true);
@@ -4642,7 +4654,7 @@ cv.addEventListener("pointermove", e => {
   const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; cam.z = pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d; clampCam(); return; }
   if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) moved = true;
-  if (moved && ptrs.size === 1) { cam.x -= (e.clientX - prev.x) / cam.z; cam.y -= (e.clientY - prev.y) / cam.z; clampCam(); }
+  if (moved && ptrs.size === 1 && !DRAG) { cam.x -= (e.clientX - prev.x) / cam.z; cam.y -= (e.clientY - prev.y) / cam.z; clampCam(); }
 });
 function endPtr(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (ptrs.size === 0 && downAt && !moved) tapAt(e.clientX, e.clientY); if (ptrs.size === 0) downAt = null; }
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); downAt = null; });
@@ -4729,6 +4741,7 @@ function renderUI() {
   $("quest").className = "box" + (qd ? " done" : "");
   set($("quest"), q ? `${icon("scroll")}<div><b>${qd ? "PRONTA! TOQUE" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("castle")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
   set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news" + newsDot());
+  { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("hammer")}${fr}/${maxBuilders()}`, "crew" + fr + "/" + maxBuilders()); }
   set($("bChest"), `${icon("chest")}BAÚ${chestReady() ? '<span class="dot"></span>' : ""}`, "chest");
   $("bRaid").classList.toggle("hidden", !S.raid);
   if (S.raid) set($("bRaid"), `${icon("sword")}<span data-end="${S.raid.at}">${fmtT(S.raid.at - now())}</span>${S.raid.at - now() < RAID_WARN ? '<span class="dot"></span>' : ""}`, "raid" + S.raid.at + (S.raid.at - now() < RAID_WARN));
@@ -4790,19 +4803,19 @@ function openBuilding(id) {
       const total = b.lvl === 0 ? timeOf(b.type, 1) : timeOf(b.type, b.lvl + 1);
       return h + `<div class="card"><h3>${b.lvl === 0 ? "Em construção" : `Evoluindo para nível ${b.lvl + 1}`}</h3>Falta ${timer(b.until)}
         <div class="bar" style="margin:8px 0"><i style="width:${Math.round((1 - (b.until - now()) / total) * 100)}%"></i></div>
-        <button class="btn gem" onclick="speedUp(${id})">Acelerar ${icon("gems")} ${speedCost(b.until - now())}</button></div>`;
+        <button class="btn gem" onclick="speedUp(${id})">Acelerar ${icon("gems")} ${speedCost(b.until - now())}</button>${crewCard(b)}</div>`;
     }
     if (d.prod) h += `<div class="card"><div class="cost">Produz ${icon(d.prod)} <b>${rateOf(b)}</b>/min · guarda ${capOfBuilding(b)}</div>
       <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100, b.stored / capOfBuilding(b) * 100)}%"></i></div>
       <button class="btn green" ${b.stored >= 1 ? "" : "disabled"} onclick="collect(${id})">Coletar ${Math.floor(b.stored)}</button></div>`;
-    if (b.type === "castelo") h += `<div class="card muted">Limite de cada recurso: <b>${fmt(capRes())}</b>. Território: ${Math.round(terrR() * 2)}×${Math.round(terrR() * 2)}. Evoluir expande a área (linha amarela) e libera prédios, heróis e defesas.</div>`;
-    if (b.type === "armazem") h += `<div class="card muted">Este armazém soma +${b.lvl * 500} ao limite de cada recurso.</div>`;
+    if (b.type === "castelo") h += `<div class="card muted">Limite de cada recurso: <b>${fmt(capRes())}</b>. Território: ${Math.round(terrR() * 2)}×${Math.round(terrR() * 2)}. Evoluir expande a área (linha amarela) e libera prédios, heróis e defesas.<div class="row" style="margin-top:6px"><button class="btn sm" onclick="openLayouts()">${icon("house")} Layouts da vila</button></div></div>`;
+    if (b.type === "armazem") h += `<div class="card muted">Este armazém soma +${fmt(Math.round(b.lvl * 500 * armMult()))} ao limite de cada recurso.</div>`;
     if (b.type === "quartel") h += `<div class="card">Exército máximo: <b>${armyCap()}</b><div style="margin-top:8px"><button class="btn alt" onclick="openArmy()">Treinar tropas</button></div></div>`;
     if (b.type === "torre" || isWallT(b.type)) h += `<div class="card cost">${icon("shield")} Defesa da vila: <b>${defense()}</b></div>`;
     if (b.type === "muralha" && b.lvl > 0 && !b.until) { const gc = costOf("portao", 1), ok = count("portao") < limitOf("portao") && canPay(gc);
       h += `<div class="card"><h3>Abrir um portão aqui</h3><div class="muted">Troca este trecho por um Portão: os aldeões passam por ele.</div><div class="cost" style="margin:4px 0">${costHtml(gc)}</div>
         <button class="btn sm" ${ok ? "" : "disabled"} onclick="wallToGate(${id})">Transformar em Portão</button>${count("portao") >= limitOf("portao") ? `<div class="warn">Limite de portões: evolua o Castelo.</div>` : ""}</div>`; }
-    if (b.type === "cabana") h += hutHtml(b);
+    if (b.type === "cabana") h += hutHtml(b); if (b.type === "choupana") h += choupHtml(b);
     h += wallRowHtml(b);
     if (b.type === "mercado") h += marketHtml();
     if (b.lvl > 0) h += extraHtml(b);
@@ -4812,7 +4825,7 @@ function openBuilding(id) {
         ${miss || (hutL ? `<div class="warn">Evolui a partir do Castelo nível ${HUT_FROM}</div>` : blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : "")}
         <button class="btn" style="margin-top:6px" ${can ? "" : "disabled"} onclick="upgrade(${id})">Evoluir</button></div></div>`;
     } else h += `<div class="card ok"><h3>Nível máximo!</h3></div>`;
-    if (b.type !== "castelo") h += `<div class="row"><button class="btn alt sm" onclick="startMove(${id})">Mover</button><button class="btn alt sm" onclick="demolish(${id})">Demolir</button></div>`;
+    h += `<div class="row"><button class="btn alt sm" onclick="startMove(${id})">Mover</button>${b.type !== "castelo" ? `<button class="btn alt sm" onclick="demolish(${id})">Demolir</button>` : ""}</div><div class="muted" style="font-size:15px">Dica: segure o dedo num prédio para arrastar.</div>`;
     return h;
   });
 }
@@ -5948,7 +5961,7 @@ function castleMissing() {
   });
   return L;
 }
-const castleGate = b => b.type === "castelo" && b.lvl >= 2;   // do nível 1 para o 2 é livre (tutorial)
+const castleGate = b => b.type === "castelo" && (b.lvl >= 2 || CUR !== "home");   // do nível 1 para o 2 é livre (tutorial)
 function castleMissingHtml() {
   const M = castleMissing(); if (!M.length) return "";
   return `<div class="warn" style="margin-top:4px">Antes de evoluir, construa tudo o que este nível libera:</div><div class="muted" style="font-size:16px">${M.map(m => `${B[m.k].n} <b>${m.have}/${m.lim}</b>`).join(" · ")}</div><button class="btn sm alt" style="margin-top:4px" onclick="closeModal();openBuildMenu(null,'${M[0].k}')">Ir construir</button>`;
@@ -6111,9 +6124,11 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 28;
+const NEWS_V = 30;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 30, t: "Novidades da versão 30", l: ["<b>Recursos rebalanceados</b>: a comida agora também é usada nas obras, e pedra e madeira ficaram mais fáceis. Começo rápido, e fica mais puxado aos poucos.", "<b>Editor de layout</b>: toque no <b>Castelo</b> e em <b>Layouts da vila</b>. São 3 layouts: o ★ principal é a sua vila, e os outros dois você monta à vontade.", "<b>Vários construtores na mesma obra</b>: use o botão do martelo ao lado da tela, ou abra a obra e toque em +.", "<b>Casinhas dos construtores</b>: cada construtor tem a sua. Eles vão até a obra martelar e, sem trabalho, voltam para descansar."] },
+  { v: 29, t: "Novidades da versão 29", l: ["Toque mais preciso nos prédios, e a janela não fecha mais sozinha.", "<b>1 toque</b> coleta; <b>2 toques</b> abrem o prédio (mesmo com o armazém cheio).", "<b>Segure o dedo</b> num prédio para arrastar. Agora dá para mover o <b>castelo</b>.", "Fileira de muros: botão <b>Girar</b> ao mover.", "<b>Layouts</b>: guarde até 3 arrumações da vila (menu Construir).", "Tropas ficam <b>prontas na hora</b>, e o <b>Exército fixo</b> repõe sozinho.", "Os Corvos agora correm atrás dos seus recursos e fogem com sacos.", "Campanha: repetir uma fase dá 10% do prêmio.", "Limites de recursos maiores para os castelos altos.", "Aula da Ferraria quando ela fica pronta.", "Mover pedras e árvores por 1 gema.", "Ilhas: o castelo só evolui com tudo construído."] },
   { v: 28, t: "Novidades desta versão", l: ["<b>Casa dos Construtores</b> (aba Vila): mostra seus construtores. A partir do Castelo 6 ela evolui e deixa as obras mais rápidas.", "<b>Loja</b> (toque nas suas gemas): contrate até 3 construtores a mais.", "<b>Heróis</b> chegam pelo castelo: Aldric no nível 3, Lyra no 5, Brom no 8. Os outros, nas ilhas.", "<b>Itens</b> dos heróis a partir do Castelo 4, com aula da Jasmine. Na Campanha, um item novo a cada 5 fases.", "<b>Duelo ao vivo</b> na Arena: 1 contra 1, em tempo real, contra outro jogador online.", "Esta <b>caixa de novidades</b>: avisos e presentes aparecem aqui."] },
   { v: 27, t: "Versão anterior", l: ["Ataques dos Corvos quebram prédios, e a vila se reconstrói sozinha e de graça.", "Coletar um recurso coleta de todos os prédios iguais.", "Fileiras de muros: mova ou evolua a fileira inteira.", "Muros e portões ficam prontos na hora."] },
 ];
@@ -6287,7 +6302,574 @@ function duelHtml() {
   if (DUEL.st === "search" || DUEL.st === "confirm") return head + `<div class="card qmain"><h3>${DUEL.st === "confirm" ? "Adversário encontrado! Conectando…" : "Procurando adversário…"}</h3><div class="muted">Esperando há ${Math.round((Date.now() - DUEL.t0) / 1000)}s · ${DUEL.online ? `${DUEL.online} jogador(es) procurando agora` : "ninguém mais procurando ainda"}. Pode deixar esta janela aberta: quando alguém entrar, a luta começa sozinha.</div><button class="btn sm alt" style="margin-top:6px" onclick="duelCancel()">Cancelar</button></div>`;
   return head + `<button class="btn green" onclick="duelSearch()">Procurar adversário</button><p class="muted">Dica: combine com um amigo para os dois tocarem em “Procurar” ao mesmo tempo.</p>`;
 }
-S = load();
+/* =====================================================================
+   v29: toque mais preciso, janela que não fecha sozinha, toque duplo, segurar para mover,
+   mover o castelo, girar fileira de muros, 3 layouts, tropas na hora + exército fixo,
+   Corvos atrás de recursos, campanha repetida dá 10%, limites de recursos, aula da Ferraria,
+   tutorial com espaços mais livres, mover pedras e árvores por 1 gema.
+   ===================================================================== */
+/* --- janela: ignora o "clique fantasma" logo depois de abrir --- */
+function openModal(title, fn) { if ($("modal").classList.contains("hidden")) window.MODAL_T = Date.now(); $("mtitle").textContent = title.toUpperCase(); modalFn = fn; last.modal = null; $("modal").classList.remove("hidden"); renderUI(); }
+/* --- toque preciso: vale o pixel desenhado, não a caixa em volta --- */
+function spriteHit(h, x, y) {
+  const s = h.s; if (!s || !s.cv) return false;
+  const cx = Math.floor((x - h.sx) / s.w * s.cv.width), cy = Math.floor((y - h.sy) / s.h * s.cv.height);
+  if (cx < -3 || cy < -3 || cx > s.cv.width + 3 || cy > s.cv.height + 3) return false;
+  try {
+    const c = s.cv.getContext("2d"), x0 = Math.max(0, cx - 3), y0 = Math.max(0, cy - 3), w = Math.min(s.cv.width, cx + 4) - x0, hh = Math.min(s.cv.height, cy + 4) - y0;
+    if (w <= 0 || hh <= 0) return false;
+    const d = c.getImageData(x0, y0, w, hh).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) return true;
+  } catch (e) { return true; }
+  return false;
+}
+function hitPick(w, g) {
+  const cand = [];
+  for (let i = hitList.length - 1; i >= 0; i--) { const h = hitList[i], pad = h.p ? 0 : 6; if (w.x >= h.x0 - pad && w.x <= h.x1 + pad && w.y >= h.y0 - pad && w.y <= h.y1 + pad) cand.push(h); }
+  const solid = cand.find(h => !h.p && h.s && spriteHit(h, w.x, w.y)); if (solid) return solid;   // o que está desenhado mais na frente
+  const b = bldAt(g.x, g.y); if (b) return cand.find(h => h.b === b) || { b };                      // o chão embaixo do dedo
+  const dec = cand.find(h => h.dec && h.dec.x === g.x && h.dec.y === g.y); if (dec) return dec;
+  return cand.find(h => h.p) || null;
+}
+let TAPB = { id: 0, t: 0 }, DRAG = null, LP = 0;
+function tapAt(sx, sy) {
+  const w = toWorld(sx, sy), g = toGrid(w.x, w.y); hover = g;
+  if (raidAnim) return;
+  if (placing) {
+    const fp = fpOf(placing.type);
+    if (placing.row) return placeRow(g.x, g.y);
+    if (placing.decor) return placeDecor(g.x, g.y);
+    if (placing.move) {
+      if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail("Escolha um espaço livre e verde.");
+      const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
+      cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true; changed(); return;
+    }
+    if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? "Escolha a água rasa perto da margem." : "Escolha um espaço livre e verde.");
+    return;
+  }
+  const h = hitPick(w, g);
+  if (h) {
+    if (h.b) return tapBuilding(h.b);
+    if (h.chest) return openChest();
+    if (h.dec) return tapDecor(h.dec);
+    if (h.p) { sfx("click"); return toast(personInfo(h.p), "happy"); }
+  }
+  if (CUR === "home" && g.x === CHEST.x && g.y === CHEST.y) return openChest();
+  const dd = decorAt(g.x, g.y); if (dd) return tapDecor(dd);
+  if (g.x < 0 || g.y < 0 || g.x >= N || g.y >= N) return;
+  if (isWater(g.x, g.y)) return waterOK(g.x, g.y) ? openBuildMenu(g) : toast(CUR === "home" ? "Mar aberto: evolua o Castelo para construir mais longe na margem." : "Água funda: construa mais perto da margem.");
+  if (!inTerr(g.x, g.y)) return toast("Fora do seu território. Evolua o Castelo para expandir.");
+  openBuildMenu(g);
+}
+/* --- 1 toque coleta; 2 toques (ou recurso cheio) abre o prédio --- */
+function tapBuilding(b) {
+  const t = Date.now(), dbl = TAPB.id === b.id && t - TAPB.t < 500; TAPB = { id: b.id, t };
+  if (dbl) return openBuilding(b.id);
+  if (!b.until && !isBroken(b) && B[b.type].prod) {
+    accrue(b, now());
+    if (b.stored >= Math.max(3, capOfBuilding(b) * .1)) {
+      const k = B[b.type].prod;
+      if ((S.res[k] || 0) < capRes()) return collect(b.id);
+      toast(`${RES[k] || SPECIAL[k] || k}: armazém cheio. Toque 2 vezes no prédio para ver e evoluir.`, k);
+    }
+  }
+  openBuilding(b.id);
+}
+/* --- segurar o dedo num prédio: arrasta para mover --- */
+function movable(b) { return b && !b.until && !isBroken(b) && b.type !== "doca" && b.type !== "portal" && b.type !== "catalisador"; }
+cv.addEventListener("pointerdown", () => {
+  clearTimeout(LP);
+  LP = setTimeout(() => {
+    if (ptrs.size !== 1 || moved || !downAt || placing || raidAnim || !$("modal").classList.contains("hidden") || (typeof tutForced === "function" && tutForced())) return;
+    const w = toWorld(downAt.x, downAt.y), h = hitPick(w, toGrid(w.x, w.y));
+    if (!h || !h.b || !movable(h.b)) return;
+    startMove(h.b.id); if (!placing) return;
+    DRAG = { id: h.b.id, x: downAt.x, y: downAt.y, moved: false }; hover = toGrid(w.x, w.y);
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+    $("placetxt").textContent = "Arraste e solte no novo lugar"; sfx("click");
+  }, 550);
+});
+cv.addEventListener("pointermove", e => { if (DRAG && Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y) > 10) DRAG.moved = true; if (!DRAG && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) clearTimeout(LP); });
+function endPtr(e) {
+  clearTimeout(LP);
+  if (DRAG) {
+    const d = DRAG; DRAG = null; ptrs.delete(e.pointerId); downAt = null; if (ptrs.size < 2) pinch = null;
+    if (!d.moved) { $("placetxt").textContent = "Toque no novo lugar"; return; }   // só segurou: escolhe o lugar tocando
+    const w = toWorld(e.clientX, e.clientY), g = toGrid(w.x, w.y);
+    if (placing && placing.move && canPlaceFp(g.x, g.y, fpOf(placing.type), placing.move)) return tapAt(e.clientX, e.clientY);
+    fail("Não cabe aí. Toque num espaço livre e verde."); $("placetxt").textContent = "Toque no novo lugar"; return;
+  }
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (ptrs.size === 0 && downAt && !moved) tapAt(e.clientX, e.clientY); if (ptrs.size === 0) downAt = null;
+}
+/* --- mover: agora o castelo também --- */
+function startMove(id) {
+  const b = S.blds.find(x => x.id === id); if (!b || b.until) return;
+  if (isBroken(b)) return fail("Espere a reconstrução terminar.");
+  placing = { move: id, type: b.type }; closeModal();
+  $("placetxt").textContent = b.type === "castelo" ? "Toque no novo lugar do castelo" : `Toque no novo lugar`;
+  $("placebar").classList.remove("hidden");
+}
+function cancelPlace() { placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; }
+/* --- girar a fileira de muros enquanto move --- */
+function startMoveRow(id, axis) {
+  const b = S.blds.find(x => x.id === id); if (!b) return;
+  const R = wallRow(b, axis);
+  placing = { row: R.map(w => ({ id: w.id, dx: w.x - b.x, dy: w.y - b.y })), type: b.type, anchor: id }; closeModal();
+  $("placetxt").textContent = `Toque no novo lugar da fileira (${R.length})`;
+  $("placebar").classList.remove("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "";
+}
+function rotateRow() { if (!placing || !placing.row) return; placing.row = placing.row.map(r => ({ id: r.id, dx: -r.dy, dy: r.dx })); sfx("click"); }
+/* --- 3 layouts da vila --- */
+function layoutsOf() { S.layouts = S.layouts && typeof S.layouts === "object" ? S.layouts : {}; const L = S.layouts[CUR] = Array.isArray(S.layouts[CUR]) ? S.layouts[CUR] : [null, null, null]; while (L.length < 3) L.push(null); return L; }
+function openLayouts() {
+  openModal("Layouts da vila", () => {
+    const L = layoutsOf();
+    return `<p class="story" style="margin-top:0">Guarde até <b>3 arrumações</b> da vila e troque entre elas quando quiser. Prédios novos que não estavam no layout ficam onde estão (ou no lugar livre mais perto).</p>` +
+      L.map((l, i) => `<div class="card li"><div class="pic" style="width:48px;height:48px;font:14px var(--pf);display:flex;align-items:center;justify-content:center">${i + 1}</div><div class="g"><h3>Layout ${i + 1}</h3><div class="muted">${l ? `Guardado em ${new Date(l.t).toLocaleString("pt-BR")} · ${l.pos.length} construções` : "Vazio"}</div>
+        <div class="row" style="margin-top:4px"><button class="btn sm alt" onclick="saveLayout(${i})">${l ? "Substituir" : "Guardar a vila atual"}</button>${l ? `<button class="btn sm green" onclick="useLayout(${i})">Usar</button>` : ""}</div></div></div>`).join("");
+  });
+}
+function saveLayout(i, ok) {
+  const L = layoutsOf();
+  if (L[i] && !ok) return askConfirm(`Substituir o Layout ${i + 1} pela arrumação atual?`, `saveLayout(${i},true)`);
+  L[i] = { t: Date.now(), pos: S.blds.map(b => [b.id, b.x, b.y]) }; changed(); toast(`Layout ${i + 1} guardado!`, "star"); openLayouts();
+}
+function useLayout(i, ok) {
+  const l = layoutsOf()[i]; if (!l) return;
+  if (!ok) return askConfirm(`Arrumar a vila como no Layout ${i + 1}?`, `useLayout(${i},true)`);
+  const pos = new Map(l.pos.map(p => [p[0], p]));
+  const all = S.blds.slice(), order = all.slice().sort((a, b) => (a.type === "castelo" ? -1 : 0) - (b.type === "castelo" ? -1 : 0) || (isWallT(a.type) ? 1 : 0) - (isWallT(b.type) ? 1 : 0) || (pos.has(a.id) ? 0 : 1) - (pos.has(b.id) ? 0 : 1));
+  const oldPl = placing; placing = null; S.blds = []; let moved = 0;
+  for (const b of order) {
+    const p = pos.get(b.id), f = fpOf(b.type);
+    if (p) { b.x = p[1]; b.y = p[2]; }
+    if (!canPlaceFp(b.x, b.y, f, undefined, b.type)) {
+      let best = null, bd = 1e9;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.abs(x - b.x) + Math.abs(y - b.y); if (d < bd && canPlaceFp(x, y, f, undefined, b.type)) { bd = d; best = { x, y }; } }
+      if (best) { b.x = best.x; b.y = best.y; moved++; }
+    }
+    S.blds.push(b);
+  }
+  S.blds = all; placing = oldPl; dirtyGround = true; for (const k in last) delete last[k]; changed(); closeModal(); sfx("build");
+  toast(`Vila arrumada como no Layout ${i + 1}${moved ? ` (${moved} ajustadas)` : ""}!`, "star");
+}
+/* --- tropas: prontas na hora, gastando só recursos --- */
+function train(type, n, quiet) {
+  const u = U[type];
+  if (quartelLvl() < 1) return fail("Construa um Quartel primeiro.");
+  if (quartelLvl() < u.q) return fail(`Requer Quartel nível ${u.q}.`);
+  if (armySize() + n > armyCap()) return fail("Exército no limite. Evolua o Quartel.");
+  const c = {}; for (const k in u.cost) c[k] = u.cost[k] * n;
+  if (!canPay(c)) return fail("Recursos insuficientes.");
+  pay(c); S.army[type] += n; S.trained[type] += n; for (let k = 0; k < n; k++) dq("train");
+  if (!quiet) { toast(`+${n} ${u.n}${n > 1 ? "s" : ""} prontos!`, "sword"); sfx("build"); }
+  changed(); return true;
+}
+/* --- exército fixo: repõe sozinho as tropas que você escolheu --- */
+function fixOf() { S.armyFix = S.armyFix && typeof S.armyFix === "object" ? S.armyFix : { on: false }; for (const k in U) S.armyFix[k] = Math.max(0, S.armyFix[k] || 0); return S.armyFix; }
+function fixAdj(k, d) { const F = fixOf(), tot = Object.keys(U).reduce((s, x) => s + F[x], 0); F[k] = Math.max(0, Math.min(F[k] + d, F[k] + armyCap() - tot)); changed(); renderUI(); }
+function fixToggle() { const F = fixOf(); F.on = !F.on; changed(); if (F.on) armyFixTick(true); renderUI(); }
+function armyFixTick(show) {
+  if (!S || !S.armyFix || !S.armyFix.on || BT || raidAnim || quartelLvl() < 1) return;
+  const F = S.armyFix; let tot = 0;
+  for (const k in U) {
+    if (quartelLvl() < U[k].q) continue;
+    let need = Math.min(F[k] - S.army[k], armyCap() - armySize()); if (need <= 0) continue;
+    for (const r in U[k].cost) need = Math.min(need, Math.floor((S.res[r] || 0) / U[k].cost[r]));
+    if (need > 0 && train(k, need, true)) tot += need;
+  }
+  if (tot && (show || !$("modal").classList.contains("hidden"))) toast(`Exército fixo: +${tot} tropas repostas`, "sword");
+}
+setInterval(() => safe("exército fixo", () => armyFixTick(false)), 3000);
+function openArmy() {
+  openModal("Exército", () => {
+    const ql = quartelLvl(), F = fixOf();
+    let h = `<div class="card"><div class="row" style="justify-content:space-between"><b>Tropas: ${sum(S.army)} / ${armyCap()}</b><span class="cost">${icon("sword")} ${power(S.army, heroMods(S.leader))}</span></div>
+      <div class="muted">${ql ? `Quartel nível ${ql} · as tropas ficam prontas na hora` : "Construa um Quartel para treinar tropas."}<br>Lanceiro vence Cavaleiro · Cavaleiro vence Arqueiro · Arqueiro vence Lanceiro</div></div>`;
+    for (const k in U) {
+      const u = U[k], ok = ql >= u.q;
+      h += `<div class="card li"><div class="pic">${unitThumb(k, "")}</div><div class="g">
+        <h3>${u.n} × ${S.army[k]}</h3><div class="muted">Ataque ${u.atk} · Vida ${u.hp} · pronto na hora</div>
+        <div class="cost">${costHtml(u.cost)}</div>
+        ${ok ? `<div class="row" style="margin-top:6px"><button class="btn sm" onclick="train('${k}',1)">+1</button><button class="btn sm" onclick="train('${k}',5)">+5</button><button class="btn sm" onclick="train('${k}',10)">+10</button></div>` : `<div class="warn">Requer Quartel nível ${u.q}</div>`}
+      </div></div>`;
+    }
+    if (ql) h += `<div class="card ${F.on ? "qmain" : ""}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${icon("shield")} Exército fixo</h3><button class="btn sm ${F.on ? "green" : "alt"}" onclick="fixToggle()">${F.on ? "LIGADO" : "DESLIGADO"}</button></div>
+      <div class="muted" style="margin:4px 0">Escolha quantas tropas de cada tipo você quer ter sempre. Depois de batalhas e ataques, o quartel repõe sozinho o que faltar, gastando recursos.</div>
+      ${Object.keys(U).filter(k => ql >= U[k].q).map(k => `<div class="row" style="justify-content:space-between;margin-top:4px"><span>${U[k].n}: <b>${F[k]}</b> <span class="muted">(tem ${S.army[k]})</span></span><span><button class="btn sm alt" onclick="fixAdj('${k}',-5)">−5</button><button class="btn sm alt" onclick="fixAdj('${k}',5)">+5</button></span></div>`).join("")}</div>`;
+    return h;
+  });
+}
+/* --- limite de recursos que acompanha o preço do castelo --- */
+const CAP_BASE = [0, 700, 1000, 2200, 5000, 12000, 20000, 32000, 48000, 72000, 100000];
+const armMult = () => Math.max(1, castleLvl() / 2);
+function capRes() { const L = castleLvl(); let c = CAP_BASE[L] || 400 + L * 300; allBlds().forEach(b => { if (b.type === "armazem") c += Math.round(b.lvl * 500 * armMult()); }); return TEST ? Math.max(c, 99999) : c; }
+/* --- Corvos: vão atrás dos prédios de recursos e fogem com sacos --- */
+function raidAim(R, r, i) {
+  r.hx = r.x; r.hy = r.y;
+  if (!R.tg) { const e = R.raiders[0] || { x: CX, y: CY }; R.tg = S.blds.filter(b => b.lvl > 0 && !isWaterB(b.type) && (B[b.type].prod || b.type === "armazem")).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, 6); }
+  const b = R.tg.length ? R.tg[i % R.tg.length] : castle(), f = fpOf(b.type);
+  r.tb = b; r.tx = b.x + f / 2 + (Math.random() - .5) * .5; r.ty = b.y + f + .25;
+}
+function raidGrab(R, r) {
+  const b = r.tb; if (!b) { r.loot = "ouro"; return; }
+  const k = B[b.type].prod && RES[B[b.type].prod] ? B[b.type].prod : Object.keys(RES)[Math.floor(Math.random() * 4)];
+  r.loot = k; const c = bCenter(b);
+  if (!R.out.win) { const amt = Math.max(1, Math.round(((R.out.lost || {})[k] || 0) / Math.max(1, R.raiders.length / 2))); floatText(c.x, c.y - 50, "-" + fmt(amt), k); }
+  dust(r.x, r.y); sfx("coin");
+}
+/* --- campanha: corrigido abaixo (10% ao repetir) --- */
+/* --- aula da Ferraria e dos itens: quando a Ferraria fica pronta --- */
+function lessonCheck() {
+  if (!S || !S.intro || CUR !== "home" || CINE.on || $("jbox") || $("gate") || placing || raidAnim || tutForced() || !$("modal").classList.contains("hidden") || !$("battle").classList.contains("hidden")) return;
+  const f = S.flags;
+  if (castleLvl() >= 3 && !f.lesHero) {
+    f.lesHero = 1; f.heroSeen = f.heroSeen || {}; for (const id in HEROES) if (!heroLock(id)) f.heroSeen[id] = 1; changed();
+    return jasSay(`<b>Heróis liberados!</b> Com o Castelo nível 3, <b>Sir Aldric</b> chega ao reino.<br>Heróis lideram o exército nas batalhas por turnos: cada um tem uma <b>habilidade especial</b> e fica mais forte a cada vitória.<br>Lyra chega no <b>Castelo 5</b>, Brom no <b>Castelo 8</b>, e os outros você encontra nas <b>ilhas</b>.`, `<button class="btn sm green" onclick="jasClose();openHeroes()">Me mostre</button><button class="btn sm" onclick="jasClose()">Depois</button>`);
+  }
+  if (f.lesHero) {
+    f.heroSeen = f.heroSeen || {};
+    const nw = Object.keys(HEROES).find(id => !S.heroes[id] && !heroLock(id) && !f.heroSeen[id]);
+    if (nw) { f.heroSeen[nw] = 1; changed(); return jasSay(`Um novo herói quer se juntar a você: <b>${HEROES[nw].n}</b>, ${HEROES[nw].t.toLowerCase()}!`, `<button class="btn sm green" onclick="jasClose();openHeroes()">Ver heróis</button><button class="btn sm" onclick="jasClose()">Depois</button>`); }
+  }
+  if (itemsOpen() && built("ferraria") >= 1 && !f.lesItem) { f.lesItem = 1; changed(); return lessonItems(0); }
+}
+function lessonItems(p) {
+  const nx = i => `<button class="btn sm green" onclick="lessonItems(${i})">Próximo</button>`;
+  if (p === 0) return jasSay(`<b>Sua Ferraria está pronta!</b> Agora seus heróis podem usar <b>itens</b>: arma, escudo, elmo, armadura e amuleto. Cada item deixa o herói mais forte: mais ataque, vida, defesa ou golpe crítico.`, nx(1));
+  if (p === 1) return jasSay(`<b>Como forjar:</b> toque na <b>Ferraria</b> e escolha o tipo de item (arma, escudo…). Ela gasta ouro, pedra e madeira. Quanto maior o nível da Ferraria, mais raros e fortes saem os itens.`, `<button class="btn sm green" onclick="lessonItems(2)">Próximo</button><button class="btn sm" onclick="jasClose();const f=S.blds.find(b=>b.type==='ferraria');if(f)openBuilding(f.id)">Ver a Ferraria</button>`);
+  if (p === 2) return jasSay(`<b>Outros jeitos de ganhar itens:</b> a cada <b>5 fases da Campanha</b> vencidas, no baú do 7º dia, nas missões diárias e na Torre de Desafio.`, nx(3));
+  if (p === 3) {
+    const first = Object.keys(S.heroes)[0];
+    if (!S.flags.itemGift) { S.flags.itemGift = 1; makeItem("arma", 1); changed(); }
+    return jasSay(`<b>Como equipar:</b> abra <b>Heróis</b> e toque num dos <b>quadradinhos</b> embaixo do herói. Escolha o item e toque em <b>Usar</b>. No <b>Arsenal</b> você vê todos os itens.<br>Para começar, trouxe um presente: <b>uma arma</b> para o seu herói!`,
+      first ? `<button class="btn sm green" onclick="jasClose();openEquip('${first}','arma')">Equipar agora</button><button class="btn sm" onclick="jasClose()">Depois</button>` : `<button class="btn sm green" onclick="jasClose();openHeroes()">Ver heróis</button>`);
+  }
+}
+/* --- tutorial: sugere lugares com espaço livre em volta --- */
+function roomyAt(x, y, fp) { for (let i = -1; i <= fp; i++) for (let j = -1; j <= fp; j++) if (bldAt(x + i, y + j)) return false; return true; }
+function guideSpot(type) {
+  if (G.spotT === type && G.spot && canPlaceFp(G.spot.x, G.spot.y, fpOf(type), null, type)) return G.spot;
+  const fp = fpOf(type), all = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!canPlaceFp(x, y, fp, null, type)) continue;
+    all.push({ x, y, d: Math.hypot(x + fp / 2 - (CX + 1), y + fp / 2 - (CY + 1)), room: roomyAt(x, y, fp) });
+  }
+  all.sort((a, b) => (b.room - a.room) || a.d - b.d);
+  const near = all.slice(0, 24).filter(p => !(G.used || []).some(u => Math.abs(u.x - p.x) < 3 && Math.abs(u.y - p.y) < 3));
+  const pool = near.length ? near : all.slice(0, 24), best = pool.length ? pool[Math.floor(Math.random() * Math.min(pool.length, 8))] : null;
+  if (best) (G.used = G.used || []).push(best);
+  G.spotT = type; G.spot = best ? { x: best.x, y: best.y } : null; return G.spot;
+}
+/* --- mover pedras e árvores por 1 gema --- */
+function decoMoves() { S.decoMv = S.decoMv && typeof S.decoMv === "object" ? S.decoMv : {}; return S.decoMv[CUR] = S.decoMv[CUR] || {}; }
+function applyDecoMoves(map, D) {
+  const M = S && S.decoMv && S.decoMv[map]; if (!M || !D) return;
+  for (const ok in M) { const d = D.get(ok); if (!d) continue; const [x, y] = M[ok].split(",").map(Number); D.delete(ok); d.ok = ok; d.x = x; d.y = y; D.set(x + "," + y, d); }
+}
+{ const g0 = genDecorFor; genDecorFor = function (to) { const D = g0(to); try { applyDecoMoves(to, D); } catch (e) {} return D; }; }
+function tapDecor(d) {
+  if (!inTerr(d.x, d.y)) return toast("Fora do seu território. Evolua o Castelo para expandir.");
+  const rock = isRockK(d.kind);
+  openModal(rock ? "Rocha" : "Árvore", () => `<div class="li"><div class="pic">${cropImg("d:" + decorKey(d), decorSprite(d).cv)}</div>
+    <div class="g"><p class="story" style="margin:0">${rock ? "Uma rocha atrapalha a construção. Quebre-a e aproveite a pedra, ou mude de lugar." : "Corte a árvore para liberar o terreno e ganhar madeira, ou mude de lugar."}</p>
+    <div class="cost" style="margin-top:6px">Custa ${costHtml(rock ? { ouro: 30 } : { ouro: 20 })} · Ganha ${costHtml(rock ? { pedra: 45 } : { madeira: 35 }, false)}</div></div></div>
+    <div style="height:10px"></div><div class="row"><button class="btn" onclick="clearDecor(${d.x},${d.y})">${rock ? "Quebrar rocha" : "Cortar árvore"}</button><button class="btn gem" onclick="startMoveDecor(${d.x},${d.y})">Mover ${icon("gems")} 1</button></div>`);
+}
+function startMoveDecor(x, y) {
+  const d = decorAt(x, y); if (!d) return;
+  if (S.gems < 1) return fail("Gemas insuficientes.", "gems");
+  placing = { decor: d, type: "banco" }; closeModal();
+  $("placetxt").textContent = `Toque no novo lugar (${isRockK(d.kind) ? "rocha" : "árvore"})`; $("placebar").classList.remove("hidden");
+}
+function decorFree(x, y) { return x >= 0 && y >= 0 && x < N && y < N && !isWater(x, y) && !bldAt(x, y) && !decorAt(x, y) && !(CUR === "home" && x === CHEST.x && y === CHEST.y); }
+function placeDecor(x, y) {
+  const d = placing.decor; if (!d) return cancelPlace();
+  if (!decorFree(x, y)) return fail("Escolha um espaço livre.");
+  if (S.gems < 1) { cancelPlace(); return fail("Gemas insuficientes.", "gems"); }
+  S.gems -= 1;
+  const ok = d.ok || (d.x + "," + d.y); DECOR.delete(d.x + "," + d.y); d.ok = ok; d.x = x; d.y = y; DECOR.set(x + "," + y, d);
+  delete S.cleared[x + "," + y]; decoMoves()[ok] = x + "," + y;
+  cancelPlace(); dust(x + .5, y + .5); sfx("chop"); dirtyGround = true; for (const k in last) delete last[k]; changed();
+}
+function drawDecorGhost() {
+  const d = placing.decor, ok = decorFree(hover.x, hover.y), T = iso(hover.x, hover.y), R = iso(hover.x + 1, hover.y), Bt = iso(hover.x + 1, hover.y + 1), L = iso(hover.x, hover.y + 1);
+  poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2);
+  if (ok) { const c = iso(hover.x + .5, hover.y + .5), s = decorSprite(d); ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1; }
+}
+/* =====================================================================
+   v30: recursos rebalanceados, editor de layout (3 layouts, 1 principal), vários construtores
+   na mesma obra, casinhas dos construtores com os construtores andando pela vila.
+   ===================================================================== */
+/* --- 1) saldo de recursos: comida também é gasta nas obras, pedra e madeira mais leves --- */
+B.casa.rate = 11; B.fazenda.rate = 12; B.serraria.rate = 13; B.pedreira.rate = 14;
+const COST_MUL = { ouro: 1.3, madeira: .68, pedra: .62 }, FOOD_C = .42;
+Object.assign(CASTLE_UP, {
+  2: { cost: { ouro: 250, comida: 150, madeira: 220, pedra: 150 }, t: 30 },
+  3: { cost: { ouro: 650, comida: 450, madeira: 550, pedra: 400 }, t: 120 },
+  4: { cost: { ouro: 1800, comida: 1400, madeira: 1500, pedra: 1200 }, t: 900 },
+  5: { cost: { ouro: 4600, comida: 3800, madeira: 3800, pedra: 3400 }, t: 2700 },
+  6: { cost: { ouro: 13000, comida: 11000, madeira: 11000, pedra: 10000 }, t: 7200 },
+  7: { cost: { ouro: 21000, comida: 18000, madeira: 18000, pedra: 16000 }, t: 10800 },
+  8: { cost: { ouro: 32000, comida: 28000, madeira: 28000, pedra: 25000, perolas: 300 }, t: 14400 },
+  9: { cost: { ouro: 46000, comida: 40000, madeira: 40000, pedra: 36000, cristais: 400, obsidiana: 300 }, t: 21600 },
+  10: { cost: { ouro: 66000, comida: 58000, madeira: 58000, pedra: 52000, essencia: 500 }, t: 28800 },
+});
+function costOf(type, L) {
+  if (type === "cabana" && HUT_UP[L]) return { ...HUT_UP[L].cost };
+  if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; }
+  if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost };
+  const c = {}; let s = 0;
+  for (const k in B[type].cost) { const v = B[type].cost[k] * COST_G[L]; c[k] = Math.round(v * (COST_MUL[k] || 1)); if (RES[k]) s += v; }
+  if (s && !isWallT(type) && !isTrap(type) && !isDeco(type)) c.comida = (c.comida || 0) + Math.round(s * FOOD_C);   // os trabalhadores comem
+  return c;
+}
+/* --- 2) vários construtores na mesma obra --- */
+function busyBuilders() { return S.blds.reduce((n, b) => n + (b.until && !isWallT(b.type) ? Math.max(1, b.bs || 1) : 0), 0); }
+function crewNames() { return ["Mestre Aurélio", "Mestra Dália", ...BUILDER_NAMES.slice(0, S.buyB || 0)]; }
+function crewCard(b) {
+  if (!b.until || isWallT(b.type)) return "";
+  const n = Math.max(1, b.bs || 1), free = maxBuilders() - busyBuilders();
+  return `<div class="row" style="margin-top:8px;justify-content:space-between;gap:6px"><span>${icon("hammer")} Construtores nesta obra: <b>${n}</b></span><span class="row" style="gap:4px"><button class="btn sm alt" ${n > 1 ? "" : "disabled"} onclick="crewAdj(${b.id},-1)">−</button><button class="btn sm green" ${free > 0 ? "" : "disabled"} onclick="crewAdj(${b.id},1)">+</button></span></div>
+    <div class="muted" style="font-size:15px">${free > 0 ? `${free} construtor${free > 1 ? "es livres" : " livre"}. Cada um a mais divide o tempo que falta.` : n > 1 ? "Tire um construtor (−) se quiser liberar para outra obra." : "Nenhum construtor livre agora."}</div>`;
+}
+function crewAdj(id, d) {
+  const b = S.blds.find(x => x.id === id); if (!b || !b.until) return;
+  const n = Math.max(1, b.bs || 1), m = n + d; if (m < 1) return;
+  if (d > 0 && busyBuilders() >= maxBuilders()) return fail("Nenhum construtor livre.", "hammer");
+  const t = now(), rem = Math.max(0, b.until - t); b.until = t + Math.round(rem * n / m); b.bs = m;
+  sfx("click"); toast(d > 0 ? `Mais um construtor na obra: ${m} trabalhando!` : "Um construtor foi descansar.", "hammer"); changed();
+}
+function openCrew() {
+  openModal("Construtores", () => {
+    const names = crewNames(), free = maxBuilders() - busyBuilders(), jobs = S.blds.filter(b => b.until && !isWallT(b.type));
+    let h = `<div class="card"><h3>${icon("hammer")} ${free} livre${free === 1 ? "" : "s"} de ${maxBuilders()}</h3><div class="muted">${names.join(" · ")}<br>Quem está sem obra descansa na sua casinha. Coloque vários construtores na mesma obra para ela acabar mais rápido.</div></div>`;
+    h += jobs.length ? jobs.map(b => `<div class="card li"><div class="pic">${bThumb(b.type, Math.max(1, b.lvl))}</div><div class="g"><h3>${B[b.type].n} ${b.lvl ? `→ nível ${b.lvl + 1}` : "(nova)"}</h3><div class="muted">Falta ${timer(b.until)}</div>${crewCard(b)}</div></div>`).join("")
+      : `<div class="card muted">Nenhuma obra agora: todos estão descansando.</div>`;
+    if (maxBuilders() < 5) h += `<button class="btn gem" onclick="openShop()">${icon("gems")} Contratar mais construtores</button>`;
+    return h;
+  });
+}
+/* --- 3) casinha do construtor: uma para cada construtor --- */
+B.choupana = { n: "Casinha do Construtor", d: "Onde um construtor descansa quando não tem obra. Cada construtor tem a sua casinha.", cost: {}, t: 0, max: 1, h: 58 };
+CASTLE_SKIP.add("choupana"); MM_COL.choupana = "#d8483a";
+DRAW_NEW.choupana = function (c, lvl, fr, hw, hh) {
+  const w = hw * .46, d = hh * .46, h = 19;
+  box(c, hw * .66, hh * .66, 3, "#8a96a6", 0, 0, undefined, "brick");   // base de pedra
+  box(c, w, d, h, "#dcae6c", 0, 0, undefined, "plank");
+  const L = [-w, 0], Bt = [0, d], R = [w, 0];
+  [[L, Bt], [Bt, R]].forEach(([A, Bq]) => [0, 1].forEach(u => faceQuad(c, A, Bq, Math.max(0, u - .06), Math.min(1, u + .06), 0, h, "#7a4420", "rgba(0,0,0,0)")));   // vigas dos cantos
+  faceQuad(c, Bt, R, .34, .66, 0, 12.5, "#4a2418"); faceQuad(c, Bt, R, .38, .62, 0, 11, "#9a5a2a");   // porta
+  windowOn(c, L, Bt, .38, .64, 7, 13, true);
+  hipRoof(c, w * 1.32, d * 1.32, -h, 15, "#d8483a");
+  box(c, 2.4, 1.8, 8, "#8a7f70", w * .32, -h - d * .25);   // chaminé
+  const sx = -w * .5, sy = -h * .55;   // capacete amarelo pendurado
+  ell(c, sx, sy, 5, 3.4, "#ffd23f", OL); poly(c, [[sx - 6.5, sy + 1], [sx + 6.5, sy + 1], [sx + 6.5, sy + 2.6], [sx - 6.5, sy + 2.6]], "#e89a20", OL);
+  seg(c, [w * 1.02, d * .55], [w * 1.22, d * .55 - 13], "#6a3a1e", 1.5); box(c, 3.2, 1.6, 2.4, "#8a96a6", w * 1.24, d * .55 - 13.5);   // martelo encostado
+  box(c, 5.5, 2.6, 3, "#a8642e", -w * 1.08, d * .85, undefined, "plank");   // banquinho
+  ell(c, w * .55, d * 1.25, 2.6, 1.6, "#5cc43c", OL); ell(c, -w * .2, d * 1.3, 2.2, 1.4, "#ff5a8a", OL);   // plantinhas
+};
+function choupHtml(b) {
+  const H = S.blds.filter(x => x.type === "choupana").sort((a, c) => a.id - c.id), i = H.indexOf(b), nm = crewNames()[i];
+  if (!nm) return `<div class="card muted">Casinha vazia: contrate mais um construtor na Loja.</div>`;
+  const m = CREW.list[i], job = m && m.jobB;
+  return `<div class="card"><h3>${icon("hammer")} ${nm}</h3><div class="muted">${job ? `Trabalhando: <b>${B[job.type].n}</b>.` : "Descansando em casa. Zzz…"}</div><button class="btn sm alt" style="margin-top:6px" onclick="openCrew()">Ver construtores</button></div>`;
+}
+function ensureHuts() {
+  if (!S || !S.intro || CUR !== "home" || LE || placing || raidAnim) return;
+  const H = S.blds.filter(b => b.type === "choupana"); if (H.length >= maxBuilders()) return;
+  const ref = S.blds.find(b => b.type === "cabana") || castle(); if (!ref) return;
+  const f0 = fpOf(ref.type), cx = ref.x + f0 / 2, cy = ref.y + f0 / 2; let best = null, bs = 1e9;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!canPlaceFp(x, y, 1, undefined, "choupana")) continue;
+    const d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d < 1.4) continue;
+    const s = d + (roomyAt(x, y, 1) ? 0 : 4); if (s < bs) { bs = s; best = { x, y }; }
+  }
+  if (!best) return;
+  S.blds.push({ id: S.nextId++, type: "choupana", x: best.x, y: best.y, lvl: 1, until: 0, stored: 0, last: now() });
+  dirtyGround = true; changed();
+}
+setInterval(() => safe("casinhas", ensureHuts), 2000);
+{ const d0 = demolish; demolish = function (id, ok) { const b = S.blds.find(x => x.id === id); if (b && b.type === "choupana") return fail("A casinha é do construtor: dá para mudar de lugar, mas não demolir."); return d0(id, ok); }; }
+/* construtores andando: vão até a obra e martelam; sem obra, voltam para a casinha e descansam */
+VILL.construtor = {
+  body: ["...kkkkkk...", "..kkkkkkIk..", ".kkkkkkkkkk.", ".hHssssssHh.", ".hsssssssSh.", ".swessswesS.", ".ssesssseSS.", ".sqssmmssqS.", "..sssssssS..", "...SssssS...",
+    "..OIOwwOIO..", ".sOIOwwOIOs.", ".sOOOwwOOOs.", ".sOkbbkbbOs.", ".sVvvvvvvVs.", "..pppppPpp.."],
+  stand: ["..pppp.Ppp..", "..ppp..PPp..", "..ppp..PPp..", "..fff..fff.."],
+  walk: ["..pppp.Ppp..", "..ppp..PPp..", "..ppp...fff.", "..fff......."]
+};
+TOOLS.hammer = { dx: 4, dy: 6, rows: ["YYY", "YYY", ".c.", ".c.", ".c.", ".c."] };
+TOOLS.hammer2 = { dx: 4, dy: 11, rows: ["ccccYY", "....YY"] };
+const CREW = { list: [], map: null, t: 0 };
+function crewObjs(objs) {
+  const tn = performance.now(), dt = Math.min(.1, Math.max(0, (tn - CREW.t) / 1000)); CREW.t = tn;
+  if (!S || !S.intro) return;
+  if (CREW.map !== CUR) { CREW.list = []; CREW.map = CUR; }
+  const names = crewNames(), n = maxBuilders();
+  const huts = CUR === "home" ? S.blds.filter(b => b.type === "choupana").sort((a, b) => a.id - b.id) : [];
+  const jobs = []; S.blds.filter(b => b.until && !isWallT(b.type) && !isBroken(b)).sort((a, b) => a.id - b.id).forEach(b => { for (let k = 0; k < Math.max(1, b.bs || 1); k++) jobs.push(b); });
+  const cas = castle();
+  for (let i = 0; i < n; i++) {
+    let m = CREW.list[i];
+    const job = jobs[i] || null, home = huts[i] || cas; if (!home) continue;
+    const tb = job || home, doors = doorsOf(tb), door = doors.length ? doors[(i + (job ? jobs.indexOf(job) : 0)) % doors.length] : { x: tb.x + fpOf(tb.type), y: tb.y };
+    if (!m) { const d0 = doorsOf(home)[0] || door; m = CREW.list[i] = { crew: true, kind: "construtor", name: names[i], x: d0.x + .5, y: d0.y + .5, path: [], step: 0, wait: 0, carry: null, key: "" }; }
+    m.name = names[i]; m.jobB = job;
+    const key = tb.id + ":" + door.x + "," + door.y;
+    if (m.key !== key) {
+      m.key = key; const sx = Math.max(0, Math.min(N - 1, Math.floor(m.x))), sy = Math.max(0, Math.min(N - 1, Math.floor(m.y)));
+      const p = findPath(sx, sy, [door]);
+      const ox = job ? ((i % 3) - 1) * .26 : 0, oy = job ? (i % 2 ? .18 : -.12) : 0;
+      m.face = { x: tb.x + fpOf(tb.type) / 2, y: tb.y + fpOf(tb.type) / 2 };
+    }
+    if (m.path.length) {
+      const q = m.path[0], dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy);
+      if (d < .04) m.path.shift(); else { const s = Math.min(d, 1.7 * dt); m.x += dx / d * s; m.y += dy / d * s; m.step += dt * 10; }
+    } else m.step += dt * 6;
+    m.state = m.path.length ? "walk" : job ? "work" : "rest";
+    objs.push({ d: m.x + m.y, p: m });
+  }
+  CREW.list.length = Math.min(CREW.list.length, n);
+}
+function crewSpr(p, f, time) {
+  if (p.state === "walk") return personSpr("construtor", f, null, "hammer");
+  if (p.state === "work") return personSpr("construtor", 0, null, Math.floor(time * 4) % 2 ? "hammer" : "hammer2");
+  return personSpr("construtor", 0, null, null);
+}
+function crewFx(p, c, s, time) {
+  if (p.state === "work" && Math.floor(time * 4) % 2 === 0 && Math.random() < .25) parts.push({ x: c.x + 10, y: c.y - s.oy * .45, vx: (Math.random() - .5) * 40, vy: -20 - Math.random() * 20, life: .4, max: .4, r: 1.5, col: "255,230,120" });
+  if (p.state === "rest") { const k = (time * .7 + p.x) % 1; pixText("z", c.x + 8 + k * 6, c.y - s.oy - 2 - k * 14, 8 + k * 4, `rgba(255,255,255,${1 - k})`); }
+}
+{ const pi0 = personInfo; personInfo = function (p) { if (!p.crew) return pi0(p); return `${p.name} (construtor) · ${p.state === "walk" ? (p.jobB ? `indo para a obra: ${B[p.jobB.type].n}` : "voltando para a casinha") : p.state === "work" ? `construindo: ${B[p.jobB.type].n}` : "descansando na casinha"}`; }; }
+/* --- 4) editor de layout: 3 layouts, um é o principal (a vila de verdade) --- */
+let LE = null;
+function layoutsOf() {
+  S.layouts = S.layouts && typeof S.layouts === "object" && !Array.isArray(S.layouts) ? S.layouts : {};
+  let L = S.layouts[CUR];
+  if (Array.isArray(L)) L = { main: 0, s: L };   // formato da v29
+  if (!L || typeof L !== "object" || !Array.isArray(L.s)) L = { main: 0, s: [null, null, null] };
+  while (L.s.length < 3) L.s.push(null); L.main = L.main >= 0 && L.main < 3 ? L.main : 0;
+  return S.layouts[CUR] = L;
+}
+const fixedT = t => t === "doca" || t === "portal" || t === "catalisador";
+const curPos = () => ({ t: Date.now(), pos: S.blds.map(b => [b.id, b.x, b.y]) });
+function openLayouts() {
+  openModal("Layouts da vila", () => {
+    const L = layoutsOf(); L.s[L.main] = curPos();
+    return `<p class="story" style="margin-top:0">Monte até <b>3 arrumações</b> da vila. O layout <b>★ principal</b> é a sua vila de verdade. Nos outros dois você testa ideias sem mexer em nada e depois escolhe qual vira o principal.</p>` +
+      L.s.map((l, i) => `<div class="card li ${i === L.main ? "qmain" : ""}"><div class="pic" style="width:48px;height:48px;font:16px var(--pf);display:flex;align-items:center;justify-content:center">${i === L.main ? "★" : i + 1}</div><div class="g">
+        <h3>Layout ${i + 1}${i === L.main ? " · principal" : ""}</h3>
+        <div class="muted">${i === L.main ? "É a sua vila agora." : l ? `Salvo em ${new Date(l.t).toLocaleString("pt-BR")}${l.miss ? ` · ${l.miss} fora do mapa` : ""}` : "Vazio: toque em Editar para criar a partir da vila atual."}</div>
+        <div class="row" style="margin-top:4px;gap:4px"><button class="btn sm" onclick="editLayout(${i})">Editar</button>${i !== L.main && l ? `<button class="btn sm green" onclick="setMain(${i})">Tornar principal</button>` : ""}</div></div></div>`).join("");
+  });
+}
+function editLayout(i) {
+  if (raidAnim) return fail("Termine de defender a vila primeiro.");
+  if (LE) return;
+  const L = layoutsOf(); L.s[L.main] = curPos();
+  const src = L.s[i] || curPos(), pos = new Map(src.pos.map(p => [p[0], p]));
+  closeModal(); cancelPlace();
+  const all = S.blds, orig = new Map(all.map(b => [b.id, [b.x, b.y]])), tray = [];
+  const order = all.slice().sort((a, b) => (fixedT(b.type) - fixedT(a.type)) || ((b.type === "castelo") - (a.type === "castelo")) || (isWallT(a.type) - isWallT(b.type)));
+  S.blds = [];
+  for (const b of order) {
+    const p = pos.get(b.id);
+    if (fixedT(b.type)) { S.blds.push(b); continue; }
+    if (p) { b.x = p[1]; b.y = p[2]; }
+    if (p && canPlaceFp(b.x, b.y, fpOf(b.type), undefined, b.type)) S.blds.push(b); else tray.push(b);
+  }
+  LE = { i, all, orig, tray }; document.body.classList.add("ledit");
+  dirtyGround = true; for (const k in last) delete last[k]; renderLE(); renderUI();
+  toast(tray.length ? `${tray.length} construções ficaram fora do mapa: coloque pela barra de baixo.` : "Toque num prédio e depois no novo lugar.", "house");
+}
+function renderLE() {
+  let el = $("lebar");
+  if (!LE) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "lebar"; el.className = "box"; document.body.appendChild(el); }
+  const g = {}; LE.tray.forEach(b => { const k = b.type + ":" + b.lvl; (g[k] = g[k] || { t: b.type, l: b.lvl, n: 0 }).n++; });
+  const L = layoutsOf(), sel = placing && placing.move && S.blds.some(b => b.id === placing.move && !fixedT(b.type));
+  el.innerHTML = `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>Layout ${LE.i + 1}${LE.i === L.main ? " ★ principal" : ""} · editando</b>
+    <span class="row" style="gap:4px">${sel ? `<button class="btn sm alt" onclick="leStoreSel()">Tirar este</button>` : ""}<button class="btn sm alt" onclick="leStoreAll()">Tirar tudo</button><button class="btn sm green" onclick="leSave()">Salvar</button><button class="btn sm" onclick="leQuit()">Sair</button></span></div>
+    <div class="letray">${Object.values(g).map(o => `<button class="leit" onclick="lePick('${o.t}',${o.l})" title="${B[o.t].n}">${bThumb(o.t, Math.max(1, o.l))}<b>${o.n}</b></button>`).join("") || `<span class="muted" style="font-size:15px">Toque num prédio e depois no novo lugar (ou segure e arraste). "Tirar tudo" limpa o mapa para montar do zero.</span>`}</div>`;
+}
+function lePick(type, lvl) {
+  if (!LE) return; const b = LE.tray.find(x => x.type === type && x.lvl === lvl) || LE.tray.find(x => x.type === type); if (!b) return;
+  placing = { move: b.id, type: b.type }; $("placetxt").textContent = `Toque onde colocar: ${B[b.type].n}`; $("placebar").classList.remove("hidden"); sfx("click"); renderLE();
+}
+function leTap(sx, sy) {
+  const w = toWorld(sx, sy), g = toGrid(w.x, w.y); hover = g;
+  if (placing && placing.row) return placeRow(g.x, g.y);
+  if (placing && placing.move) {
+    const b = S.blds.find(x => x.id === placing.move) || LE.tray.find(x => x.id === placing.move); if (!b) return cancelPlace();
+    if (!canPlaceFp(g.x, g.y, fpOf(b.type), b.id, b.type)) return fail("Escolha um espaço livre e verde.");
+    b.x = g.x; b.y = g.y; const fromTray = !S.blds.includes(b);
+    if (fromTray) { S.blds.push(b); LE.tray = LE.tray.filter(x => x !== b); }
+    cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true;
+    if (fromTray && LE.tray.some(x => x.type === b.type)) lePick(b.type, b.lvl); else renderLE();
+    return;
+  }
+  const h = hitPick(w, g);
+  if (h && h.b && movable(h.b)) { startMove(h.b.id); sfx("click"); }
+}
+function leStoreSel() { if (!LE || !placing) return; const b = S.blds.find(x => x.id === placing.move); if (!b || fixedT(b.type)) return; S.blds = S.blds.filter(x => x !== b); LE.tray.push(b); cancelPlace(); dirtyGround = true; renderLE(); }
+function leStoreAll() { if (!LE) return; const mv = S.blds.filter(b => !fixedT(b.type)); S.blds = S.blds.filter(b => fixedT(b.type)); LE.tray.push(...mv); cancelPlace(); dirtyGround = true; sfx("chop"); renderLE(); }
+function leQuit() { askConfirm("Sair do editor sem salvar as mudanças deste layout?", "leExit(false)"); }
+function leExit(keep) {
+  if (!LE) return; const E = LE; LE = null; placing = null; DRAG = null; $("placebar").classList.add("hidden");
+  if (!keep) E.all.forEach(b => { const o = E.orig.get(b.id); if (o) { b.x = o[0]; b.y = o[1]; } });
+  S.blds = E.all; document.body.classList.remove("ledit"); renderLE(); closeModal();
+  dirtyGround = true; for (const k in last) delete last[k]; changed();
+}
+function leSave() {
+  if (!LE) return; const L = layoutsOf(), i = LE.i, p = curPos();
+  if (i === L.main) {
+    if (LE.tray.length) return fail(`Coloque as ${LE.tray.length} construções que faltam antes de salvar o layout principal.`, "house");
+    leExit(true); L.s[i] = curPos(); changed(); sfx("build"); toast("Vila arrumada no novo layout!", "star"); return;
+  }
+  p.miss = LE.tray.length; L.s[i] = p; leExit(false); sfx("build"); toast(`Layout ${i + 1} salvo!`, "star"); openLayouts();
+}
+function applyPos(pos) {
+  const P = new Map(pos.map(p => [p[0], p])), all = S.blds;
+  const order = all.slice().sort((a, b) => (fixedT(b.type) - fixedT(a.type)) || ((b.type === "castelo") - (a.type === "castelo")) || (isWallT(a.type) - isWallT(b.type)) || (P.has(a.id) ? 0 : 1) - (P.has(b.id) ? 0 : 1));
+  const oldPl = placing; placing = null; S.blds = []; let moved = 0;
+  for (const b of order) {
+    const p = P.get(b.id), f = fpOf(b.type);
+    if (p && !fixedT(b.type)) { b.x = p[1]; b.y = p[2]; }
+    if (!fixedT(b.type) && !canPlaceFp(b.x, b.y, f, undefined, b.type)) {
+      let best = null, bd = 1e9;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.abs(x - b.x) + Math.abs(y - b.y); if (d < bd && canPlaceFp(x, y, f, undefined, b.type)) { bd = d; best = { x, y }; } }
+      if (best) { b.x = best.x; b.y = best.y; moved++; }
+    }
+    S.blds.push(b);
+  }
+  S.blds = all; placing = oldPl; dirtyGround = true; for (const k in last) delete last[k]; return moved;
+}
+function setMain(j, ok) {
+  const L = layoutsOf(); if (j === L.main || !L.s[j]) return;
+  if (!ok) return askConfirm(`Usar o <b>Layout ${j + 1}</b> como principal? Sua vila vai ser arrumada desse jeito (o layout atual fica guardado como Layout ${L.main + 1}).`, `setMain(${j},true)`);
+  L.s[L.main] = curPos(); const moved = applyPos(L.s[j].pos); L.main = j; L.s[j] = curPos();
+  changed(); closeModal(); sfx("build"); toast(`Layout ${j + 1} agora é o principal!${moved ? ` (${moved} ajustadas)` : ""}`, "star");
+}
+/* mover no editor: também prédios em obra; e nada de abrir janelas */
+function movable(b) { return !!b && !fixedT(b.type) && (LE ? true : !b.until && !isBroken(b)); }
+function startMove(id) {
+  const b = S.blds.find(x => x.id === id); if (!b) return;
+  if (!LE && b.until) return;
+  if (!LE && isBroken(b)) return fail("Espere a reconstrução terminar.");
+  placing = { move: id, type: b.type }; closeModal();
+  $("placetxt").textContent = b.type === "castelo" ? "Toque no novo lugar do castelo" : "Toque no novo lugar";
+  $("placebar").classList.remove("hidden"); renderLE();
+}
+function cancelPlace() { placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; if (LE) renderLE(); }
+{ const t0 = tapAt; tapAt = function (sx, sy) { return LE ? leTap(sx, sy) : t0(sx, sy); }; }
+{ const r0 = startRaidAnim; startRaidAnim = function () { if (LE) leExit(false); return r0.apply(this, arguments); }; }
+/* o save nunca grava o layout em edição: grava sempre a vila de verdade */
+{ const s0 = saveData; saveData = function () {
+  if (!LE) return s0();
+  const keep = S.blds, cur = new Map(LE.all.map(b => [b.id, [b.x, b.y]]));
+  LE.all.forEach(b => { const o = LE.orig.get(b.id); if (o) { b.x = o[0]; b.y = o[1]; } }); S.blds = LE.all;
+  try { return JSON.parse(JSON.stringify(s0())); } finally { S.blds = keep; LE.all.forEach(b => { const c = cur.get(b.id); b.x = c[0]; b.y = c[1]; }); }
+}; }
+S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
 centerCam();
