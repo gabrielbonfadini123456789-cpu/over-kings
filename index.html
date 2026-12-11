@@ -106,6 +106,9 @@ body.ledit #hud-bot,body.ledit #side,body.ledit #quest{display:none!important}
 .leit{position:relative;flex:0 0 auto;width:54px;height:54px;padding:2px;background:#3a2a4a;border:2px solid #24142a;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .leit img{max-width:100%;max-height:100%}
 .leit b{position:absolute;right:3px;bottom:1px;color:#fff;font:9px var(--pf);text-shadow:1px 1px 0 #000}
+body.atk #hud-bot,body.atk #side,body.atk #quest,body.atk #placebar{display:none!important}
+#atkbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:6;padding:8px;font:8px var(--pf)}
+.leit.on{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f}
 #placebar{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:6;padding:8px 10px;display:flex;gap:10px;align-items:center;font:9px var(--pf);white-space:nowrap}
 .hidden{display:none!important}
 #gate{position:fixed;inset:0;z-index:990;background:radial-gradient(circle at 50% 30%,#4a3480,#120a20);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
@@ -279,6 +282,7 @@ body.ledit #hud-bot,body.ledit #side,body.ledit #quest{display:none!important}
   <button class="sbtn dk" id="bNews" onclick="openNews()"></button>
   <button class="sbtn dk" id="bChest" onclick="openChest()"></button>
   <button class="sbtn dk" id="bCrew" onclick="openCrew()"></button>
+  <button class="sbtn dk" id="bLoot" onclick="ARENA.tab='loot';openArena()"></button>
   <button class="sbtn dk hidden" id="bRaid" onclick="openRaid()"></button>
   <button class="sbtn dk hidden" id="bShip" onclick="openMerchant()"></button>
   <button class="sbtn dk hidden" id="bTrader" onclick="openTrader()"></button>
@@ -503,7 +507,7 @@ function isleRow(id, mode) {
 }
 function openSail() {   // NAVIO: Aurenhal ↔ Marés ↔ Gelada
   if (!hasShipHere()) return openGate();
-  openModal("Navio Real", () => `<p class="story" style="margin-top:0">O navio da Casa Valmont navega pelo mar entre <b>Aurenhal</b>, a <b>Ilha das Marés</b> e a <b>Ilha Gelada</b>. <b>Para chegar às Marés, conserte o navio (Castelo nível 5). Para enfrentar o mar gelado do norte, reforce o casco com Corais.</b></p>`
+  openModal("Navio Real", () => `<p class="story" style="margin-top:0">O navio da Casa Valmont navega pelo mar entre <b>Aurenhal</b>, a <b>Ilha das Marés</b> e a <b>Ilha Gelada</b>. <b>Para chegar às Marés, conserte o navio (Castelo nível 5). Para enfrentar o mar gelado do norte, reforce o casco com Escamas de Coral Mágicas.</b></p>`
     + SHIP_ISLES.map(id => isleRow(id, "ship")).join("")
     + `<div class="card li"><div class="pic" style="width:52px;height:52px">${icon("portal")}</div><div class="g"><h3>Ilha de Lava e Ilha Sombria</h3><div class="muted" style="font-size:16px">Nenhum navio atravessa um mar de magma ou a névoa sombria. Só se chega lá pelo <b>Portal Arcano</b> do mago Valdric, na <b>Ilha Gelada</b>.</div>${!hasPortal() && won("g10") ? isleTasksHtml("lava") : ""}${!hasPortal() && won("g10") && isleTasksOk("lava") && CUR === "gelo" ? `<button class="btn sm green" style="margin-top:4px" onclick="closeModal();valdricOffer()">Falar com o Valdric</button>` : ""}</div>
       ${CUR === "gelo" && hasPortal() ? `<button class="btn sm" onclick="openGate()">Ir ao portal</button>` : ""}</div>`);
@@ -838,8 +842,8 @@ function newGame() {
       { id: 4, type: "doca", x: CX, y: 0, lvl: 1, until: 0, stored: 0, last: t },
     ],
     nextId: 5, cleared: {},
-    army: { lanceiro: 0, arqueiro: 0, cavaleiro: 0 }, queue: [],
-    trained: { lanceiro: 0, arqueiro: 0, cavaleiro: 0 },
+    army: { lanceiro: 0, arqueiro: 0, cavaleiro: 0, goblin: 0 }, queue: [],
+    trained: { lanceiro: 0, arqueiro: 0, cavaleiro: 0, goblin: 0 },
     heroes: {}, leader: null, party: [],
     missions: {}, battles: 0, quest: 0, flags: {}, intro: false, tut: { on: true, shown: -1 }, arena: { name: "", pts: 1000, w: 0, l: 0, dw: 0, dl: 0, seenT: 0, day: 0, log: [] },
     raid: null, raidsWon: 0, raidsTotal: 0,
@@ -1230,7 +1234,7 @@ function partyMods() { const m = { atk: {}, hp: 1 }; S.party.forEach(id => { con
 function heroStats(id) { const st = HEROES[id].st, k = heroMult(id), eb = eqBonus(id); return { hp: Math.round((st.hp * k + eb.hp) * (1 + eb.hpP)), atk: Math.round((st.atk * k + eb.atk) * (1 + eb.atkP)), def: st.def + eb.def, crit: 5 + eb.crit, spd: st.spd, ranged: !!st.ranged, reach: !!st.reach }; }
 function power(a, mods, race) {
   const mine = !!mods; mods = mods || { atk: {}, hp: 1 }; const ra = mine ? 1 + .06 * rsc("taticas") : 1, rh = mine ? 1 + .06 * rsc("medicina") : 1; let p = 0;
-  for (const k in a) { const md = race && RACES[race] ? RACES[race].units[k].mod : {}; p += a[k] * (U[k].atk * (1 + (mods.atk[k] || 0)) * ra * (md.atk || 1) + U[k].hp * mods.hp * rh * (md.hp || 1) / 3); }
+  for (const k in a) { const md = race && RACES[race] ? RACES[race].units[k].mod : {}; p += a[k] * (mine && U[k] ? ulvM(k) : 1) * (U[k].atk * (1 + (mods.atk[k] || 0)) * ra * (md.atk || 1) + U[k].hp * mods.hp * rh * (md.hp || 1) / 3); }
   return Math.round(p);
 }
 function defense() {
@@ -1823,7 +1827,7 @@ function makeSquads(army, side, mods, maxSq, race) {
     const parts = Math.ceil(army[k] / chunk);
     for (let p = 0; p < parts; p++) {
       const n = Math.floor(army[k] / parts) + (p < army[k] % parts ? 1 : 0), u = U[k], rc = race && RACES[race] ? RACES[race].units[k] : null, md = rc ? rc.mod : {};
-      const rs = side === 0 ? { atk: 1 + .06 * rsc("taticas"), hp: 1 + .06 * rsc("medicina") } : { atk: 1, hp: 1 };
+      const rs = side === 0 ? { atk: (1 + .06 * rsc("taticas")) * ulvM(k), hp: (1 + .06 * rsc("medicina")) * ulvM(k) } : { atk: 1, hp: 1 };
       const hpE = Math.round(u.hp * mods.hp * (md.hp || 1) * rs.hp);
       out.push({ side, kind: "sq", type: k, n0: n, hpE, hp: n * hpE, hpMax: n * hpE, atk: u.atk * (1 + (mods.atk[k] || 0)) * (md.atk || 1) * rs.atk, def: u.def + (md.def || 0), spd: u.spd + (md.spd || 0), ranged: !!u.ranged, row: u.ranged ? 1 : 0, name: rc ? rc.n : u.n, look: rc ? `r_${race}_${k}` : undefined });
     }
@@ -3274,7 +3278,7 @@ function chibiSprite(L, team, f, u) {
     if (L.fire) { [[29, -40], [31, -41], [30, -38], [33, -39]].forEach(([dx, dy], i) => P(X + dx, FY + dy, i % 2 ? "#ffd23f" : "#ff8a20")); }
     shadowW = 20;
   } else {
-    const big = { orc: 1, yeti: 1, golem: 1, gigante: 1 }[k] ? 1 : 0, small = k === "anao" || k === "diabrete";
+    const big = { orc: 1, yeti: 1, golem: 1, gigante: 1 }[k] ? 1 : 0, small = k === "anao" || k === "diabrete" || k === "goblin";
     const mounted = k === "cavaleiro" || k === "umbrario" || L.mount, ghost = k === "espectro", robe = { mago: 1, lich: 1, semrosto: 1 }[k] || L.robe;
     const tw = big ? 6 : small ? 5 : 4, th = big ? 10 : small ? 6 : 8, legH = mounted || ghost ? 0 : big ? 5 : small ? 2 : 4;
     const hw = big ? 14 : 12, hh = big ? 12 : 11;
@@ -3298,6 +3302,7 @@ function chibiSprite(L, team, f, u) {
     if (L.cape) for (let y = ty + 1; y < base - (mounted ? 3 : 1); y++) { const sw = Math.floor((y - ty) / 3); Rr(X - tw - 1 - sw, y, tw + 3, 1, y > base - 5 ? hx(L.cape, -.3) : L.cape); }
     if (k === "diabrete" || L.wings) { const wc = hx(body, -.35); Tri([X - 2, ty + 1], [X - 13, ty - 8 + bob * 2], [X - 11, ty + 6], wc); Ln(X - 2, ty + 1, X - 13, ty - 8 + bob * 2, hx(wc, -.4)); }
     if (k === "salamandra" || k === "diabrete") { const tc = k === "diabrete" ? hx(skin, -.2) : skin; Ln(X - tw, base - 3, X - tw - 6, base - 1, tc); Ln(X - tw, base - 4, X - tw - 6, base - 2, tc); if (k === "diabrete") Tri([X - tw - 8, base - 2], [X - tw - 5, base - 4], [X - tw - 5, base], INK); }
+    if (k === "goblin") { El(X - tw - 3, ty + 4, 4, 5, "#c8a060"); Rr(X - tw - 5, ty - 1, 4, 2, "#8a6a3a"); P(X - tw - 2, ty + 5, "#ffd23f"); P(X - tw - 4, ty + 3, "#ffd23f"); P(X - tw - 3, ty + 7, hx("#c8a060", -.3)); }   // saco de saque
     // ---- braço de trás ----
     const armC = L.sleeve || hx(body, -.18);
     if (!ghost) { Rr(X - tw - 2, ty + 1, 2, th - 3, hx(armC, -.22)); Rr(X - tw - 2, ty + th - 2, 2, 2, hx(fur ? body : skin, -.15)); }
@@ -3385,6 +3390,10 @@ function chibiSprite(L, team, f, u) {
     } else if (k === "salamandra") {
       Rr(hx0 + hw - 1, ey + 1, 4, 3, skin); P(hx0 + hw + 2, ey + 1, INK); Rr(hx0 + hw - 1, ey + 3, 4, 1, hx(skin, -.25));
       for (let i = 0; i < 4; i++) Tri([hx0 + 1 + i * 3, ht + 1], [hx0 + 1 + i * 3, ht - 3 - (i % 2)], [hx0 + 3 + i * 3, ht + 1], trim);
+    } else if (k === "goblin") {   // orelhas compridas, bandana vermelha, nariz grande e sorriso
+      Tri([hx0 + 1, ey - 1], [hx0 - 6, ey - 5], [hx0 + 1, ey + 3], skin); Tri([hx0 + hw - 2, ey - 1], [hx0 + hw + 5, ey - 5], [hx0 + hw - 2, ey + 3], skin); P(hx0 - 2, ey - 2, hx(skin, -.3)); P(hx0 + hw + 1, ey - 2, hx(skin, -.3));
+      Rr(hx0 + 1, ht - 1, hw - 2, 3, "#c0301e"); Rr(hx0 + 2, ht - 1, 4, 1, "#f05a3a"); Rr(hx0 - 1, ht + 1, 2, 2, "#c0301e"); P(hx0 - 2, ht + 3, "#c0301e");
+      Rr(exA + 2, ey + 1, 2, 2, hx(skin, -.25)); Rr(exA, ey + 4, 5, 1, INK); P(exA + 1, ey + 4, "#fff4e0"); P(exA + 3, ey + 4, "#fff4e0");
     } else if (k === "diabrete") {
       Tri([hx0 + 2, ht + 1], [hx0, ht - 4], [hx0 + 4, ht], "#fff4e0"); Tri([hx0 + hw - 3, ht + 1], [hx0 + hw - 1, ht - 4], [hx0 + hw - 5, ht], "#fff4e0");
       P(hx0 + hw, ey - 1, skin); P(hx0 + hw + 1, ey - 2, skin);
@@ -3398,7 +3407,7 @@ function chibiSprite(L, team, f, u) {
     const hxp = X + tw, hy = ty + th - 3;
     if (!ghost) { Rr(X + tw - 1, ty + 1, 2, th - 4, armC); Rr(X + tw - 1, hy, 3, 2, fur ? hx(body, -.1) : skin); }
     else Rr(X + tw - 1, ty + 2, 2, 3, body);
-    const W0 = L.weapon || { cavaleiro: "sword", rei: "sword", lanceiro: "spear", arqueiro: "bow", mago: "staff", elfa: "staff", ladra: "daggers", anao: "axe", orc: "cleaver", frigido: "spear", gigante: "club", salamandra: "trident", diabrete: "fire", esqueleto: "sword", espectro: "orb", umbrario: "sword", lich: "staff", semrosto: "staff", penitente: "sword" }[k];
+    const W0 = L.weapon || { cavaleiro: "sword", rei: "sword", lanceiro: "spear", arqueiro: "bow", mago: "staff", elfa: "staff", ladra: "daggers", anao: "axe", orc: "cleaver", frigido: "spear", gigante: "club", salamandra: "trident", diabrete: "fire", goblin: "daggers", esqueleto: "sword", espectro: "orb", umbrario: "sword", lich: "staff", semrosto: "staff", penitente: "sword" }[k];
     const shaft = "#7a4a22";
     if (W0 === "sword") { const len = mounted ? 12 : 10; Rr(hxp, hy - len, 2, len, bc); Rr(hxp, hy - len, 1, len, hx(bc, .45)); P(hxp, hy - len - 1, bc); Rr(hxp - 1, hy, 4, 1, "#ffd23f"); Rr(hxp, hy + 1, 2, 2, "#6a3a1e"); }
     else if (W0 === "spear") { Rr(hxp + 1, hy - 20, 1, 27, shaft); Tri([hxp - 1, hy - 20], [hxp + 1.5, hy - 26], [hxp + 4, hy - 20], k === "frigido" ? "#a8e8ff" : bc); P(hxp + 1, hy - 23, "#ffffff"); }
@@ -3949,7 +3958,7 @@ function buildCatalyst() {
    ===================================================================== */
 const SHIP_FIX = { madeira: 3000, pedra: 2000, ouro: 2500 }, CORAL_HULL = { corais: 300, madeira: 4000, ouro: 4000 }, VAL_FREE = { corais: 500 };
 SPECIAL.corais = "Corais";
-B.recife = { n: "Recife de Coral", d: "Corais vivos cultivados na água morna. Eles soltam calor: reforçam o casco do navio e derretem o gelo.", prod: "corais", rate: 3, cost: { madeira: 300, ouro: 200 }, t: 40, max: 5, h: 50, water: true };
+B.recife = { n: "Recife de Coral", d: "Corais vivos cultivados na água morna. Eles soltam Escamas de Coral Mágicas, que guardam calor: reforçam o casco do navio e derretem o gelo.", prod: "corais", rate: 3, cost: { madeira: 300, ouro: 200 }, t: 40, max: 5, h: 50, water: true };
 LIMIT.recife = Array(10).fill(0);
 for (const id in ISLES) if (ISLES[id].limit) ISLES[id].limit.recife = id === "mares" ? [2, 2, 3, 3, 4] : [0, 0, 0, 0, 0];
 { const ag = CATS.find(c => c.id === "agua"); if (ag) ag.list.splice(2, 0, "recife"); }
@@ -3972,7 +3981,7 @@ Object.assign(DRAW_NEW, {
 ISLES.mares.req = () => !!S.flags.shipFixed;
 ISLES.mares.lock = "O Navio Real está quebrado. Conserte-o no porto de Aurenhal (precisa do Castelo nível 5).";
 ISLES.gelo.req = () => !!S.flags.coralHull;
-ISLES.gelo.lock = `O mar do norte é cheio de gelo: reforce o casco do navio com ${fmt(CORAL_HULL.corais)} Corais.`;
+ISLES.gelo.lock = `O mar do norte é cheio de gelo: reforce o casco do navio com ${fmt(CORAL_HULL.corais)} Escamas de Coral Mágicas.`;
 delete ISLE_TASKS.gelo;
 ISLES.mares.story += `<br><br>Construa <b>Recifes de Coral</b> na água rasa. Os <b>corais</b> soltam calor: com eles dá para reforçar o casco do navio e enfrentar o mar gelado do norte.`;
 ISLES.gelo.story += `<br><br>O <b>casco de coral</b> aquece a água e derrete um pouco do gelo por onde o navio passa. Foi esse calor que deixou o seu povo morar aqui sem congelar.`;
@@ -3983,9 +3992,9 @@ function shipTaskHtml(id) {   // o que falta para o navio chegar à ilha
       + (here ? `<button class="btn sm green" style="margin-top:4px" ${okLv && canPay(SHIP_FIX) ? "" : "disabled"} onclick="fixShip()">Consertar o navio</button>` : "");
   }
   if (id === "gelo" && !S.flags.coralHull) {
-    if (!S.flags.shipFixed) return `<div class="muted" style="font-size:15px;margin-top:4px">Primeiro conserte o navio e chegue à <b>Ilha das Marés</b>: lá se cultivam os <b>Corais</b>.</div>`;
+    if (!S.flags.shipFixed) return `<div class="muted" style="font-size:15px;margin-top:4px">Primeiro conserte o navio e chegue à <b>Ilha das Marés</b>: lá se cultivam as <b>Escamas de Coral Mágicas</b>.</div>`;
     const have = S.res.corais || 0, okC = have >= CORAL_HULL.corais;
-    return `<div class="muted" style="font-size:15px;margin-top:4px"><b>Casco de coral:</b><div style="color:${okC ? "#2a8a2a" : "#a03030"}">${okC ? "✔" : "✖"} ${fmt(have)} / ${fmt(CORAL_HULL.corais)} Corais (Recife de Coral, na Ilha das Marés)</div><div class="cost">Custa ${costHtml(CORAL_HULL)}</div></div>`
+    return `<div class="muted" style="font-size:15px;margin-top:4px"><b>Casco de coral:</b><div style="color:${okC ? "#2a8a2a" : "#a03030"}">${okC ? "✔" : "✖"} ${fmt(have)} / ${fmt(CORAL_HULL.corais)} Escamas de Coral Mágicas (Recife de Coral, na Ilha das Marés)</div><div class="cost">Custa ${costHtml(CORAL_HULL)}</div></div>`
       + `<button class="btn sm green" style="margin-top:4px" ${canPay(CORAL_HULL) ? "" : "disabled"} onclick="coralHull()">Reforçar o casco</button>`;
   }
   return "";
@@ -4000,19 +4009,19 @@ function fixShip() {
 }
 function coralHull() {
   if (S.flags.coralHull) return;
-  if (!canPay(CORAL_HULL)) return fail("Faltam Corais para o casco.", "corais");
+  if (!canPay(CORAL_HULL)) return fail("Faltam Escamas de Coral Mágicas para o casco.", "corais");
   pay(CORAL_HULL); S.flags.coralHull = true; changed(); sfx("win"); closeModal();
   jasSay(`Pronto! Prendemos os <b>corais</b> por todo o casco. Eles funcionam como um <b>escudo</b>: o gelo bate e não racha a madeira.<br><br>E tem mais: os corais soltam calor e <b>derretem um pouco do gelo</b> por onde o navio passa. Com eles, o nosso povo vai conseguir viver na <b>Ilha Gelada</b> sem congelar!`,
     `<button class="btn green" onclick="jasClose();sailTo('gelo','ship')">Zarpar para a Ilha Gelada</button><button class="btn alt" onclick="jasClose()">Depois</button>`);
 }
 function valFrozen() {   // o Valdric está preso num bloco de gelo eterno
-  jasSay(`Meu senhor, olhe ali! Tem um homem preso num <b>bloco de gelo eterno</b>... É <b>Valdric</b>, o arquimago do norte! Os Frígidos contam que <b>Varkas</b> o congelou para que ninguém usasse a magia dele.<br><br>Fogo comum não derrete esse gelo, mas o calor dos <b>corais</b> consegue. Precisamos de <b>${fmt(VAL_FREE.corais)} Corais</b> (você tem ${fmt(S.res.corais || 0)}).`,
+  jasSay(`Meu senhor, olhe ali! Tem um homem preso num <b>bloco de gelo eterno</b>... É <b>Valdric</b>, o arquimago do norte! Os Frígidos contam que <b>Varkas</b> o congelou para que ninguém usasse a magia dele.<br><br>Fogo comum não derrete esse gelo, mas o calor dos <b>corais</b> consegue. Precisamos de <b>${fmt(VAL_FREE.corais)} Escamas de Coral Mágicas</b> (você tem ${fmt(S.res.corais || 0)}).`,
     `<button class="btn green" ${canPay(VAL_FREE) ? "" : "disabled"} onclick="freeValdric()">Derreter o gelo</button><button class="btn alt" onclick="jasClose()">Depois</button>`);
 }
 function freeValdric() {
   if (S.flags.valFree) return jasClose();
   if (CUR !== "gelo") { jasClose(); return fail("O Valdric está na Ilha Gelada."); }
-  if (!canPay(VAL_FREE)) { jasClose(); return fail("Faltam Corais.", "corais"); }
+  if (!canPay(VAL_FREE)) { jasClose(); return fail("Faltam Escamas de Coral Mágicas.", "corais"); }
   pay(VAL_FREE); S.flags.valFree = true; S.flags.valdric = 1; changed(); sfx("win");
   valSay([
     { t: `<i>Craaac...</i> Ahh... calor, finalmente! Obrigado, herdeiro de Valmont. Sou <b>Valdric</b>, arquimago do norte. Fiquei preso nesse gelo por anos.` },
@@ -4445,8 +4454,8 @@ function updateRaid(dt) {
     S.blds.filter(b => b.lvl > 0 && !b.until && !b.brk && (b.type === "torre" || b.type === "castelo" || b.type === "torremago" || (b.type === "canhao" && R.vol % 3 === 0))).forEach(b => {
       const c = bCenter(b); let best = null, bd = 99;
       R.raiders.forEach(r => { if (!r.alive) return; const d = Math.hypot(r.x - (b.x + .5), r.y - (b.y + .5)); if (d < bd) { bd = d; best = r; } });
-      const range = b.type === "canhao" ? 13 : 9;
-      if (best && bd < range) {
+      const range = DEF[b.type] ? DEF[b.type].r + 1 : 9;
+      if (best && bd < range && bd >= ((DEF[b.type] && DEF[b.type].min) || 0)) {
         const top = b.type === "torre" ? 58 + b.lvl * 9 : b.type === "torremago" ? 118 + b.lvl * 11 : b.type === "canhao" ? 30 : 80;
         R.shots.push({ x0: c.x + (b.type === "canhao" ? 18 : 0), y0: c.y - top, r: best, t: 0, kind: b.type === "torremago" ? "magic" : b.type === "canhao" ? "ball" : "arrow" });
         if (b.type === "canhao") { const p = { x: c.x + 18, y: c.y - top }; for (let k = 0; k < 6; k++) parts.push({ x: p.x, y: p.y, vx: (Math.random() - .3) * 30, vy: -10 - Math.random() * 15, life: .9, max: .9, r: 4, col: "200,200,210", smoke: true }); }
@@ -4526,6 +4535,7 @@ function draw(time) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (freeTile(x, y, ign)) { const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], "rgba(140,255,120,.2)"); }
     if (placing.row) drawRowGhost(); else if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
   }
+  atkGroundFx();
   const objs = [];
   S.blds.forEach(b => { if (placing && (placing.move === b.id || (placing.row && placing.row.some(r => r.id === b.id)))) return; const f = fpOf(b.type); objs.push({ d: b.x + b.y + f * 2 - 1, b }); });
   DECOR.forEach(d => { if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
@@ -4545,8 +4555,8 @@ function draw(time) {
     if (gx !== null) { const gy = o.b ? o.b.y + .5 : o.dec ? o.dec.y + .5 : o.p ? o.p.y : o.a ? o.a.y : o.r ? o.r.y : o.torch.y + .5, m = iso(gx, gy); if (m.x < V.x0 || m.x > V.x1 || m.y < V.y0 || m.y > V.y1) continue; }
     if (o.b) {
       const b = o.b, f = fpOf(b.type), c = bCenter(b), an = ANIM[b.type];
-      const s = b.lvl === 0 ? tileSprite(`site:${f}`, f, cc => drawSite(cc, f)) : bldSprite(b.type, b.lvl, isWallT(b.type) ? wallMask(b) : an && !b.until ? Math.floor(time * an.fps) % an.n : 0);
-      if (isBroken(b)) ctx.filter = "brightness(.45) saturate(.35)";
+      const s = b.lvl > 0 && isBroken(b) && !isTrap(b.type) ? ruinSprite(b) : b.lvl === 0 ? tileSprite(`site:${f}`, f, cc => drawSite(cc, f)) : bldSprite(b.type, b.lvl, isWallT(b.type) ? wallMask(b) : an && !b.until ? Math.floor(time * an.fps) % an.n : 0);
+      if (isBroken(b) && isTrap(b.type)) ctx.filter = "brightness(.45) saturate(.35)";
       ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.filter = "none";
       if (isBroken(b)) drawBroken(b, c, f, time);
       hitList.push({ b, s, sx: c.x - s.ox, sy: c.y - s.oy, x0: c.x - TW / 2 * f * .9, x1: c.x + TW / 2 * f * .9, y0: c.y - B[b.type].h, y1: c.y + TH / 2 * f });
@@ -4573,12 +4583,13 @@ function draw(time) {
       const a = o.a, c = iso(a.x, a.y), s = aniSpr(a.kind, a.wait > 0 ? 0 : Math.floor(a.step) % 2, a.flip);
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy), s.w, s.h);
     } else if (o.r) {
-      const r = o.r, c = iso(r.x, r.y), s = unitSpr(r.pir ? "x" : r.type, 1, Math.floor(r.step / 1.57) % 4, r.pir ? "pir_" + r.type : "", 1);
+      const r = o.r, c = iso(r.x, r.y), rf = Math.floor(r.step / 1.57) % 4, s = r.hero ? unitSpr("x", 0, rf, r.hero, 1) : unitSpr(r.pir ? "x" : r.type, r.team === 0 ? 0 : 1, rf, r.pir ? "pir_" + r.type : "", 1);
       ctx.globalAlpha = r.alive ? 1 : Math.max(0, 1 - r.die / .6);
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy), s.w, s.h); ctx.globalAlpha = 1;
       if (r.loot && r.alive) { ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 11), px(c.y - s.oy - 20), 22, 20); ctx.fillStyle = "#c8945a"; ctx.fillRect(px(c.x - 9), px(c.y - s.oy - 18), 18, 16); ctx.drawImage(iconCv(r.loot), px(c.x - 8), px(c.y - s.oy - 18), 16, 16); }
     }
   } catch (e) { ctx.globalAlpha = 1; showErr(o.b ? "prédio " + o.b.type : o.p ? "aldeão" : o.a ? "animal" : o.dec ? "árvore" : "objeto", e); }
+  drawRanges(); atkDrawFx();
   if (placing && placing.decor && hover) drawDecorGhost();
   else if (placing && !placing.row && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
     const f = fpOf(placing.type), c = iso(hover.x + f / 2, hover.y + f / 2), b0 = placing.move ? S.blds.find(b => b.id === placing.move) : null;
@@ -4627,7 +4638,7 @@ function draw(time) {
       ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - 15, by - 15, 30, 30); ctx.fillRect(bx - 3, by + 15, 6, 6);
       ctx.drawImage(iconCv(B[b.type].prod), bx - 12, by - 12, 24, 24);
     }
-    if (b.lvl > 0 && cam.z > .7 && !isWallT(b.type) && !instantT(b.type) && b.type !== "choupana") {
+    if (!ATK && b.lvl > 0 && cam.z > .7 && !isWallT(b.type) && !instantT(b.type) && b.type !== "choupana") {
       const lx = px(c.x + TW / 2 * fpOf(b.type) * .45), ly = px(c.y + TH / 2 * fpOf(b.type) * .45);
       ctx.fillStyle = "#24142a"; ctx.fillRect(lx - 9, ly - 9, 18, 18); ctx.fillStyle = "#ffd23f"; ctx.fillRect(lx - 6, ly - 6, 12, 12);
       pixText(String(b.lvl), lx + .5, ly + 4, 8, "#24142a", true);
@@ -4742,6 +4753,7 @@ function renderUI() {
   set($("quest"), q ? `${icon("scroll")}<div><b>${qd ? "PRONTA! TOQUE" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("castle")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
   set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news" + newsDot());
   { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("hammer")}${fr}/${maxBuilders()}`, "crew" + fr + "/" + maxBuilders()); }
+  { const bl = $("bLoot"); if (bl) { const on = arenaOpen() && CUR === "home"; bl.style.display = on ? "" : "none"; if (on) set(bl, `${icon("sword")}SAQUEAR`, "loot"); } }
   set($("bChest"), `${icon("chest")}BAÚ${chestReady() ? '<span class="dot"></span>' : ""}`, "chest");
   $("bRaid").classList.toggle("hidden", !S.raid);
   if (S.raid) set($("bRaid"), `${icon("sword")}<span data-end="${S.raid.at}">${fmtT(S.raid.at - now())}</span>${S.raid.at - now() < RAID_WARN ? '<span class="dot"></span>' : ""}`, "raid" + S.raid.at + (S.raid.at - now() < RAID_WARN));
@@ -4815,7 +4827,7 @@ function openBuilding(id) {
     if (b.type === "muralha" && b.lvl > 0 && !b.until) { const gc = costOf("portao", 1), ok = count("portao") < limitOf("portao") && canPay(gc);
       h += `<div class="card"><h3>Abrir um portão aqui</h3><div class="muted">Troca este trecho por um Portão: os aldeões passam por ele.</div><div class="cost" style="margin:4px 0">${costHtml(gc)}</div>
         <button class="btn sm" ${ok ? "" : "disabled"} onclick="wallToGate(${id})">Transformar em Portão</button>${count("portao") >= limitOf("portao") ? `<div class="warn">Limite de portões: evolua o Castelo.</div>` : ""}</div>`; }
-    if (b.type === "cabana") h += hutHtml(b); if (b.type === "choupana") h += choupHtml(b);
+    if (b.type === "cabana") h += hutHtml(b); if (b.type === "choupana") h += choupHtml(b); h += defHtml(b);
     h += wallRowHtml(b);
     if (b.type === "mercado") h += marketHtml();
     if (b.lvl > 0) h += extraHtml(b);
@@ -5252,15 +5264,15 @@ function hiSprite(key, w, h, ox, oy, draw) {   // retrato em alta: 1 pixel por u
   try { draw(c); } finally { LWM = 1; }
   pixelate(cv); s = { cv, w, h, ox, oy }; SPR.set(key, s); return s;
 }
-const valSpr = fr => hiSprite("valH:" + fr, 120, 142, 60, 140, c => drawValdric(c, fr));
+const valSpr = fr => hiSprite2("valH2:" + fr, c => drawValdric2(c, fr));
 const jasSpr = fr => hiSprite("jasH:" + fr, 120, 142, 60, 140, c => drawJasmine(c, fr));
-function jasPortrait() { return `<canvas class="jasPic" width="120" height="142"></canvas>`; }
+function jasPortrait() { return `<canvas class="jasPic" width="240" height="284"></canvas>`; }
 const JAS = { timer: null, full: "", shown: 0, talk: 0, done: null };
 function jasPaint() {
   const cv = document.querySelector("#jbox .jasPic"); if (!cv) return;
   const x = cv.getContext("2d"), blink = Math.floor(performance.now() / 160) % 22 === 0;
   const fr = JAS.shown < JAS.full.length ? (JAS.talk++ % 4 < 2 ? 1 : 0) : blink ? 2 : 0;
-  const s = JAS.who === "val" ? valSpr(fr) : jasSpr(fr); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(s.cv, 0, 0);
+  const s = JAS.who === "val" ? valSpr(fr) : jasSpr(fr); x.clearRect(0, 0, cv.width, cv.height); x.imageSmoothingEnabled = false; x.drawImage(s.cv, 0, 0, cv.width, cv.height);
 }
 const SPEAKERS = { jas: ["JASMINE", "conselheira da Casa Valmont"], val: ["VALDRIC", "arquimago do norte"] };
 function jasSay(html, buttons, opts) {   // caixa de fala da Jasmine (sobre o mapa ou sobre a abertura)
@@ -5584,11 +5596,12 @@ function openArena() {
     const me = { name: S.arena.name, pts: S.arena.pts, castle: castleLvl(), power: arenaPower(S.army, arenaHeroes(), castleLvl()) };
     const all = [...(ARENA.list || []), ...arenaBots()].sort((x, y) => y.pts - x.pts);
     const rank = all.filter(c => !c.bot && c.pts > me.pts).length + 1;
-    const tabs = `<div class="tabs">${[["rank", "Adversários"], ["duel", "Duelo ao vivo"], ["def", "Defesas"]].map(([k, n]) => `<button class="tab ${ARENA.tab === k ? "on" : ""}" onclick="ARENA.tab='${k}';renderUI()">${n}</button>`).join("")}</div>`;
+    const tabs = `<div class="tabs">${[["loot", "Saquear vilas"], ["rank", "Adversários"], ["duel", "Duelo ao vivo"], ["def", "Defesas"]].map(([k, n]) => `<button class="tab ${ARENA.tab === k ? "on" : ""}" onclick="ARENA.tab='${k}';renderUI()">${n}</button>`).join("")}</div>`;
     const head = `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${icon("crown")} ${escH(me.name)}</h3><button class="btn sm alt" onclick="arenaRename()">Mudar nome</button></div>
       <div class="muted">Pontos <b>${me.pts}</b>${arenaOnline() ? ` · ${rank}º lugar` : ""} · Vitórias ${S.arena.w} · Derrotas ${S.arena.l} · Defesas ${S.arena.dw}/${S.arena.dw + S.arena.dl}</div>
       <div class="muted">Sua defesa: ${icon("sword")} <b>${me.power}</b> (o exército da vila e os heróis do seu grupo). Os outros jogadores lutam contra ela mesmo com você offline.</div>
       ${arenaOnline() ? "" : `<div class="warn">${TEST ? "Na versão de teste a arena usa só adversários de treino." : "Sem conta conectada: por enquanto só os adversários de treino. Entre na sua conta (botão ENTRAR) para lutar contra outros jogadores."}</div>`}</div>`;
+    if (ARENA.tab === "loot") return tabs + lootHtml();
     if (ARENA.tab === "duel") return tabs + duelHtml();
     if (ARENA.tab === "def") {
       const L = ARENA.logs || [];
@@ -6124,9 +6137,11 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 30;
+const NEWS_V = 32;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 32, t: "Novidades da versão 32", l: ["<b>Ruínas</b>: prédio destruído agora vira escombros de verdade, com paredes quebradas, vigas queimadas e fumaça, até ser reconstruído.", "<b>Nova tropa: Goblin Saqueador</b> (Quartel nível 2). Ele ignora as defesas e corre direto para fazendas, serrarias, pedreiras, casas e armazéns, com dano em dobro neles.", "<b>Níveis das tropas</b>: no Exército, melhore cada tropa até o nível 5. Cada nível dá +15% de ataque e vida. O Quartel precisa estar no mesmo nível.", "<b>Heróis da Ilha das Marés</b>: Durgan chega quando o castelo da ilha estiver no nível 3, e Sylwen no nível 5."] },
+  { v: 31, t: "Novidades da versão 31", l: ["<b>Saquear vilas</b>: no botão <b>SAQUEAR</b> (ou na Arena), procure uma vila, veja o saque e ataque com as suas tropas. Cada prédio destruído entrega recursos. Ganhe até 3 estrelas.", "<b>Alcance das defesas</b>: cada defesa atira só dentro do seu círculo. Toque numa torre para ver o círculo, o dano e o alvo. No editor de layout, use o botão <b>Alcances</b>.", "<b>Layouts prontos de defesa</b> para o Castelo 3 até o 10, com link: no Castelo, em <b>Layouts da vila</b>. Você também pode mandar o link do seu layout para os amigos.", "<b>Mover árvores e rochas</b>: pagou 1 gema uma vez, aquele objeto fica livre para mover de graça para sempre.", "Os corais agora se chamam <b>Escamas de Coral Mágicas</b>, e o arquimago <b>Valdric</b> ganhou um retrato novo, bem mais detalhado."] },
   { v: 30, t: "Novidades da versão 30", l: ["<b>Recursos rebalanceados</b>: a comida agora também é usada nas obras, e pedra e madeira ficaram mais fáceis. Começo rápido, e fica mais puxado aos poucos.", "<b>Editor de layout</b>: toque no <b>Castelo</b> e em <b>Layouts da vila</b>. São 3 layouts: o ★ principal é a sua vila, e os outros dois você monta à vontade.", "<b>Vários construtores na mesma obra</b>: use o botão do martelo ao lado da tela, ou abra a obra e toque em +.", "<b>Casinhas dos construtores</b>: cada construtor tem a sua. Eles vão até a obra martelar e, sem trabalho, voltam para descansar."] },
   { v: 29, t: "Novidades da versão 29", l: ["Toque mais preciso nos prédios, e a janela não fecha mais sozinha.", "<b>1 toque</b> coleta; <b>2 toques</b> abrem o prédio (mesmo com o armazém cheio).", "<b>Segure o dedo</b> num prédio para arrastar. Agora dá para mover o <b>castelo</b>.", "Fileira de muros: botão <b>Girar</b> ao mover.", "<b>Layouts</b>: guarde até 3 arrumações da vila (menu Construir).", "Tropas ficam <b>prontas na hora</b>, e o <b>Exército fixo</b> repõe sozinho.", "Os Corvos agora correm atrás dos seus recursos e fogem com sacos.", "Campanha: repetir uma fase dá 10% do prêmio.", "Limites de recursos maiores para os castelos altos.", "Aula da Ferraria quando ela fica pronta.", "Mover pedras e árvores por 1 gema.", "Ilhas: o castelo só evolui com tudo construído."] },
   { v: 28, t: "Novidades desta versão", l: ["<b>Casa dos Construtores</b> (aba Vila): mostra seus construtores. A partir do Castelo 6 ela evolui e deixa as obras mais rápidas.", "<b>Loja</b> (toque nas suas gemas): contrate até 3 construtores a mais.", "<b>Heróis</b> chegam pelo castelo: Aldric no nível 3, Lyra no 5, Brom no 8. Os outros, nas ilhas.", "<b>Itens</b> dos heróis a partir do Castelo 4, com aula da Jasmine. Na Campanha, um item novo a cada 5 fases.", "<b>Duelo ao vivo</b> na Arena: 1 contra 1, em tempo real, contra outro jogador online.", "Esta <b>caixa de novidades</b>: avisos e presentes aparecem aqui."] },
@@ -6484,11 +6499,11 @@ function openArmy() {
   openModal("Exército", () => {
     const ql = quartelLvl(), F = fixOf();
     let h = `<div class="card"><div class="row" style="justify-content:space-between"><b>Tropas: ${sum(S.army)} / ${armyCap()}</b><span class="cost">${icon("sword")} ${power(S.army, heroMods(S.leader))}</span></div>
-      <div class="muted">${ql ? `Quartel nível ${ql} · as tropas ficam prontas na hora` : "Construa um Quartel para treinar tropas."}<br>Lanceiro vence Cavaleiro · Cavaleiro vence Arqueiro · Arqueiro vence Lanceiro</div></div>`;
+      <div class="muted">${ql ? `Quartel nível ${ql} · as tropas ficam prontas na hora` : "Construa um Quartel para treinar tropas."}<br>Lanceiro vence Cavaleiro · Cavaleiro vence Arqueiro · Arqueiro vence Lanceiro · Goblin vai direto nos recursos<br>Melhore cada tropa até o nível 5 (precisa do Quartel no mesmo nível).</div></div>`;
     for (const k in U) {
       const u = U[k], ok = ql >= u.q;
       h += `<div class="card li"><div class="pic">${unitThumb(k, "")}</div><div class="g">
-        <h3>${u.n} × ${S.army[k]}</h3><div class="muted">Ataque ${u.atk} · Vida ${u.hp} · pronto na hora</div>
+        <h3>${u.n} × ${S.army[k]} <small class="muted">nível ${ulv(k)}</small></h3><div class="muted">Ataque ${Math.round(u.atk * ulvM(k) * 10) / 10} · Vida ${Math.round(u.hp * ulvM(k) * 10) / 10} · pronto na hora${u.d ? `<br>${u.d}` : ""}</div>${ulvHtml(k)}
         <div class="cost">${costHtml(u.cost)}</div>
         ${ok ? `<div class="row" style="margin-top:6px"><button class="btn sm" onclick="train('${k}',1)">+1</button><button class="btn sm" onclick="train('${k}',5)">+5</button><button class="btn sm" onclick="train('${k}',10)">+10</button></div>` : `<div class="warn">Requer Quartel nível ${u.q}</div>`}
       </div></div>`;
@@ -6869,6 +6884,661 @@ function cancelPlace() { placing = null; DRAG = null; $("placebar").classList.ad
   LE.all.forEach(b => { const o = LE.orig.get(b.id); if (o) { b.x = o[0]; b.y = o[1]; } }); S.blds = LE.all;
   try { return JSON.parse(JSON.stringify(s0())); } finally { S.blds = keep; LE.all.forEach(b => { const c = cur.get(b.id); b.x = c[0]; b.y = c[1]; }); }
 }; }
+/* =====================================================================
+   v31: alcance e dano das defesas, saquear outras vilas (buscar e atacar), mover objeto pagando
+   uma vez só, layouts prontos com link, Escamas de Coral Mágicas e o novo retrato do Valdric.
+   ===================================================================== */
+/* --- 1) defesas: alcance (em casas), dano e tipo de alvo --- */
+const DEF = {
+  castelo: { r: 4.5, dmg: l => 5 + 2 * l, cd: 1, kind: "arrow", tgt: "Um alvo por vez (arqueiros do castelo)" },
+  torre: { r: 5.5, dmg: l => 6 + 4 * l, cd: .8, kind: "arrow", tgt: "Um alvo por vez" },
+  torremago: { r: 4, dmg: l => 10 + 6 * l, cd: 1.4, splash: 1, kind: "magic", tgt: "Área pequena: acerta grupos" },
+  canhao: { r: 8, min: 2.5, dmg: l => 30 + 15 * l, cd: 4, splash: 1.5, kind: "ball", tgt: "Área grande, de longe (não acerta quem está colado)" },
+  estacas: { r: .8, dmg: l => 40 * l, trap: 1, tgt: "Fere quem pisa" },
+  bomba: { r: 1.2, dmg: l => 40 * l, splash: 1.5, trap: 1, tgt: "Explode e fere todos em volta" },
+  alcapao: { r: .7, dmg: () => 1e9, trap: 1, tgt: "Tira 1 inimigo da luta" },
+};
+const defBonus = () => 1 + .1 * rsc("balistica");
+function defHtml(b) {
+  const D = DEF[b.type]; if (!D || b.lvl < 1) return "";
+  const k = ATK ? 1 : defBonus(), dmg = Math.round(D.dmg(b.lvl) * k), nx = b.lvl < B[b.type].max ? Math.round(D.dmg(b.lvl + 1) * k) : 0;
+  return `<div class="card"><h3>${icon("sword")} Ataque</h3><div class="muted">${D.trap ? `Dispara quando o inimigo chega a ${D.r} casa${D.r > 1 ? "s" : ""}` : `Alcance: <b>${D.r} casas</b>${D.min ? ` (mínimo ${D.min})` : ""} · Dano: <b>${D.dmg(b.lvl) >= 1e8 ? "derruba 1" : dmg}</b>${D.cd ? ` a cada ${D.cd}s (${Math.round(dmg / D.cd)} por segundo)` : ""}`}<br>Alvo: ${D.tgt}${nx && D.dmg(b.lvl) < 1e8 ? `<br>No próximo nível: <b>${nx}</b> de dano` : ""}</div>${D.trap ? "" : `<button class="btn sm" style="margin-top:6px" onclick="showRange(${b.id})">Ver alcance no mapa</button>`}</div>`;
+}
+let RANGE_B = null, RANGE_SHOW = null;
+function showRange(id) { const b = S.blds.find(x => x.id === id); if (!b) return; closeModal(); const f = fpOf(b.type), p = iso(b.x + f / 2, b.y + f / 2); cam.x = p.x; cam.y = p.y; cam.z = Math.min(cam.z, .8); RANGE_SHOW = { id, until: performance.now() + 7000 }; }
+{ const ob0 = openBuilding; openBuilding = function (id) { ob0(id); RANGE_B = id; }; }
+{ const om0 = openModal; openModal = function (t, f) { RANGE_B = null; return om0(t, f); }; }
+function rangeEll(gx, gy, r, stroke, fill, dash, lite) {
+  const c = iso(gx, gy), rx = r * TW / 2 * Math.SQRT2, ry = r * TH / 2 * Math.SQRT2;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, 6.2832);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.setLineDash(dash || []); if (!lite) { ctx.lineWidth = 10; ctx.strokeStyle = "rgba(36,20,42,.6)"; ctx.stroke(); } ctx.lineWidth = lite ? 3 : 5; ctx.strokeStyle = stroke; ctx.stroke(); ctx.restore();
+}
+const RANGE_COL = { torre: "rgba(255,255,255,.9)", torremago: "rgba(200,144,255,.95)", canhao: "rgba(255,170,60,.95)", castelo: "rgba(255,230,120,.9)" };
+function drawRangeLite(b) { const D = DEF[b.type], f = fpOf(b.type); rangeEll(b.x + f / 2, b.y + f / 2, D.r, RANGE_COL[b.type] || "#fff", null, null, true); }
+function drawRange(type, x, y) {
+  const D = DEF[type]; if (!D || D.trap) return; const f = fpOf(type);
+  rangeEll(x + f / 2, y + f / 2, D.r, "rgba(255,255,255,.95)", "rgba(255,255,255,.2)");
+  if (D.min) rangeEll(x + f / 2, y + f / 2, D.min, "rgba(255,90,90,.9)", "rgba(255,60,60,.10)", [8, 6]);
+}
+function drawRanges() {
+  if (ATK) return;
+  if (RANGE_SHOW && performance.now() < RANGE_SHOW.until) { const b = S.blds.find(x => x.id === RANGE_SHOW.id); if (b) drawRange(b.type, b.x, b.y); }
+  if (RANGE_B && !$("modal").classList.contains("hidden")) { const b = S.blds.find(x => x.id === RANGE_B); if (b) drawRange(b.type, b.x, b.y); }
+  if (placing && hover && !placing.row && !placing.decor) { const t = placing.type || (S.blds.find(b => b.id === placing.move) || {}).type; if (t && DEF[t]) drawRange(t, hover.x, hover.y); }
+  if (LE && LE.showR) S.blds.forEach(b => { if (DEF[b.type] && !DEF[b.type].trap && b.type !== "castelo") drawRangeLite(b); });
+}
+/* --- 2) layouts prontos de defesa (castelo 3 a 10) e links --- */
+const PRE_WATER = new Set(["pesca", "cais", "doca", "viveiro", "recife", "portal", "catalisador"]);
+const PRE_ORDER = ["armazem", "quartel", "ferraria", "biblioteca", "igreja", "mercado", "taverna", "cabana", "moinho", "casa", "fazenda", "serraria", "pedreira", "porto", "poco", "fonte", "estatua", "banco", "lampiao", "canteiro"];
+function presetLayout(L) {
+  const r = 3.5 + Math.min(7, L), occ = new Set(), out = [], cx = CX + 1, cy = CY + 1;
+  const cheb = (x, y) => Math.max(Math.abs(x + .5 - cx), Math.abs(y + .5 - cy));
+  const inside = (x, y) => x >= 0 && y >= 2 && x < N && y < N && Math.abs(x + .5 - cx) <= r && Math.abs(y + .5 - cy) <= r && !isWaterM("home", x, y) && !(x === CHEST.x && y === CHEST.y);
+  const fits = (x, y, f) => { for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) if (!inside(x + i, y + j) || occ.has((x + i) + "," + (y + j))) return false; return true; };
+  const put = (t, x, y) => { const f = fpOf(t); for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) occ.add((x + i) + "," + (y + j)); out.push([t, x, y]); };
+  const cnt = t => (LIMIT[t] || [])[L - 1] || 0;
+  put("castelo", CX, CY);
+  // muralhas: um ou dois anéis em volta do castelo
+  const ring = k => { const a = []; for (let x = CX - k; x <= CX + 1 + k; x++) { a.push([x, CY - k]); a.push([x, CY + 1 + k]); } for (let y = CY - k + 1; y <= CY + k; y++) { a.push([CX - k, y]); a.push([CX + 1 + k, y]); } return a; };
+  const ringOk = k => ring(k).every(([x, y]) => inside(x, y));
+  const W = cnt("muralha") + cnt("portao"); let best = null;
+  for (let k1 = 2; k1 <= 6; k1++) for (const k2 of [0, k1 + 2, k1 + 3, k1 + 4]) {
+    if (k2 > 8) continue; const use = 8 * k1 + 4 + (k2 ? 8 * k2 + 4 : 0);
+    if (use > W || !ringOk(k1) || (k2 && !ringOk(k2))) continue;
+    const sc = use * 10 + k1; if (!best || sc > best.sc) best = { k1, k2, sc, use };
+  }
+  const wallT = [], gateSpots = [];
+  if (best) {
+    const mids = k => [[CX, CY - k], [CX + 1, CY + 1 + k], [CX - k, CY + 1], [CX + 1 + k, CY]];
+    if (best.k2) gateSpots.push(...mids(best.k2)); gateSpots.push(...mids(best.k1));
+    wallT.push(...ring(best.k1)); if (best.k2) wallT.push(...ring(best.k2));
+    let left = W - best.use;   // sobra: "raios" ligando os anéis (ou saindo do anel)
+    const dirs = [[0, -1, CX, CY - best.k1], [0, 1, CX + 1, CY + 1 + best.k1], [-1, 0, CX - best.k1, CY + 1], [1, 0, CX + 1 + best.k1, CY]];
+    for (let step = 1; left > 0 && step <= (best.k2 ? best.k2 - best.k1 - 1 : 3); step++) for (const [dx, dy, x0, y0] of dirs) { if (left <= 0) break; const x = x0 + dx * step, y = y0 + dy * step; if (inside(x, y)) { wallT.push([x, y]); left--; } }
+  }
+  let gates = cnt("portao"), walls = cnt("muralha"); const isGate = new Set();
+  gateSpots.forEach(([x, y]) => { if (gates > 0) { isGate.add(x + "," + y); gates--; } });
+  wallT.forEach(([x, y]) => { if (occ.has(x + "," + y) || !inside(x, y)) return; if (isGate.has(x + "," + y)) put("portao", x, y); else if (walls > 0) { put("muralha", x, y); walls--; } });
+  const k1 = best ? best.k1 : 1, k2 = best && best.k2 ? best.k2 : 0;
+  const tiles = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inside(x, y)) tiles.push({ x, y, d: cheb(x, y), e: Math.hypot(x + .5 - cx, y + .5 - cy) });
+  tiles.sort((a, b) => a.e - b.e);
+  const zone1 = tiles.filter(t => t.d < k1 + .5), zone2 = tiles.filter(t => t.d > k1 + .5 && (!k2 || t.d < k2 + .5)), zone3 = tiles.filter(t => k2 && t.d > k2 + .5);
+  const defs = []; ["torremago", "canhao", "torre"].forEach(t => { for (let i = 0; i < cnt(t); i++) defs.push(t); });
+  defs.sort((a, b) => ["canhao", "torremago", "torre"].indexOf(a) - ["canhao", "torremago", "torre"].indexOf(b));
+  const placedD = [[cx, cy]];
+  const spread = (t, zone, near) => {
+    let pick = null, sc = -1e9;
+    for (const z of zone) { if (!fits(z.x, z.y, fpOf(t))) continue; const md = Math.min(...placedD.map(([a, b]) => Math.hypot(z.x + .5 - a, z.y + .5 - b))); const s = near ? -z.e + Math.min(md, 2) * 3 : md * 2 - z.e * .15; if (s > sc) { sc = s; pick = z; } }
+    if (pick) { put(t, pick.x, pick.y); placedD.push([pick.x + .5, pick.y + .5]); return true; } return false;
+  };
+  let first = { canhao: 1, torremago: 1 };
+  defs.forEach(t => { const near = first[t] ? (first[t] = 0, true) : false; if (!spread(t, zone1, near) && !spread(t, zone2, false)) spread(t, zone3, false); });
+  const fill = (t, zones) => { for (const Z of zones) for (const z of Z) if (fits(z.x, z.y, fpOf(t))) { put(t, z.x, z.y); return true; } return false; };
+  ["bomba", "alcapao", "estacas"].forEach(t => { for (let i = 0; i < cnt(t); i++) fill(t, [zone1, zone2]); });
+  PRE_ORDER.forEach(t => { if (!B[t] || PRE_WATER.has(t)) return; for (let i = 0; i < cnt(t); i++) fill(t, isDeco(t) ? [zone3.length ? zone3 : zone2, zone2, zone1] : [zone2, zone1, zone3]); });
+  return out;
+}
+const LCH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const SITE_URL = "https://gabrielbonfadini123456789-cpu.github.io/over-kings/";
+function layEncode(list) { const g = {}; list.forEach(([t, x, y]) => g[t] = (g[t] || "") + LCH[x] + LCH[y]); return "c" + btoa(Object.keys(g).map(t => t + ":" + g[t]).join(";")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function layDecode(code) {
+  code = String(code || "");
+  if (/^p\d+$/.test(code)) { const L = +code.slice(1); return L >= 3 && L <= 10 ? { L, list: presetLayout(L) } : null; }
+  if (code[0] !== "c") return null;
+  try {
+    let s = code.slice(1).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; s = atob(s);
+    const list = []; s.split(";").forEach(p => { const [t, c] = p.split(":"); if (!B[t] || !c || PRE_WATER.has(t)) return; for (let i = 0; i + 1 < c.length && list.length < 500; i += 2) { const x = LCH.indexOf(c[i]), y = LCH.indexOf(c[i + 1]); if (x >= 0 && y >= 0 && x < N && y < N) list.push([t, x, y]); } });
+    return list.length ? { list } : null;
+  } catch (e) { return null; }
+}
+const layLink = code => SITE_URL + "#layout=" + code;
+function copyLay(code) {
+  const u = layLink(code), done = () => toast("Link copiado! Mande para quem quiser.", "star");
+  try { navigator.clipboard.writeText(u).then(done, () => prompt("Copie o link do layout:", u)); } catch (e) { prompt("Copie o link do layout:", u); }
+}
+function listToPos(list) {
+  const by = {}; S.blds.forEach(b => (by[b.type] = by[b.type] || []).push(b));
+  for (const k in by) by[k].sort((a, b) => b.lvl - a.lvl || a.id - b.id);
+  const pos = [], used = {}, inList = new Set(list.map(e => e[0]));
+  list.forEach(([t, x, y]) => { const a = by[t], i = used[t] || 0; if (a && a[i]) { pos.push([a[i].id, x, y]); used[t] = i + 1; } });
+  S.blds.forEach(b => { if (!inList.has(b.type)) pos.push([b.id, b.x, b.y]); });   // água, casinhas etc. ficam onde estão
+  const ids = new Set(pos.map(p => p[0]));
+  S.blds.forEach(b => { if (!ids.has(b.id)) pos.push([b.id, b.x, b.y]); });   // o que sobrou fica onde está (ou no lugar livre mais perto)
+  return { pos, miss: 0 };
+}
+let LAYP = null;
+function layImport(code) {
+  const D = layDecode(code); if (!D) return fail("Esse link de layout não funciona.");
+  if (CUR !== "home") return fail("Esse layout é da vila principal: volte para Aurenhal.");
+  if (LE || ATK) return fail("Termine o que está fazendo primeiro.");
+  LAYP = D;
+  openModal("Copiar layout", () => { const L = layoutsOf(); return `<p class="story" style="margin-top:0">${D.L ? `Layout pronto de defesa para o <b>Castelo nível ${D.L}</b>.` : "Layout que alguém compartilhou por link."} Em qual espaço você quer guardar?</p>
+    ${D.L && D.L > castleLvl() ? `<div class="warn">Ele foi feito para um castelo maior que o seu (nível ${castleLvl()}). O que não couber no seu território fica fora do mapa para você posicionar.</div>` : ""}
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${[0, 1, 2].map(i => `<button class="btn ${i === L.main ? "alt" : "green"}" onclick="layPut(${i})">Layout ${i + 1}${i === L.main ? " ★ (arruma a vila agora)" : ""}</button>`).join("")}</div>
+    <p class="muted">Depois é só abrir o layout em <b>Editar</b> para ajustar, e tocar em <b>Tornar principal</b> para usar.</p>`; });
+}
+function layPut(i, ok) {
+  const D = LAYP; if (!D) return; const L = layoutsOf(), P = listToPos(D.list);
+  if (i === L.main) {
+    if (!ok) return askConfirm("Arrumar a sua vila agora com este layout? Os prédios vão mudar de lugar.", `layPut(${i},true)`);
+    const moved = applyPos(P.pos); L.s[i] = curPos(); changed(); closeModal(); sfx("build"); toast(`Vila arrumada!${moved ? ` (${moved} ajustadas)` : ""}`, "star"); return;
+  }
+  L.s[i] = { t: Date.now(), pos: P.pos, miss: P.miss, nm: D.L ? `Pronto · Castelo ${D.L}` : "Recebido por link" };
+  changed(); sfx("build"); toast(`Layout copiado para o Layout ${i + 1}!`, "star"); openLayouts();
+}
+function openLayouts() {
+  openModal("Layouts da vila", () => {
+    const L = layoutsOf(); L.s[L.main] = curPos();
+    const mine = `<p class="story" style="margin-top:0">Monte até <b>3 arrumações</b> da vila. O layout <b>★ principal</b> é a sua vila de verdade. Nos outros dois você testa ideias sem mexer em nada e depois escolhe qual vira o principal.</p>` +
+      L.s.map((l, i) => `<div class="card li ${i === L.main ? "qmain" : ""}"><div class="pic" style="width:48px;height:48px;font:16px var(--pf);display:flex;align-items:center;justify-content:center">${i === L.main ? "★" : i + 1}</div><div class="g">
+        <h3>Layout ${i + 1}${i === L.main ? " · principal" : l && l.nm ? ` · ${l.nm}` : ""}</h3>
+        <div class="muted">${i === L.main ? "É a sua vila agora." : l ? `Salvo em ${new Date(l.t).toLocaleString("pt-BR")}${l.miss ? ` · ${l.miss} fora do mapa` : ""}` : "Vazio: toque em Editar para criar a partir da vila atual."}</div>
+        <div class="row" style="margin-top:4px;gap:4px;flex-wrap:wrap"><button class="btn sm" onclick="editLayout(${i})">Editar</button>${i !== L.main && l ? `<button class="btn sm green" onclick="setMain(${i})">Tornar principal</button>` : ""}${CUR === "home" && l ? `<button class="btn sm alt" onclick="shareSlot(${i})">Copiar link</button>` : ""}</div></div></div>`).join("");
+    const pre = CUR !== "home" ? "" : `<h3 style="margin:12px 0 4px">${icon("shield")} Layouts prontos de defesa</h3><p class="muted" style="margin:0 0 6px">Prontos para cada nível do castelo. Toque no link (ou em Usar) e ele é copiado para um dos seus layouts.</p>` +
+      [3, 4, 5, 6, 7, 8, 9, 10].map(n => `<div class="card li ${n === castleLvl() ? "qmain" : ""}"><div class="pic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">${icon("castle")}</div><div class="g"><h3>Castelo nível ${n}${n === castleLvl() ? " · o seu" : ""}</h3>
+        <a href="${layLink("p" + n)}" onclick="layImport('p${n}');return false" style="font-size:14px;word-break:break-all;color:#1e5aa8">${layLink("p" + n)}</a>
+        <div class="row" style="margin-top:4px;gap:4px"><button class="btn sm green" onclick="layImport('p${n}')">Usar</button><button class="btn sm alt" onclick="copyLay('p${n}')">Copiar link</button></div></div></div>`).join("");
+    return mine + pre;
+  });
+}
+function shareSlot(i) { const l = layoutsOf().s[i]; if (!l) return; const m = new Map(S.blds.map(b => [b.id, b.type])); copyLay(layEncode(l.pos.filter(p => m.has(p[0]) && !PRE_WATER.has(m.get(p[0]))).map(p => [m.get(p[0]), p[1], p[2]]))); }
+window.LAY_HASH = (location.hash.match(/layout=([\w-]+)/) || [])[1] || null;
+window.addEventListener("hashchange", () => { const m = location.hash.match(/layout=([\w-]+)/); if (m) window.LAY_HASH = m[1]; });
+setInterval(() => safe("link de layout", () => {
+  if (!window.LAY_HASH || !S || !S.intro || $("gate") || ATK || LE || raidAnim || CUR !== "home" || !$("modal").classList.contains("hidden") || (typeof tutForced === "function" && tutForced())) return;
+  const c = window.LAY_HASH; window.LAY_HASH = null; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  layImport(c);
+}), 1500);
+/* editor de layout: mesma barra + botão para ver o alcance de todas as defesas */
+function renderLE() {
+  let el = $("lebar");
+  if (!LE) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "lebar"; el.className = "box"; document.body.appendChild(el); }
+  const g = {}; LE.tray.forEach(b => { const k = b.type + ":" + b.lvl; (g[k] = g[k] || { t: b.type, l: b.lvl, n: 0 }).n++; });
+  const L = layoutsOf(), sel = placing && placing.move && S.blds.some(b => b.id === placing.move && !fixedT(b.type));
+  el.innerHTML = `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>Layout ${LE.i + 1}${LE.i === L.main ? " ★ principal" : ""} · editando</b>
+    <span class="row" style="gap:4px;flex-wrap:wrap">${sel ? `<button class="btn sm alt" onclick="leStoreSel()">Tirar este</button>` : ""}<button class="btn sm ${LE.showR ? "green" : "alt"}" onclick="LE.showR=!LE.showR;renderLE()">Alcances</button><button class="btn sm alt" onclick="leStoreAll()">Tirar tudo</button><button class="btn sm green" onclick="leSave()">Salvar</button><button class="btn sm" onclick="leQuit()">Sair</button></span></div>
+    <div class="letray">${Object.values(g).map(o => `<button class="leit" onclick="lePick('${o.t}',${o.l})" title="${B[o.t].n}">${bThumb(o.t, Math.max(1, o.l))}<b>${o.n}</b></button>`).join("") || `<span class="muted" style="font-size:15px">Toque num prédio e depois no novo lugar (ou segure e arraste). "Tirar tudo" limpa o mapa para montar do zero.</span>`}</div>`;
+}
+/* --- 3) mover pedras e árvores: paga 1 gema uma vez por objeto, depois é grátis para sempre --- */
+function decoPaid() {
+  S.decoPaid = S.decoPaid && typeof S.decoPaid === "object" ? S.decoPaid : {};
+  const P = S.decoPaid[CUR] = S.decoPaid[CUR] || {}, M = (S.decoMv || {})[CUR] || {};
+  for (const k in M) P[k] = 1;   // quem já pagou antes não paga de novo
+  return P;
+}
+const decoOK = d => d.ok || (d.x + "," + d.y);
+function tapDecor(d) {
+  if (!inTerr(d.x, d.y)) return toast("Fora do seu território. Evolua o Castelo para expandir.");
+  const rock = isRockK(d.kind), paid = !!decoPaid()[decoOK(d)];
+  openModal(rock ? "Rocha" : "Árvore", () => `<div class="li"><div class="pic">${cropImg("d:" + decorKey(d), decorSprite(d).cv)}</div>
+    <div class="g"><p class="story" style="margin:0">${rock ? "Uma rocha atrapalha a construção. Quebre-a e aproveite a pedra, ou mude de lugar." : "Corte a árvore para liberar o terreno e ganhar madeira, ou mude de lugar."}</p>
+    <div class="cost" style="margin-top:6px">Custa ${costHtml(rock ? { ouro: 30 } : { ouro: 20 })} · Ganha ${costHtml(rock ? { pedra: 45 } : { madeira: 35 }, false)}</div>
+    <div class="muted" style="font-size:15px">${paid ? "Você já liberou esta para mover: mudar de lugar é grátis para sempre." : "Mover custa 1 gema só uma vez: depois, esta fica livre para mover sempre que quiser."}</div></div></div>
+    <div style="height:10px"></div><div class="row"><button class="btn" onclick="clearDecor(${d.x},${d.y})">${rock ? "Quebrar rocha" : "Cortar árvore"}</button><button class="btn ${paid ? "green" : "gem"}" onclick="startMoveDecor(${d.x},${d.y})">${paid ? "Mover (grátis)" : `Mover ${icon("gems")} 1`}</button></div>`);
+}
+function startMoveDecor(x, y) {
+  const d = decorAt(x, y); if (!d) return;
+  if (!decoPaid()[decoOK(d)] && S.gems < 1) return fail("Gemas insuficientes.", "gems");
+  placing = { decor: d, type: "banco" }; closeModal();
+  $("placetxt").textContent = `Toque no novo lugar (${isRockK(d.kind) ? "rocha" : "árvore"})`; $("placebar").classList.remove("hidden");
+}
+function placeDecor(x, y) {
+  const d = placing.decor; if (!d) return cancelPlace();
+  if (!decorFree(x, y)) return fail("Escolha um espaço livre.");
+  const ok = decoOK(d), P = decoPaid();
+  if (!P[ok]) { if (S.gems < 1) { cancelPlace(); return fail("Gemas insuficientes.", "gems"); } S.gems -= 1; P[ok] = 1; }
+  DECOR.delete(d.x + "," + d.y); d.ok = ok; d.x = x; d.y = y; DECOR.set(x + "," + y, d);
+  delete S.cleared[x + "," + y]; decoMoves()[ok] = x + "," + y;
+  cancelPlace(); dust(x + .5, y + .5); sfx("chop"); dirtyGround = true; for (const k in last) delete last[k]; changed();
+}
+/* --- 4) Escamas de Coral Mágicas --- */
+SPECIAL.corais = "Escamas de Coral Mágicas";
+/* --- 5) SAQUEAR VILAS: buscar uma vila (de outro jogador ou de bandidos) e atacar com as tropas --- */
+let ATK = null;
+const ATK_K = { 3: .65, 4: .8, 5: 1.05, 6: 1.25, 7: 1.25, 8: 1.55, 9: 1.75, 10: 2 };   // tropas mais treinadas conforme o castelo cresce
+const SEARCH_COST = [0, 20, 40, 80, 150, 250, 400, 550, 750, 1000, 1300];
+const BOT_NAMES = ["Bandidos de Pedra-Fria", "Forte do Barão Cinzento", "Aldeia dos Mercenários", "Posto dos Saqueadores", "Vila do Lorde Ferrugem", "Acampamento Garra-Rubra", "Fortim do Vale Escuro", "Burgo dos Contrabandistas", "Toca da Raposa Velha", "Fortaleza do Corvo Manco"];
+const countsB = b => !isWallT(b.type) && !isDeco(b.type) && !(DEF[b.type] && DEF[b.type].trap);
+function bHp(b) { const l = Math.max(1, b.lvl); if (b.type === "castelo") return 900 + 350 * l; if (DEF[b.type]) return 320 + 130 * l; if (isWallT(b.type)) return 160 + 160 * l; return 220 + 90 * l; }
+function botVillage(L, seed) {
+  const r = rng(seed), list = presetLayout(Math.max(3, Math.min(10, L)));
+  const blds = list.filter(e => e[0] === "castelo" || isWallT(e[0]) || r() > .12).map(([t, x, y]) => {
+    const mx = Math.min(B[t].max, Math.min(5, L)); let lv = Math.max(1, mx - (r() < .4 ? 1 : 0) - (r() < .15 ? 1 : 0)); if (t === "castelo") lv = L; return [t, x, y, lv];
+  });
+  const base = 260 * Math.pow(L, 1.55), loot = {}; for (const k in RES) loot[k] = Math.round(base * (.6 + r() * .7) / 10) * 10;
+  return { bot: 1, uid: "bot" + seed, name: BOT_NAMES[Math.floor(r() * BOT_NAMES.length)], castle: L, blds, loot };
+}
+function cleanVil(v) {
+  if (!v || typeof v !== "object" || !Array.isArray(v.blds)) return null;
+  const n = x => Math.max(0, Math.min(1e6, Math.floor(+x || 0)));
+  const blds = v.blds.slice(0, 400).filter(e => Array.isArray(e) && B[e[0]] && !PRE_WATER.has(e[0]) && !B[e[0]].water).map(e => [String(e[0]), Math.min(N - 1, n(e[1])), Math.min(N - 1, n(e[2])), Math.max(1, Math.min(10, n(e[3]) || 1))]);
+  const loot = {}; for (const k in RES) loot[k] = Math.min(400000, n(v.loot && v.loot[k]));
+  return blds.length ? { blds, loot } : null;
+}
+{ const cc0 = cleanCard; cleanCard = function (d, id) { const c = cc0(d, id); if (c && d && d.vil) c.vil = cleanVil(d.vil); return c; }; }
+function withReal(fn) { if (!ATK) return fn(); const k = S.blds; S.blds = ATK.real; try { return fn(); } finally { S.blds = k; } }
+{ const ac0 = arenaCard; arenaCard = function () { return withReal(() => { const c = ac0(); c.vil = { blds: homeBlds().filter(b => b.lvl > 0 && B[b.type] && !PRE_WATER.has(b.type) && !B[b.type].water).slice(0, 400).map(b => [b.type, b.x, b.y, b.lvl]), loot: {} }; for (const k in RES) c.vil.loot[k] = Math.floor((S.res[k] || 0) * .2); return c; }); }; }
+{ const s1 = saveData; saveData = function () { if (!ATK) return s1(); return withReal(() => JSON.parse(JSON.stringify(s1()))); }; }
+setInterval(() => safe("arena", () => { if (!ATK && !LE && CUR === "home" && S && S.intro) arenaPush(false); }), 120000);
+function atkFind() {
+  const L = castleLvl(), seen = ATK ? ATK.seen : [];
+  const real = arenaOnline() ? (ARENA.list || []).filter(c => c.vil && c.vil.blds.length > 5 && Math.abs(c.castle - L) <= 2 && !seen.includes(c.uid)) : [];
+  if (real.length && Math.random() < .7) { const c = real[Math.floor(Math.random() * real.length)]; return { uid: c.uid, name: c.name, castle: c.castle, blds: c.vil.blds, loot: c.vil.loot }; }
+  const L2 = Math.max(3, Math.min(10, L + (Math.random() < .3 ? -1 : Math.random() < .2 ? 1 : 0)));
+  return botVillage(L2, Math.floor(Math.random() * 1e9));
+}
+function searchVillage() {
+  if (!arenaOpen()) return fail("Saquear vilas abre com o Castelo nível 3.", "castle");
+  if (!ATK && CUR !== "home") return fail("Volte para Aurenhal para atacar outras vilas.");
+  if (LE || raidAnim || (ATK && ATK.phase !== "scout")) return fail("Termine o que está fazendo primeiro.");
+  if (!sum(S.army) && !(S.leader && S.heroes[S.leader])) return fail("Treine tropas no Quartel antes de atacar.", "sword");
+  const L = ATK ? ATK.myL : castleLvl(), cost = { ouro: SEARCH_COST[L] || 1300 };
+  if (!canPay(cost)) return fail("Falta ouro para procurar uma vila.", "ouro");
+  pay(cost);
+  if (arenaOnline() && ARENA.list === null) arenaLoad();
+  const v = atkFind();
+  if (!ATK) atkEnter(v); else atkLoad(v);
+  changed();
+}
+function atkEnter(v) {
+  closeModal(); cancelPlace(); try { closeCampaign(); } catch (e) {}
+  ATK = { real: S.blds, decor: DECOR, myL: castleLvl(), cap: capRes(), seen: [], sel: null };
+  DECOR = new Map(); document.body.classList.add("atk");
+  atkLoad(v);
+}
+function atkReset() { people.length = 0; animals = []; aniSig = "x"; for (const k in last) delete last[k]; hitList = []; dirtyGround = true; }
+function atkLoad(v) {
+  const A = ATK; A.seen.push(v.uid);
+  const occ = new Set(), blds = [], traps = []; let id = 900000;
+  v.blds.forEach(([t, x, y, lv]) => {
+    if (!B[t] || PRE_WATER.has(t) || B[t].water) return; const f = fpOf(t);
+    for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) { const k = (x + i) + "," + (y + j); if (x + i >= N || y + j >= N || occ.has(k)) return; }
+    for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) occ.add((x + i) + "," + (y + j));
+    const b = { id: id++, type: t, x, y, lvl: lv, until: 0, stored: 0, last: now(), en: 1 };
+    if (DEF[t] && DEF[t].trap) traps.push(b); else { b.max = b.hp = bHp(b); blds.push(b); }
+  });
+  if (!blds.some(b => b.type === "castelo")) { const b = { id: id++, type: "castelo", x: CX, y: CY, lvl: v.castle || 3, until: 0, stored: 0, last: now(), en: 1 }; b.max = b.hp = bHp(b); blds.push(b); }
+  S.blds = blds;
+  // saque: castelo, armazéns e produtores guardam o que dá para levar
+  const share = new Map(), loot = v.loot || {};
+  for (const k in RES) {
+    const W = blds.map(b => b.type === "castelo" ? 3 : b.type === "armazem" ? 3 : B[b.type].prod === k ? 2 : 0), tot = W.reduce((a, b) => a + b, 0) || 1;
+    blds.forEach((b, i) => { if (!W[i]) return; const s = share.get(b.id) || {}; s[k] = Math.floor((loot[k] || 0) * W[i] / tot); share.set(b.id, s); });
+  }
+  Object.assign(A, { v, traps, share, units: [], shots: [], phase: "scout", t: 0, got: {}, cd: {}, dead: 0, total: blds.filter(countsB).length, used: {}, hero: false, castleDown: false, redT: 0 });
+  A.red = new Set(); blds.forEach(b => { const f = fpOf(b.type); for (let i = -1; i <= f; i++) for (let j = -1; j <= f; j++) A.red.add((b.x + i) + "," + (b.y + j)); });
+  atkReset(); centerCam(); cam.z = Math.min(cam.z, 1); renderAtk(true); sfx("click");
+}
+const gridF = (wx, wy) => { const a = wx / (TW / 2), b = wy / (TH / 2); return { x: (a + b) / 2, y: (b - a) / 2 }; };
+function atkCanDrop(gx, gy) { const x = Math.floor(gx), y = Math.floor(gy); return x >= 0 && y >= 2 && x < N && y < N && !isWaterM("home", x, y) && !ATK.red.has(x + "," + y); }
+function atkLeft() { let n = 0; for (const k in U) n += S.army[k] || 0; return n + (S.leader && S.heroes[S.leader] && !ATK.hero ? 1 : 0); }
+function atkSelType() {
+  const A = ATK; if (A.sel === "hero" && S.leader && S.heroes[S.leader] && !A.hero) return "hero";
+  if (A.sel && U[A.sel] && S.army[A.sel] > 0) return A.sel;
+  const k = Object.keys(U).find(t => S.army[t] > 0); if (k) { A.sel = k; return k; }
+  if (S.leader && S.heroes[S.leader] && !A.hero) { A.sel = "hero"; return "hero"; } return null;
+}
+function atkUnit(type, gx, gy) {
+  const md = heroMods(S.leader), ra = 1 + .06 * rsc("taticas"), rh = 1 + .06 * rsc("medicina");
+  if (type === "hero") { const st = heroStats(S.leader); const hp = st.hp * 6 * rh; return { hero: S.leader, type: "hero", team: 0, x: gx, y: gy, hp, max: hp, dps: st.atk * 1.8 * ra, range: st.ranged ? 3 : .8, sp: 1.4, cd: 0, step: 0, alive: true, die: 0 }; }
+  const kL = ATK_K[ATK.myL] || 1, u = U[type], hp = u.hp * 15 * (md.hp || 1) * rh * kL * ulvM(type), dps = u.atk * 3 * (1 + (md.atk[type] || 0)) * ra * kL * ulvM(type);
+  return { type, team: 0, x: gx, y: gy, hp, max: hp, dps, range: u.ranged ? 3 : .75, sp: type === "cavaleiro" ? 1.7 : type === "goblin" ? 2.1 : 1.3, cd: Math.random() * .5, step: Math.random() * 6, alive: true, die: 0, def: type === "cavaleiro", gob: type === "goblin" };
+}
+function atkDrop(gx, gy) {
+  const A = ATK; if (!A || A.phase === "end") return false;
+  if (!atkCanDrop(gx, gy)) { A.redT = performance.now(); return false; }
+  const t = atkSelType(); if (!t) { toast("Acabaram as tropas.", "sword"); return false; }
+  if (t === "hero") A.hero = true; else { S.army[t]--; A.used[t] = (A.used[t] || 0) + 1; }
+  A.units.push(atkUnit(t, gx + (Math.random() - .5) * .3, gy + (Math.random() - .5) * .3));
+  if (A.phase === "scout") { A.phase = "fight"; A.t = 0; sfx("horn"); toast("Ataque começou! 3 minutos.", "sword"); }
+  sfx("click"); renderAtk(true); return true;
+}
+function atkTap(sx, sy) {
+  const A = ATK; if (A.skipTap) { A.skipTap = false; return; }
+  if (A.phase === "end") return;
+  const w = toWorld(sx, sy), g = gridF(w.x, w.y);
+  if (!atkDrop(g.x, g.y) && A.redT && performance.now() - A.redT < 50) toast("Solte as tropas fora da área vermelha.", "sword");
+}
+cv.addEventListener("pointerdown", e => { if (ATK && ATK.phase !== "end" && ptrs.size <= 1) ATK.hold = { x: e.clientX, y: e.clientY, e: 0, k: 0, n: 0 }; });
+cv.addEventListener("pointermove", e => { if (ATK && ATK.hold && Math.hypot(e.clientX - ATK.hold.x, e.clientY - ATK.hold.y) > 10) ATK.hold = null; });
+window.addEventListener("pointerup", () => { if (ATK) ATK.hold = null; });
+const distToB = (u, b) => { const f = fpOf(b.type), x = Math.max(b.x, Math.min(b.x + f, u.x)), y = Math.max(b.y, Math.min(b.y + f, u.y)); return Math.hypot(u.x - x, u.y - y); };
+function atkPick(u) {
+  let best = null, bd = 1e9;
+  const pool = S.blds.filter(b => !b.dead && countsB(b)), defs = u.def ? pool.filter(b => b.type === "torre" || b.type === "torremago" || b.type === "canhao") : [];
+  (defs.length ? defs : pool).forEach(b => { const d = distToB(u, b); if (d < bd) { bd = d; best = b; } });
+  return best;
+}
+function atkHurt(u, d) { if (!u.alive) return; u.hp -= d; if (u.hp <= 0) { u.alive = false; dust(u.x, u.y); } }
+function atkHit(b, d) {
+  if (b.dead) return; b.hp -= d;
+  const c = bCenter(b); if (Math.random() < .5) parts.push({ x: c.x + (Math.random() - .5) * 30, y: c.y - 20 - Math.random() * 20, vx: (Math.random() - .5) * 40, vy: -30, life: .5, max: .5, r: 2, col: "255,220,120" });
+  if (b.hp <= 0) atkDestroy(b);
+}
+function atkDestroy(b) {
+  const A = ATK; b.dead = true; b.brk = 1; b.hp = 0; const c = bCenter(b);
+  boom(b.x + fpOf(b.type) / 2, b.y + fpOf(b.type) / 2, isWallT(b.type) ? .5 : 1); sfx("hit");
+  if (countsB(b)) A.dead++;
+  if (b.type === "castelo") { A.castleDown = true; toast("O castelo caiu! +1 estrela", "star"); }
+  const s = A.share.get(b.id); let dy = 0;
+  if (s) for (const k in s) { const room = Math.max(0, A.cap - (S.res[k] || 0)), a = Math.min(s[k], room); if (a <= 0) continue; S.res[k] = (S.res[k] || 0) + a; A.got[k] = (A.got[k] || 0) + a; floatText(c.x, c.y - 50 - dy, "+" + fmt(a), k); dy += 18; }
+  if (A.dead >= A.total) atkEnd();
+}
+function atkTick(dt) {
+  const A = ATK; if (!A) return;
+  if (A.hold && A.phase !== "end") { A.hold.e += dt; if (A.hold.e > .3) { A.hold.k -= dt; if (A.hold.k <= 0) { A.hold.k = .12; const w = toWorld(A.hold.x, A.hold.y), g = gridF(w.x, w.y); if (atkDrop(g.x, g.y)) { A.hold.n++; A.skipTap = true; } } } }
+  if (A.phase !== "fight") return;
+  A.t += dt;
+  for (const u of A.units) {
+    if (!u.alive) { u.die += dt; continue; }
+    if (u.tgt && u.tgt.dead) u.tgt = null; if (u.wall && u.wall.dead) u.wall = null;
+    if (!u.tgt) u.tgt = atkPick(u);
+    const T = u.wall || u.tgt; if (!T) { u.step += dt * 2; continue; }
+    if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u.cd = 1; atkHit(T, u.dps * (u.gob && isLootB(T) ? 2 : 1)); } }
+    else {
+      const f = fpOf(T.type), dx = T.x + f / 2 - u.x, dy = T.y + f / 2 - u.y, dd = Math.hypot(dx, dy) || 1, s = u.sp * dt, nx = u.x + dx / dd * s, ny = u.y + dy / dd * s;
+      const wb = bldAt(Math.floor(nx), Math.floor(ny));
+      if (wb && isWallT(wb.type) && !wb.dead && wb !== T) u.wall = wb; else { u.x = nx; u.y = ny; u.step += dt * 10; }
+    }
+    A.traps.forEach(tp => {
+      if (tp.fired || !u.alive) return; const D = DEF[tp.type], px0 = tp.x + .5, py0 = tp.y + .5;
+      if (Math.hypot(u.x - px0, u.y - py0) > D.r) return; tp.fired = 1; sfx("hit");
+      if (D.splash) { boom(px0, py0, 1.3); A.units.forEach(o => { if (o.alive && Math.hypot(o.x - px0, o.y - py0) <= D.splash) atkHurt(o, D.dmg(tp.lvl)); }); }
+      else { dust(u.x, u.y); atkHurt(u, D.dmg(tp.lvl)); }
+    });
+  }
+  S.blds.forEach(b => {
+    const D = DEF[b.type]; if (!D || D.trap || b.dead) return;
+    A.cd[b.id] = (A.cd[b.id] || 0) - dt; if (A.cd[b.id] > 0) return;
+    const f = fpOf(b.type), cx = b.x + f / 2, cy = b.y + f / 2; let best = null, bd = 1e9;
+    A.units.forEach(u => { if (!u.alive) return; const d = Math.hypot(u.x - cx, u.y - cy); if (d <= D.r && d >= (D.min || 0) && d < bd) { bd = d; best = u; } });
+    if (!best) return; A.cd[b.id] = D.cd;
+    const c = bCenter(b), top = b.type === "torre" ? 58 + b.lvl * 9 : b.type === "torremago" ? 118 + b.lvl * 11 : b.type === "canhao" ? 30 : 80;
+    A.shots.push({ x0: c.x + (b.type === "canhao" ? 18 : 0), y0: c.y - top, u: best, tx: best.x, ty: best.y, t: 0, kind: D.kind, dmg: D.dmg(b.lvl), splash: D.splash || 0, sp: D.kind === "ball" ? .8 : D.kind === "magic" ? 1.8 : 2.6 });
+    if (D.kind === "ball") for (let k = 0; k < 5; k++) parts.push({ x: c.x + 18, y: c.y - top, vx: (Math.random() - .3) * 30, vy: -10 - Math.random() * 15, life: .8, max: .8, r: 4, col: "200,200,210", smoke: true });
+  });
+  for (let i = A.shots.length - 1; i >= 0; i--) {
+    const s = A.shots[i]; s.t += dt * s.sp; if (s.kind !== "ball" && s.u.alive) { s.tx = s.u.x; s.ty = s.u.y; }
+    if (s.t < 1) continue; A.shots.splice(i, 1);
+    if (s.splash) { boom(s.tx, s.ty, s.kind === "ball" ? 1.1 : .7, s.kind === "magic"); A.units.forEach(o => { if (o.alive && Math.hypot(o.x - s.tx, o.y - s.ty) <= s.splash) atkHurt(o, s.dmg); }); }
+    else if (s.u.alive) { atkHurt(s.u, s.dmg); }
+  }
+  if (A.t >= 180 || (!A.units.some(u => u.alive) && !atkLeft())) atkEnd();
+  A.uiT = (A.uiT || 0) + dt; if (A.uiT > .3) { A.uiT = 0; renderAtk(); }
+}
+function atkStars() { const A = ATK, p = A.total ? A.dead / A.total : 0; return (p >= .5 ? 1 : 0) + (A.castleDown ? 1 : 0) + (p >= 1 ? 1 : 0); }
+function atkEnd() {
+  const A = ATK; if (!A || A.phase === "end") return; A.phase = "end"; A.hold = null;
+  const st = atkStars(), pct = Math.round(A.dead / Math.max(1, A.total) * 100);
+  S.atk = S.atk && typeof S.atk === "object" ? S.atk : { n: 0, stars: 0, loot: 0 };
+  S.atk.n++; S.atk.stars += st; for (const k in A.got) S.atk.loot += A.got[k];
+  addXp(15 + st * 15); if (st) dq("win"); sfx(st ? "win" : "lose"); changed(); renderAtk(true);
+  const used = Object.keys(A.used).filter(k => A.used[k]).map(k => `${U[k].n} ${A.used[k]}`).join(" · ");
+  openModal(st ? "Vitória!" : "Derrota", () => `<div style="text-align:center;font:30px var(--pf);color:#e8a020;margin:4px 0">${"★".repeat(st)}<span style="color:#9a8a7a">${"☆".repeat(3 - st)}</span></div>
+    <p class="story" style="text-align:center;margin:0">${escH(A.v.name)} · <b>${pct}%</b> destruído</p>
+    <div class="card"><h3>Saque</h3><div class="cost">${Object.keys(A.got).length ? costHtml(A.got, false) : "Nada desta vez."}</div></div>
+    <div class="card muted">Tropas usadas: ${used || "nenhuma"}${A.hero ? ` · ${HEROES[S.leader].n}` : ""}. Tropas usadas num ataque não voltam: treine de novo no Quartel (ou ligue o Exército fixo).</div>
+    <button class="btn green" onclick="atkExit()">Voltar para a vila</button>`);
+}
+function atkExit() {
+  const A = ATK; if (!A) return;
+  S.blds = A.real; DECOR = A.decor; ATK = null; document.body.classList.remove("atk");
+  atkReset(); centerCam(); closeModal(); renderAtk(); changed();
+}
+function renderAtk(force) {
+  let el = $("atkbar");
+  if (!ATK) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "atkbar"; el.className = "box"; document.body.appendChild(el); }
+  const A = ATK, v = A.v, left = Math.max(0, 180 - A.t), sel = atkSelType();
+  const troops = Object.keys(U).filter(k => (S.army[k] || 0) > 0 || A.used[k]).map(k => `<button class="leit ${sel === k ? "on" : ""}" onclick="ATK.sel='${k}';renderAtk(true)" title="${U[k].n}">${unitThumb(k, "")}<b>${S.army[k] || 0}</b></button>`).join("")
+    + (S.leader && S.heroes[S.leader] ? `<button class="leit ${sel === "hero" ? "on" : ""}" ${A.hero ? "disabled style='opacity:.4'" : ""} onclick="ATK.sel='hero';renderAtk(true)" title="${HEROES[S.leader].n}">${cropImg("bt2:x:0:" + S.leader, unitSpr("x", 0, 0, S.leader, 1.2).cv, 44)}<b>${A.hero ? 0 : 1}</b></button>` : "");
+  const head = A.phase === "scout"
+    ? `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span><b>${escH(v.name)}</b> · Castelo ${v.castle}${v.bot ? " · bandidos" : " · jogador"}</span><span class="row" style="gap:4px"><button class="btn sm" onclick="searchVillage()">Próxima ${icon("ouro")} ${fmt(SEARCH_COST[A.myL] || 1300)}</button><button class="btn sm alt" onclick="atkExit()">Voltar</button></span></div>
+      <div class="cost" style="margin-top:4px">Para saquear: ${costHtml(v.loot || {}, false)}</div><div class="muted" style="font-size:14px">Toque fora da área vermelha para soltar tropas. Segure o dedo para soltar várias.</div>`
+    : `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span><b>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}</b> · ${Math.round(A.dead / Math.max(1, A.total) * 100)}% · <span style="color:#e8a020">${"★".repeat(atkStars())}</span>${"☆".repeat(3 - atkStars())}</span><span class="cost">${Object.keys(A.got).length ? costHtml(A.got, false) : ""}</span>${A.phase === "fight" ? `<button class="btn sm red" onclick="atkEnd()">Encerrar</button>` : ""}</div>`;
+  const html = head + `<div class="letray">${troops || `<span class="muted">Sem tropas.</span>`}</div>`;
+  if (force || el._h !== html) { el.innerHTML = html; el._h = html; }
+}
+function atkGroundFx() {
+  const A = ATK; if (!A || A.phase === "end") return;
+  if (A.phase !== "scout" && performance.now() - (A.redT || 0) > 1500) return;
+  ctx.fillStyle = "rgba(255,40,40,.3)";
+  A.red.forEach(k => { const [x, y] = k.split(",").map(Number); if (x < 0 || y < 0 || x >= N || y >= N) return; const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); ctx.beginPath(); ctx.moveTo(T.x, T.y); ctx.lineTo(R.x, R.y); ctx.lineTo(Bt.x, Bt.y); ctx.lineTo(L.x, L.y); ctx.closePath(); ctx.fill(); });
+}
+function atkDrawFx() {
+  const A = ATK; if (!A) return;
+  S.blds.forEach(b => { if (b.dead || b.hp >= b.max) return; const c = bCenter(b), y = c.y - B[b.type].h - 4; ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 22), px(y), 44, 8); ctx.fillStyle = "#5cd04a"; ctx.fillRect(px(c.x - 20), px(y + 2), px(40 * b.hp / b.max), 4); });
+  A.units.forEach(u => { if (!u.alive || u.hp >= u.max) return; const c = iso(u.x, u.y); ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 12), px(c.y - 50), 24, 6); ctx.fillStyle = "#ffd23f"; ctx.fillRect(px(c.x - 11), px(c.y - 49), px(22 * u.hp / u.max), 4); });
+  A.shots.forEach(s => {
+    const p = iso(s.tx, s.ty), arc = s.kind === "ball" ? 70 : s.kind === "magic" ? 10 : 30, x = s.x0 + (p.x - s.x0) * s.t, y = s.y0 + (p.y - 20 - s.y0) * s.t - Math.sin(s.t * Math.PI) * arc;
+    if (s.kind === "ball") { ctx.fillStyle = "#24142a"; ctx.fillRect(px(x) - PX * 2, px(y) - PX * 2, PX * 5, PX * 5); ctx.fillStyle = "#6a6878"; ctx.fillRect(px(x) - PX, px(y) - PX, PX * 2, PX * 2); }
+    else if (s.kind === "magic") { ctx.fillStyle = "#c890ff"; ctx.fillRect(px(x) - PX * 2, px(y) - PX * 2, PX * 4, PX * 4); ctx.fillStyle = "#ffffff"; ctx.fillRect(px(x) - PX, px(y) - PX, PX * 2, PX * 2); }
+    else { ctx.fillStyle = "#24142a"; ctx.fillRect(px(x) - PX, px(y), PX * 3, PX); ctx.fillStyle = "#ffffff"; ctx.fillRect(px(x) + PX * 2, px(y), PX, PX); }
+  });
+}
+/* ganchos: durante o ataque, a vila de verdade fica guardada e nada mexe nela */
+{ const co = crewObjs; let at = performance.now(); crewObjs = function (objs) { if (!ATK) return co(objs); const tn = performance.now(), dt = Math.min(.1, (tn - at) / 1000); at = tn; atkTick(dt); people.length = 0; for (let i = objs.length - 1; i >= 0; i--) if (objs[i].p || objs[i].a) objs.splice(i, 1); if (ATK) ATK.units.forEach(u => { if (u.alive || u.die < .6) objs.push({ d: u.x + u.y, r: u }); }); }; }
+{ const t0 = tapAt; tapAt = function (sx, sy) { return ATK ? atkTap(sx, sy) : t0(sx, sy); }; }
+{ const mv = movable; movable = b => !ATK && mv(b); }
+{ const k0 = tick; tick = function () { if (ATK) return; return k0(); }; }
+{ const e0 = ensureHuts; ensureHuts = function () { if (!ATK) e0(); }; }
+{ const f0 = armyFixTick; armyFixTick = function (s) { if (!ATK) f0(s); }; }
+{ const l0 = lessonCheck; lessonCheck = function () { if (!ATK) l0(); }; }
+{ const r1 = startRaidAnim; startRaidAnim = function () { if (ATK) return; return r1.apply(this, arguments); }; }
+{ const e1 = editLayout; editLayout = function (i) { if (ATK) return; return e1(i); }; }
+ARENA.tab = "loot";
+function lootHtml() {
+  const A = S.atk || { n: 0, stars: 0, loot: 0 }, L = castleLvl();
+  return `<div class="card"><h3>${icon("sword")} Saquear vilas</h3><div class="muted">Procure uma vila (de outro jogador ou de bandidos), veja quanto dá para levar e ataque com as suas tropas. Cada prédio destruído entrega parte do saque. Destrua 50% (★), o castelo (★) e tudo (★).</div>
+    <div class="muted" style="margin-top:4px">Suas tropas: ${Object.keys(U).map(k => `${U[k].n} <b>${S.army[k] || 0}</b>`).join(" · ")}${S.leader && S.heroes[S.leader] ? ` · Herói: <b>${HEROES[S.leader].n}</b>` : ""}</div>
+    <button class="btn green" style="margin-top:8px" onclick="searchVillage()">Buscar vila ${icon("ouro")} ${fmt(SEARCH_COST[L] || 1300)}</button></div>
+    <div class="card muted">Ataques: <b>${A.n}</b> · Estrelas: <b>${A.stars}</b> · Total saqueado: <b>${fmt(A.loot)}</b></div>
+    <p class="muted">${arenaOnline() ? "Vilas de outros jogadores aparecem quando eles entram na Arena. Quando não há ninguém do seu nível, você encontra vilas de bandidos." : "Por enquanto você encontra vilas de bandidos. Entre na sua conta para achar vilas de outros jogadores."}</p>`;
+}
+/* --- 6) Valdric em alta resolução (o dobro de pixels) --- */
+function hiSprite2(key, draw) {
+  let s = SPR.get(key); if (s) return s;
+  const cv = document.createElement("canvas"); cv.width = 240; cv.height = 284; const c = cv.getContext("2d"); c.translate(120, 280); c.scale(2, 2); LWM = .55;
+  try { draw(c); } finally { LWM = 1; }
+  pixelate(cv); s = { cv, w: 240, h: 284, ox: 120, oy: 280 }; SPR.set(key, s); return s;
+}
+function drawValdric2(c, fr) {   // o arquimago do norte, bem mais detalhado
+  const SK = "#f2c6a2", SK2 = "#d49a78", SK3 = "#ffe2c8", SK4 = "#b87858",
+    RB = "#2a4ea6", RB2 = "#3f6ad6", RB3 = "#1a2e6e", RB4 = "#6a98f0", GD = "#f2c444", GD2 = "#b8862a", GD3 = "#fff0a0",
+    BD = "#f6f8fc", BD2 = "#cfd6e2", BD3 = "#9aa6ba", FU = "#fbfbff", FU2 = "#d6dcea", WD = "#7a4a26", WD2 = "#5a3418", WD3 = "#a8703c", CR = "#8ae6ff", CR2 = "#3ab0f0";
+  const star = (x, y, r, col) => poly(c, [[x, y - r], [x + r * .3, y - r * .3], [x + r, y], [x + r * .3, y + r * .3], [x, y + r], [x - r * .3, y + r * .3], [x - r, y], [x - r * .3, y - r * .3]], col);
+  const curve = (a, b, cx2, cy2, d, e, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(cx2, cy2, d, e); c.stroke(); };
+  [[-50, -120, 2.2], [-44, -62, 1.6], [-56, -92, 1.4], [30, -12, 1.4], [-30, -132, 1.6]].forEach(([x, y, r]) => star(x, y, r, "#bfefff"));   // magia no ar
+  // cabelo comprido de trás
+  poly(c, [[-24, -100], [-32, -80], [-35, -60], [-30, -44], [-22, -40], [-20, -70]], BD2, OL);
+  poly(c, [[24, -100], [32, -80], [35, -60], [30, -44], [22, -40], [20, -70]], BD2, OL);
+  [[-30, -80, -32, -52], [-26, -84, -27, -48], [30, -80, 32, -52], [26, -84, 27, -48]].forEach(([a, b, d, e]) => curve(a, b, (a + d) / 2 + (a < 0 ? -2 : 2), (b + e) / 2, d, e, BD3, .8));
+  // manto
+  poly(c, [[-58, 0], [-55, -30], [-42, -46], [-18, -54], [18, -54], [42, -46], [55, -30], [58, 0]], RB, OL);
+  poly(c, [[-58, 0], [-55, -30], [-46, -40], [-44, 0]], RB3); poly(c, [[58, 0], [55, -30], [46, -40], [44, 0]], RB3);
+  poly(c, [[-38, -44], [-32, -41], [-40, -8], [-47, -26]], RB4);   // brilho do tecido
+  [[-50, -30, -52, -4], [52, -30, 54, -4]].forEach(([a, b, d, e]) => curve(a, b, a + (a < 0 ? -3 : 3), (b + e) / 2, d, e, RB3, 1));   // dobras
+  poly(c, [[-26, 0], [-24, -46], [24, -46], [26, 0]], RB2, OL); poly(c, [[10, 0], [12, -46], [24, -46], [26, 0]], RB);   // túnica
+  [[-44, 0, -46, -40], [44, 0, 46, -40]].forEach(([a, b, d, e]) => { seg(c, [a, b], [d, e], GD, 2.2); seg(c, [a + (a < 0 ? 1.6 : -1.6), b], [d + (d < 0 ? 1.6 : -1.6), e], GD2, .7); });
+  for (let i = 0; i < 5; i++) { const y = -6 - i * 7.5; [-1, 1].forEach(s => { const x = s * 41.6; seg(c, [x - 1.4, y], [x + 1.4, y - 2.4], GD3, .7); ell(c, x, y - 4, .8, .8, GD3); }); }   // runas na barra
+  star(-51, -14, 3, GD); star(-49, -30, 2.2, GD3); star(51, -20, 2.6, GD);
+  // cinto, bolsa e poção
+  poly(c, [[-26, -14], [26, -14], [26, -8], [-26, -8]], WD2, OL); poly(c, [[-5, -15], [5, -15], [5, -7], [-5, -7]], GD, OL); poly(c, [[-2.6, -13], [2.6, -13], [2.6, -9], [-2.6, -9]], GD2);
+  poly(c, [[-22, -8], [-14, -8], [-13, 2], [-23, 2]], WD3, OL); seg(c, [-22, -4], [-14, -4], WD2, .8); ell(c, -18, -5.6, 1.2, 1.2, GD);
+  poly(c, [[14, -8], [20, -8], [21, 0], [13, 0]], "#9ad8ff", OL); ell(c, 17, -3, 3, 2.2, "#6a3ad0"); poly(c, [[15.5, -12], [18.5, -12], [18.5, -8], [15.5, -8]], "#c8a070", OL); ell(c, 15.6, -5, .8, 1.2, "#ffffff");
+  // gola de arminho
+  ell(c, 0, -50, 32, 10, FU, OL); for (let i = -3; i <= 3; i++) ell(c, i * 8.6, -44, 4.6, 3.6, FU, OL);
+  ell(c, -10, -54, 8, 2.4, FU2); [[-20, -50], [-6, -47], [8, -49], [22, -47], [-27, -44], [27, -44]].forEach(([x, y]) => ell(c, x, y, 1, 1.8, "#2a2a3a"));
+  // manga e cajado
+  poly(c, [[33, -48], [46, -57], [55, -40], [44, -31]], RB2, OL); seg(c, [44, -31], [55, -40], GD, 1.6); seg(c, [38, -46], [48, -52], RB4, .8);
+  poly(c, [[44, 2], [48.5, 2], [49, -100], [44.5, -100]], WD, OL); poly(c, [[46.8, 2], [48.5, 2], [49, -100], [47.2, -100]], WD2);
+  [-20, -64, -88].forEach(y => poly(c, [[43.6, y], [49.6, y], [49.6, y - 3], [43.6, y - 3]], GD, OL)); seg(c, [45.4, -24], [45.8, -60], WD3, .7); ell(c, 46.8, -76, 1.2, 1.8, WD2);
+  poly(c, [[42, -100], [37, -112], [41, -121], [44.5, -108]], WD, OL); poly(c, [[51, -100], [57, -112], [53, -121], [49.5, -108]], WD, OL);   // garras de madeira
+  ell(c, 47, -121, 14, 14, "rgba(138,230,255,.22)"); ell(c, 47, -121, 9, 9, "rgba(200,245,255,.3)");
+  crystal(c, 47, -106, 30, 8, CR); seg(c, [47, -134], [47, -110], "#ffffff", .6); ell(c, 44, -122, 1.6, 3, "rgba(255,255,255,.8)");
+  star(35, -131, 2, "#ffffff"); star(59, -117, 1.6, "#ffffff"); star(55, -136, 1.2, CR);
+  ell(c, 46, -46, 6.4, 5.4, SK, OL); [-3.4, -.6, 2.2].forEach(d => seg(c, [42.4, -46 + d], [50, -46 + d], SK4, .7)); ell(c, 40.6, -44, 2.6, 2.2, SK, OL);   // mão
+  // orelhas e rosto
+  [-1, 1].forEach(s => { ell(c, s * 22.5, -84, 4, 6, SK, OL); ell(c, s * 22.8, -84, 1.8, 3.4, SK2); });
+  ell(c, 0, -86, 21.5, 23, SK, OL);
+  poly(c, [[12, -100], [21, -90], [19, -74], [12, -66], [14, -80]], "rgba(180,110,80,.25)"); ell(c, -9, -100, 7, 2.6, SK3);
+  curve(-10, -104, 0, -105.6, 10, -104, SK4, .7); curve(-8, -101, 0, -102.4, 8, -101, SK4, .6);   // rugas da testa
+  [-1, 1].forEach(s => ell(c, s * 13, -78, 4.4, 2.6, "rgba(230,110,110,.35)"));
+  [-8.5, 8.5].forEach(sx => {
+    const o = sx < 0 ? -1 : 1, X = d => sx + d * o;
+    if (fr === 2) curve(X(-4.5), -88, X(0), -85.6, X(4.5), -88, "#2a1a1a", 1.4);
+    else { ell(c, sx, -88.4, 4.6, 3.6, "#fbf8f4", OL); ell(c, sx + o * .4, -88.2, 2.8, 2.9, "#2e7ad8"); ell(c, sx + o * .4, -87.4, 2.2, 1.6, "#7ab8ff"); ell(c, sx + o * .4, -88.2, 1.2, 1.3, "#0e1a30"); ell(c, sx - o * .6, -89.4, .9, .9, "#ffffff"); }
+    seg(c, [X(5), -87], [X(8), -85.4], SK4, .7); seg(c, [X(5.4), -89], [X(8.4), -89.2], SK4, .6);   // pés de galinha
+    poly(c, [[X(-5.5), -92.6], [X(-1), -95.8], [X(5), -95.6], [X(10), -92.4], [X(12), -89.4], [X(7), -92.2], [X(1), -93], [X(-4), -91.6]], BD, OL);   // sobrancelha cheia
+    seg(c, [X(0), -94.4], [X(6), -93.8], BD3, .6);
+  });
+  ell(c, 0, -79.5, 4.6, 5.6, SK, OL); ell(c, 1.4, -78, 3, 3.4, SK2); ell(c, -1.4, -81.2, 1.4, 1.8, SK3); ell(c, -2.6, -75.8, 1.2, .8, SK4); ell(c, 2.6, -75.8, 1.2, .8, SK4);   // nariz
+  // barba longa em camadas
+  const beard = [[-21, -84], [-23, -70], [-20, -56], [-24, -46], [-16, -40], [-18, -30], [-9, -30], [-6, -20], [0, -14], [6, -20], [9, -30], [18, -30], [16, -40], [24, -46], [20, -56], [23, -70], [21, -84], [14, -74], [6, -70], [0, -71], [-6, -70], [-14, -74]];
+  poly(c, beard, BD, OL);
+  poly(c, [[6, -70], [14, -74], [21, -84], [23, -70], [20, -56], [24, -46], [16, -40], [18, -30], [9, -30], [6, -20], [3, -40], [8, -56]], BD2);
+  [[-16, -66, -14, -42], [-9, -66, -8, -34], [-2, -68, -1, -24], [5, -68, 4, -28], [12, -66, 11, -38], [18, -62, 17, -46], [-19, -58, -20, -48]].forEach(([a, b, d, e]) => curve(a, b, (a + d) / 2 + (a < 0 ? -2 : 2), (b + e) / 2, d, e, BD3, .8));
+  poly(c, [[-3, -26], [3, -26], [2.4, -12], [-2.4, -12]], BD, OL); poly(c, [[-3.6, -26], [3.6, -26], [3.6, -22.5], [-3.6, -22.5]], GD, OL); seg(c, [-2.4, -18], [2.4, -16], BD3, .6);   // trança com anel
+  if (fr === 1) { ell(c, 0, -69.4, 4.6, 3.2, "#5a2020", OL); ell(c, 0, -68.4, 2.8, 1.2, "#c85a5a"); }
+  const mus = s => [[0, -75.2], [s * 6, -76], [s * 13, -74.2], [s * 19, -71], [s * 22, -74], [s * 20.4, -68.4], [s * 14, -68], [s * 6, -70.4], [0, -71.6]];
+  [-1, 1].forEach(s => { poly(c, mus(s), BD, OL); seg(c, [s * 4, -73.6], [s * 15, -71], BD3, .7); });   // bigode
+  // chapéu de mago com estrelas e lua
+  poly(c, [[-40, -100], [40, -100], [30, -106], [-30, -106]], RB3, OL); poly(c, [[-40, -100], [40, -100], [36, -98], [-36, -98]], RB);
+  poly(c, [[-23, -104], [23, -104], [14, -122], [12, -130], [20, -139], [24, -137], [16, -128], [-3, -124]], RB2, OL);
+  poly(c, [[6, -104], [23, -104], [14, -122], [8, -126]], RB); poly(c, [[-14, -110], [-8, -120], [-6, -112]], RB4);
+  poly(c, [[-23, -104], [23, -104], [21.4, -110], [-21.4, -110]], "#c8d8f0", OL); seg(c, [-22, -107], [22, -107], "#ffffff", .6);
+  poly(c, [[0, -111.6], [3, -107], [0, -102.4], [-3, -107]], CR2, OL); ell(c, -.8, -108.4, .8, .8, "#ffffff");
+  star(-10, -116, 2.6, GD); star(7, -117, 1.8, GD3); star(14, -131, 1.6, GD3);
+  c.fillStyle = GD; c.beginPath(); c.arc(-2, -121, 3.4, 0, 6.2832); c.fill(); c.fillStyle = RB2; c.beginPath(); c.arc(-.6, -122, 3, 0, 6.2832); c.fill();   // lua crescente
+  ell(c, 22.5, -138, 2.6, 2.6, GD, OL);
+}
+/* =====================================================================
+   v32: ruínas de verdade nos prédios destruídos, heróis da Ilha das Marés pelo castelo de lá,
+   níveis das tropas (1 a 5) e o Goblin Saqueador.
+   ===================================================================== */
+/* --- 1) ruínas: escombros no lugar do prédio quando ele é destruído (ataque ou saque) --- */
+const RUIN_WOOD = new Set(["casa", "fazenda", "serraria", "moinho", "taverna", "mercado", "cabana", "choupana", "porto", "poco"]);
+function ruinKind(b) {
+  if (isWallT(b.type)) return "wall";
+  if (b.type === "castelo") return "castle";
+  if (b.type === "torre" || b.type === "torremago" || b.type === "canhao") return "tower";
+  return RUIN_WOOD.has(b.type) ? "wood" : "stone";
+}
+function drawRuin(c, fp, kind, v) {
+  const hw = TW / 2 * fp * .86, hh = TH / 2 * fp * .86, r = rng(fp * 31 + v * 7 + kind.length * 13), k = Math.sqrt(fp);
+  const ST = "#a89a8a", ST2 = "#7a6e66", WD = "#7a5232", CH = "#2e2220";
+  const frag = (ax, ay, bx, by, hs, col) => {   // pedaço de parede quebrada sobre a aresta a→b
+    const n = hs.length - 1, top = hs.map((h, i) => [ax + (bx - ax) * i / n, ay + (by - ay) * i / n - h * k]);
+    poly(c, [[ax, ay], [bx, by], ...top.slice().reverse()], col, OL);
+    for (let row = 7; row < Math.max(...hs) * k; row += 7) for (let i = 0; i < n; i++) {
+      if (Math.min(hs[i], hs[i + 1]) * k <= row + 1) continue;
+      const x0 = ax + (bx - ax) * i / n, y0 = ay + (by - ay) * i / n, x1 = ax + (bx - ax) * (i + 1) / n, y1 = ay + (by - ay) * (i + 1) / n;
+      seg(c, [x0, y0 - row], [x1, y1 - row], shade(col, -.3), .8);
+      const mx = (x0 + x1) / 2 + ((row / 7) % 2 ? 3 : -3), my = (y0 + y1) / 2;
+      seg(c, [mx, my - row], [mx, my - row - 6], shade(col, -.3), .8);
+    }
+    top.forEach(([x, y], i) => { if (i && i < n && r() < .6) ell(c, x, y, 2.4, 1.6, shade(col, .25)); });
+  };
+  const rubble = (n, col) => { for (let i = 0; i < n; i++) { const a = r() * 6.28, d = .25 + r() * .7, x = Math.cos(a) * hw * d, y = Math.sin(a) * hh * d, s = 2.5 + r() * 3.5; box(c, s, s / 2, 2 + r() * 4, r() < .3 ? shade(col, -.2) : col, x, y); } };
+  const beam = (x0, y0, x1, y1) => { seg(c, [x0, y0], [x1, y1], CH, 3.4); seg(c, [x0, y0 - 1], [x1, y1 - 1], "#5a3a24", 1.4); ell(c, x1, y1, 1.6, 1.2, "#ff8a2a"); };
+  // chão queimado com manchas
+  poly(c, [[-hw, 0], [0, -hh], [hw, 0], [0, hh]], "#4a3e3a", OL);
+  for (let i = 0; i < 12 * fp; i++) { const a = r() * 6.28, d = r() * .85; ell(c, Math.cos(a) * hw * d, Math.sin(a) * hh * d, 3 + r() * 5, 1.5 + r() * 2.5, r() < .5 ? "#3a302e" : "#5e5048"); }
+  if (kind === "wall") {   // muralha: monte de pedras e um toco
+    rubble(9, ST); box(c, 8, 4, 10 + v * 6, ST, v ? -5 : 5, -2); box(c, 5, 2.5, 4, ST2, v ? 6 : -6, 3); return;
+  }
+  if (kind === "tower" || kind === "castle") {
+    const stump = (x, y, rr, h, col) => {
+      cyl(c, x, y, rr, h, col);
+      const pts = []; for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI, hj = (i % 2 ? 6 : 0) + r() * 4; pts.push([x + Math.cos(a) * rr, y - h + Math.sin(a) * rr * .5 - hj]); }
+      poly(c, [[x - rr, y - h], ...pts, [x + rr, y - h]], shade(col, .12), OL);
+      ell(c, x, y - h, rr * .7, rr * .3, "#2a2224");   // buraco escuro do topo
+      for (let yy = y - 6; yy > y - h + 2; yy -= 7) seg(c, [x - rr + 1, yy], [x + rr - 1, yy], shade(col, -.3), .8);
+      ell(c, x - rr * .35, y - h * .55, 2, 3.2, "#24142a");   // janela quebrada
+    };
+    if (kind === "castle") {
+      frag(-hw * .9, 0, 0, -hh * .9, [26, 40, 20, 34, 12], ST); frag(0, -hh * .9, hw * .9, 0, [30, 14, 36, 22, 8], shade(ST, -.15));
+      stump(-hw * .45, hh * .05, 14, 46 + v * 10, ST); stump(hw * .45, hh * .05, 13, 30 + (1 - v) * 14, ST); stump(0, hh * .45, 12, 22, ST);
+      beam(-20, 10, 16, -4); beam(8, 18, -14, 26); rubble(26, ST);
+      poly(c, [[-6, 30], [6, 24], [16, 34], [2, 40]], "#5a2a6a", OL); seg(c, [-2, 32], [10, 30], "#ffd23f", 1.2);   // bandeira caída
+      return;
+    }
+    stump(v ? -6 : 4, 2, 14 * k, (v ? 30 : 22) * k, ST); rubble(10 * fp, ST);
+    if (v) beam(6, 10, 20, 2); else { poly(c, [[8, 6], [26, -2], [30, 4], [12, 12]], ST2, OL); seg(c, [14, 7], [26, 1], shade(ST2, -.3), .8); }   // coluna caída
+    return;
+  }
+  const col = kind === "wood" ? WD : ST;
+  if (v) { frag(-hw, 0, 0, -hh, [10, 30, 38, 18, 6], col); frag(0, -hh, hw, 0, [20, 8, 24, 12], shade(col, -.15)); }
+  else { frag(-hw, 0, 0, -hh, [36, 22, 28, 8, 4], col); frag(0, -hh, hw, 0, [12, 30, 14, 4], shade(col, -.15)); }
+  if (kind === "wood") { for (let i = 0; i < 4; i++) { const t = .15 + i * .2; seg(c, [-hw + hw * t, -hh * t], [-hw + hw * t, -hh * t - 12], shade(WD, -.35), .8); } }
+  else { const t = v ? .55 : .35; poly(c, [[-hw + hw * t - 3, -hh * t - 10], [-hw + hw * t + 3, -hh * t - 13], [-hw + hw * t + 3, -hh * t - 21], [-hw + hw * t - 3, -hh * t - 18]], "#24142a"); }   // janela vazada
+  if (kind === "wood" || fp > 1) poly(c, [[-hw * .3, hh * .1], [hw * .35, -hh * .2], [hw * .5, hh * .2], [-hw * .1, hh * .5]], kind === "wood" ? "#8a3a2a" : "#6a5a52", OL);   // pedaço de telhado
+  if (kind === "wood" || fp > 1) for (let i = 0; i < 3; i++) seg(c, [-hw * .25 + i * 6, hh * .15 + i * 1], [hw * .4 + i * 3, -hh * .1 + i * 4], kind === "wood" ? "#6a2a1e" : "#4a3e38", .8);
+  beam(-hw * .5, hh * .2, hw * .3, -hh * .3); if (fp > 1 || v) beam(hw * .4, hh * .3, -hw * .1, hh * .6);
+  rubble(7 * fp, col === WD ? "#8a7a6a" : ST);
+}
+function ruinSprite(b) { const f = fpOf(b.type), kind = ruinKind(b), v = b.id % 2; return tileSprite(`ruin:${kind}:${f}:${v}`, f, c => drawRuin(c, f, kind, v)); }
+function drawBroken(b, c, f, time) {   // fogo e fumaça em cima das ruínas + a barrinha de reconstrução
+  const t = now(), h = isTrap(b.type) ? Math.min(B[b.type].h, 160) : 26 + f * 10;
+  if (b.brk) {
+    for (let i = 0; i < 3 + f; i++) { const fx = c.x + (i - (1 + f) / 2) * 8 * f, fh = 7 + Math.sin(time * 10 + i * 2) * 4; ctx.fillStyle = i % 2 ? "#ff6a1a" : "#ffd23f"; ctx.fillRect(px(fx), px(c.y - h * .5 - fh), PX * 2, px(fh)); }
+    if (Math.random() < (ATK ? .12 : .3)) parts.push({ x: c.x + (Math.random() - .5) * 20 * f, y: c.y - h * .6, vx: 0, vy: -25, life: 1.2, max: 1.2, r: 4, col: "60,50,60", smoke: true });
+  } else if (Math.random() < .08) parts.push({ x: c.x + (Math.random() - .5) * 20 * f, y: c.y - h * .5, vx: 0, vy: -20, life: 1, max: 1, r: 3, col: "200,190,180", smoke: true });
+  if (ATK) return;
+  const w = 34 + f * 6, y0 = c.y - h - 16, x0 = c.x - w / 2 + 7, p = b.rep ? Math.max(0, Math.min(1, (t - b.rep.s) / (b.rep.e - b.rep.s))) : 0;
+  ctx.fillStyle = "#24142a"; ctx.fillRect(px(x0 - 2), px(y0 - 2), px(w + 4), PX * 4);
+  ctx.fillStyle = b.brk ? "#f0443a" : "#4a3a40"; ctx.fillRect(px(x0), px(y0), px(w), PX * 2);
+  if (b.rep) { ctx.fillStyle = "#3cc84a"; ctx.fillRect(px(x0), px(y0), px(w * p), PX * 2); }
+  const ix = x0 - 9, iy = y0 + 2;
+  ctx.fillStyle = "#24142a"; ctx.beginPath(); ctx.arc(ix, iy, 7, 0, 7); ctx.fill();
+  if (b.rep) { ctx.strokeStyle = "#3cc84a"; ctx.lineWidth = 2.5; const a0 = time * 6; ctx.beginPath(); ctx.arc(ix, iy, 4, a0, a0 + 4.6); ctx.stroke(); ctx.fillStyle = "#3cc84a"; ctx.fillRect(px(ix + Math.cos(a0 + 4.6) * 4 - 2), px(iy + Math.sin(a0 + 4.6) * 4 - 2), PX * 2, PX * 2); }
+  else { ctx.fillStyle = "#f0443a"; ctx.fillRect(px(ix - 1), px(iy - 4), PX * 1, PX * 4); ctx.fillRect(px(ix - 1), px(iy + 2), PX, PX); }
+}
+/* --- 2) heróis da Ilha das Marés: Durgan com o castelo de lá no nível 3, Sylwen no nível 5 --- */
+const MARES_HERO = { durgan: 3, sylwen: 5 };
+const maresCastle = () => { const c = (S.isles && S.isles.mares || CUR === "mares") ? isleBlds("mares").find(b => b.type === "castelo") : null; return c ? c.lvl : 0; };
+function heroLock(id) {
+  if (S.heroes[id]) return "";
+  const g = HERO_GATE[id];
+  if (g && g.c && castleLvl() < g.c) return `Chega com o Castelo nível ${g.c}`;
+  if (g && g.isle && !(S.isles && S.isles[g.isle])) return `Encontre na ${ISLES[g.isle].n}`;
+  if (MARES_HERO[id] && maresCastle() < MARES_HERO[id]) return `Chega quando o Castelo da ${ISLES.mares.n} estiver no nível ${MARES_HERO[id]} (agora: ${maresCastle() || "nenhum"})`;
+  if (HEROES[id].req && !won(HEROES[id].req)) return `Vença “${missionById(HEROES[id].req).n}” na Campanha`;
+  return "";
+}
+/* --- 3) Goblin Saqueador --- */
+U.goblin = { n: "Goblin Saqueador", atk: 5, hp: 9, def: 1, spd: 8, cost: { comida: 25, ouro: 25 }, t: 7, q: 2, beats: "arqueiro", d: "Corre direto para os prédios de recursos (fazendas, serrarias, pedreiras, casas e armazéns), ignora as defesas e causa dano em dobro neles." };
+{ const sl0 = soldierLook; soldierLook = function (type, team) { if (type === "goblin") return { type: "goblin", body: team ? "#4a3a30" : "#7a5030", trim: team ? "#f0443a" : "#ffd23f", skin: "#7ac84a", hair: "#24142a", eye: "#ffd23f", nocrown: 1, plain: 1, sleeve: team ? "#3a2a20" : "#6a4024" }; return sl0(type, team); }; }
+const isLootB = b => !!(B[b.type] && (B[b.type].prod || b.type === "armazem"));
+function atkPick(u) {
+  let best = null, bd = 1e9;
+  const pool = S.blds.filter(b => !b.dead && countsB(b));
+  const pref = u.def ? pool.filter(b => b.type === "torre" || b.type === "torremago" || b.type === "canhao") : u.gob ? pool.filter(isLootB) : [];
+  (pref.length ? pref : pool).forEach(b => { const d = distToB(u, b); if (d < bd) { bd = d; best = b; } });
+  return best;
+}
+/* --- 4) níveis das tropas (1 a 5): Quartel no nível X libera tropas até o nível X --- */
+const ULV_MAX = 5, ULV_Q = { 1: 1, 2: 1.3, 3: 1.7 };
+function ulv(k) { S.ulv = S.ulv && typeof S.ulv === "object" ? S.ulv : {}; return Math.max(1, Math.min(ULV_MAX, S.ulv[k] || 1)); }
+const ulvM = k => 1 + .15 * (ulv(k) - 1);
+function ulvCost(k, to) { const m = (ULV_Q[U[k].q] || 1) * Math.pow(2.3, to - 2); return { ouro: Math.round(350 * m / 10) * 10, comida: Math.round(280 * m / 10) * 10 }; }
+function ulvHtml(k) {
+  const L = ulv(k), ql = quartelLvl();
+  const st = `<div class="muted" style="font-size:15px">Nível <b>${L}</b>/${ULV_MAX} · ${L > 1 ? `+${Math.round((ulvM(k) - 1) * 100)}% de ataque e vida` : "sem melhorias ainda"}</div>`;
+  if (L >= ULV_MAX) return st + `<div class="ok" style="font-size:15px">Nível máximo!</div>`;
+  if (ql < U[k].q) return st;
+  const c = ulvCost(k, L + 1);
+  return st + (ql < L + 1 ? `<div class="warn" style="font-size:15px">Nível ${L + 1} precisa do Quartel nível ${L + 1}</div>`
+    : `<div class="row" style="gap:6px;margin-top:4px;align-items:center"><button class="btn sm green" onclick="ulvUp('${k}')">Melhorar para nível ${L + 1}</button><span class="cost">${costHtml(c)}</span></div>`);
+}
+function ulvUp(k) {
+  const L = ulv(k); if (L >= ULV_MAX) return;
+  if (quartelLvl() < L + 1) return fail(`Precisa do Quartel nível ${L + 1}.`);
+  const c = ulvCost(k, L + 1); if (!canPay(c)) return fail("Recursos insuficientes.");
+  pay(c); S.ulv[k] = L + 1; sfx("build"); toast(`${U[k].n} agora é nível ${L + 1}! (+15% de ataque e vida)`, "sword"); changed();
+}
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
