@@ -2113,7 +2113,7 @@ function raidOutcome() {
   out.broken = pickBreaks(win, out.pirate);
   if (win) out.loot = { ouro: 60 + S.raid.power, comida: 40 + Math.round(S.raid.power / 2) };
   else {
-    out.lost = {}; for (const k in RES) out.lost[k] = Math.floor(S.res[k] * (castleLvl() <= 2 ? .05 : castleLvl() === 3 ? .1 : .15));
+    out.lost = {}; for (const k in RES) out.lost[k] = Math.floor(Math.min(S.res[k], capRes()) * (castleLvl() <= 2 ? .05 : castleLvl() === 3 ? .1 : .15));
     out.troops = {}; for (const k in U) out.troops[k] = Math.ceil(S.army[k] * (built("igreja") ? .12 : .25));
     out.bl = {}; out.blk = {}; if (CUR === "home") S.blds.forEach(b => { if (!B[b.type].prod || !RES[B[b.type].prod] || b.lvl < 1 || b.until) return; accrue(b, now()); const a = Math.floor(b.stored * .5); if (a > 0) { const k = B[b.type].prod; out.bl[b.id] = a; out.blk[k] = (out.blk[k] || 0) + a; out.lost[k] = (out.lost[k] || 0) + a; } });   // v29: levam metade do que está nos prédios
   }
@@ -7903,6 +7903,26 @@ for (const id in ISLE_CAMP) { const r0 = ISLES[id].req; ISLES[id].req = () => ca
 }; }
 { const f0 = fixShip; fixShip = function () { if (!campOk("mares")) return fail("Vença primeiro a Campanha de Aurenhal (o Senhor dos Corvos)."); return f0(); }; }
 { const h0 = coralHull; coralHull = function () { if (!campOk("gelo")) return fail("Vença primeiro a Campanha das Marés (Nerissa)."); return h0(); }; }
+/* --- presente de 2 dias: 50.000 gemas + 1 milhão de cada recurso --- */
+Object.assign(GIFT, { id: "gift34", gems: 50000, res: 1000000, until: Date.UTC(2026, 11, 14, 20, 0, 0), n: "Presente do Rei" });
+fmt = function (n) { n = Math.floor(n); return n >= 1000000 ? (Math.floor(n / 10000) / 100).toString().replace(".", ",") + "M" : n >= 10000 ? (n / 1000).toFixed(1).replace(".0", "") + "k" : String(n); };
+const giftKeys = () => [...Object.keys(RES), ...Object.keys(SPECIAL)];
+const giftList = () => `<div class="cost" style="margin:6px 0;flex-wrap:wrap"><span>${icon("gems")} 50.000</span>${giftKeys().map(k => `<span>${icon(k)} 1M</span>`).join("")}</div>`;
+function openNews() {
+  S.flags.newsSeen = NEWS_V; changed();
+  openModal("Novidades", () => {
+    const got = S.flags[GIFT.id], live = now() < GIFT.until;
+    const gift = `<div class="card ${got ? "qdone" : live ? "qmain" : ""}"><h3>🎁 ${GIFT.n}</h3><div class="muted"><b>50.000 gemas</b> e <b>1 milhão de cada recurso</b>, inclusive os das ilhas.</div>${giftList()}
+      ${got ? `<div class="ok" style="font:8px var(--pf);margin-top:6px">✔ RECEBIDO</div>` : live ? `<div class="muted" style="margin:4px 0">Acaba em <b><span data-end="${GIFT.until}">${fmtT(GIFT.until - now())}</span></b>. Quem não pegar até lá, perde.</div><button class="btn green" onclick="claimGift()">Pegar presente</button>` : `<div class="warn">Este presente já acabou.</div>`}</div>`;
+    return gift + NEWS.map(n => `<div class="card"><h3>${icon("scroll")} ${n.t}</h3><ul style="margin:4px 0 0;padding-left:20px">${n.l.map(x => `<li style="margin-bottom:3px">${x}</li>`).join("")}</ul></div>`).join("");
+  });
+}
+function claimGift() {
+  if (!giftOpen()) return fail(S.flags[GIFT.id] ? "Você já pegou este presente." : "Este presente já acabou.");
+  const r = { gems: GIFT.gems }; giftKeys().forEach(k => r[k] = GIFT.res);
+  S.flags[GIFT.id] = 1; give(r); sfx("chest"); toast("+50.000 gemas e 1 milhão de cada recurso!", "gems"); changed(); save();
+  openModal("Presente recebido", () => `<p class="story">Você recebeu <b>50.000 gemas</b> e <b>1 milhão de cada recurso</b>!</p>${giftList()}<p class="muted">Os recursos passam do limite do armazém sem se perder. Enquanto estiverem acima do limite, a coleta fica parada.</p><div class="row"><button class="btn green" onclick="openWorks()">Evoluir construções</button><button class="btn alt" onclick="openNews()">Voltar</button></div>`);
+}
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
