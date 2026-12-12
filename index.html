@@ -952,7 +952,6 @@ function load() {
   }
   return newGame();
 }
-const isFresh = s => (s = canon(s), s.lvl <= 1 && s.xp < 20 && s.blds.filter(b => b.type !== "doca").length <= 3 && !Object.keys(s.missions).length);
 const castleOf = s => (canon(s).blds.find(b => b.type === "castelo") || { lvl: 1 }).lvl;
 const progressOf = s => (s = canon(s), 0) + s.lvl * 100 + castleOf(s) * 500 + s.blds.length * 25 + Object.keys(s.cleared || {}).length * 5 + Object.keys(s.missions || {}).length * 60 + (s.raidsWon || 0) * 20 + Object.keys(s.heroes || {}).length * 80;
 const newVid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -4751,8 +4750,8 @@ function renderUI() {
   const q = QUESTS[S.quest], qd = q && q.c();
   $("quest").className = "box" + (qd ? " done" : "");
   set($("quest"), q ? `${icon("scroll")}<div><b>${qd ? "PRONTA! TOQUE" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("castle")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
-  set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news" + newsDot());
-  { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("hammer")}${fr}/${maxBuilders()}`, "crew" + fr + "/" + maxBuilders()); }
+  set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news");
+  { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("hammer")}${fr}/${maxBuilders()}`, "crew"); }
   { const bl = $("bLoot"); if (bl) { const on = arenaOpen() && CUR === "home"; bl.style.display = on ? "" : "none"; if (on) set(bl, `${icon("sword")}SAQUEAR`, "loot"); } }
   set($("bChest"), `${icon("chest")}BAÚ${chestReady() ? '<span class="dot"></span>' : ""}`, "chest");
   $("bRaid").classList.toggle("hidden", !S.raid);
@@ -6137,9 +6136,10 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 33;
+const NEWS_V = 34;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 34, t: "Novidades da versão 34", l: ["<b>Campanha corrigida</b>: o “NaN” que impedia de enviar tropas sumiu.", "<b>Login corrigido</b>: não fica mais carregando para sempre. A mesma conta funciona em vários aparelhos: quem abriu por último joga, e o outro fica em pausa.", "<b>Obras</b>: no menu Construir, o botão <b>Evoluir construções</b> mostra tudo o que ainda dá para evoluir no seu castelo atual.", "<b>Construtor automático</b>: por 1 gema cada obra, os construtores emendam uma obra na outra sozinhos, mesmo com o jogo fechado. Vale para a vila em que você comprou.", "<b>Posto de Herói</b> (Castelo nível 3, aba Defesa): deixe um herói de guarda para defender uma área da vila.", "<b>Ilhas</b>: cada ilha nova abre depois de vencer a Campanha anterior. Quem já chegou numa ilha continua com ela.", "O Píer de Madeira foi para a aba Decoração."] },
   { v: 33, t: "Novidades da versão 33", l: ["<b>5 tropas novas</b>, uma para cada nível do Quartel: <b>Machadeiro Anão</b> (nível 1), <b>Batedora Élfica</b> (2), <b>Assassina das Sombras</b> (3), <b>Mago de Batalha</b> (4) e <b>Ogro de Guerra</b> (5). Todas sobem até o nível 5.", "Corrigido o aviso de erro da Arena que aparecia na tela."] },
   { v: 32, t: "Novidades da versão 32", l: ["<b>Ruínas</b>: prédio destruído agora vira escombros de verdade, com paredes quebradas, vigas queimadas e fumaça, até ser reconstruído.", "<b>Nova tropa: Goblin Saqueador</b> (Quartel nível 2). Ele ignora as defesas e corre direto para fazendas, serrarias, pedreiras, casas e armazéns, com dano em dobro neles.", "<b>Níveis das tropas</b>: no Exército, melhore cada tropa até o nível 5. Cada nível dá +15% de ataque e vida. O Quartel precisa estar no mesmo nível.", "<b>Heróis da Ilha das Marés</b>: Durgan chega quando o castelo da ilha estiver no nível 3, e Sylwen no nível 5."] },
   { v: 31, t: "Novidades da versão 31", l: ["<b>Saquear vilas</b>: no botão <b>SAQUEAR</b> (ou na Arena), procure uma vila, veja o saque e ataque com as suas tropas. Cada prédio destruído entrega recursos. Ganhe até 3 estrelas.", "<b>Alcance das defesas</b>: cada defesa atira só dentro do seu círculo. Toque numa torre para ver o círculo, o dano e o alvo. No editor de layout, use o botão <b>Alcances</b>.", "<b>Layouts prontos de defesa</b> para o Castelo 3 até o 10, com link: no Castelo, em <b>Layouts da vila</b>. Você também pode mandar o link do seu layout para os amigos.", "<b>Mover árvores e rochas</b>: pagou 1 gema uma vez, aquele objeto fica livre para mover de graça para sempre.", "Os corais agora se chamam <b>Escamas de Coral Mágicas</b>, e o arquimago <b>Valdric</b> ganhou um retrato novo, bem mais detalhado."] },
@@ -7571,6 +7571,338 @@ const TROOP_LOOK = {
   ogro: t => ({ type: "orc", body: t ? "#4a3a30" : "#6a4a2a", trim: t ? "#f0443a" : "#c8d2de", skin: "#8aa850", nocrown: 1 }),
 };
 { const sl1 = soldierLook; soldierLook = function (type, team) { return TROOP_LOOK[type] ? TROOP_LOOK[type](team) : sl1(type, team); }; }
+/* =====================================================================
+   v34: correção do NaN na Campanha, login que não trava, mesma conta em vários aparelhos,
+   lista de obras pendentes, construtor automático, postos de heróis e ilhas pela Campanha.
+   ===================================================================== */
+/* --- 1) NaN: vila nova não tinha as tropas novas no exército --- */
+function fixArmy(o) {
+  if (!o) return o; o.army = o.army || {}; o.trained = o.trained || {};
+  for (const k in U) { if (!Number.isFinite(o.army[k])) o.army[k] = 0; if (!Number.isFinite(o.trained[k])) o.trained[k] = 0; }
+  for (const h in (o.heroes || {})) { const H = o.heroes[h]; if (H) { if (!Number.isFinite(H.lvl)) H.lvl = 1; if (!Number.isFinite(H.xp)) H.xp = 0; } }
+  return o;
+}
+{ const n0 = newGame; newGame = function () { return fixArmy(n0()); }; }
+{ const v0 = testVillage; testVillage = function () { const s = fixArmy(v0()); for (const k in U) if (!s.army[k]) s.army[k] = s.trained[k] = 5; return s; }; }
+{ const m0 = openMission; openMission = function (id) { fixArmy(S); return m0(id); }; }
+{ const a0 = openArmy; openArmy = function () { fixArmy(S); return a0(); }; }
+
+/* --- 2) conta: tempo limite em cada passo, tela de login que não esconde a escolha de vila,
+       e uma vila por conta em qualquer aparelho (quem abriu por último joga; o outro pausa) --- */
+const SESS = newVid();   // identifica esta abertura do jogo
+const withT = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg || "demorou demais")), ms))]);
+const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
+Object.assign(CLOUD, { run: 0, since: Date.now(), seenT: 0, paused: false, skip: false, unsub: null, err: "" });
+function isFresh(s) { s = canon(s); return s.lvl <= 1 && s.xp < 20 && s.blds.filter(b => b.type !== "doca" && b.type !== "choupana").length <= 3 && !Object.keys(s.missions).length; }
+async function fbInit() {
+  if (!FB) {
+    if (!window.firebase || !window.firebase.firestore) for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"]) await withT(loadJs(FB_SDK + f), 20000, "a internet está lenta");
+    if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    const db = firebase.firestore(); try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+    FB = { auth: firebase.auth(), db };
+    FB.auth.getRedirectResult().catch(() => {});   // não espera: em alguns navegadores isso nunca respondia
+    FB.auth.onAuthStateChanged(u => { if (u && !CLOUD.db && CLOUD.state === "entrar") cloudRetry(); });
+  }
+  return withT(new Promise(res => { const off = FB.auth.onAuthStateChanged(u => { setTimeout(() => off(), 0); res(u); }); }), 15000, "o Google não respondeu");
+}
+async function fbLogin() {
+  if (!FB) return cloudRetry();
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+  CLOUD.err = "";
+  try { await FB.auth.signInWithPopup(p); }
+  catch (e) {
+    const c = (e && e.code) || "";
+    if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return;
+    CLOUD.err = /popup-blocked/.test(c) ? "O navegador bloqueou a janela do Google. Permita pop-ups para este site e toque em Entrar de novo."
+      : /network/.test(c) ? "Sem internet. Verifique a conexão e toque em Entrar de novo."
+      : /operation-not-supported|web-storage|disallowed/.test(c) ? "Este navegador não deixa entrar com o Google. Abra o link do jogo no Chrome ou no Safari."
+      : "Não deu para entrar (" + c + "). Tente de novo.";
+    toast(CLOUD.err); return;
+  }
+  closeModal(); if (!CLOUD.db && CLOUD.state !== "conectando") cloudRetry();
+}
+function cloudRetry() { CLOUD.state = "conectando"; CLOUD.since = Date.now(); renderCloud(); cloudInit(); }
+async function loadBkT(db, uid) {   // horários das cópias: em segundo plano, não atrasa a entrada
+  await Promise.all(Array.from({ length: 10 }, (_, i) => db.collection("data/users/" + uid).doc("bk" + i).get().then(b => { CLOUD.bkT[i] = Math.max(CLOUD.bkT[i], b.exists ? (b.data().t || 1) : 0); }).catch(() => {})));
+}
+function cloudReady() {   // esta abertura do jogo passa a ser a dona da vila
+  CLOUD.state = "salvo"; S.dev = SESS; S.owner = CLOUD.uid; CLOUD.dirty = true; clearTimeout(CLOUD.timer); CLOUD.timer = 0; cloudPush(); cloudWatch();
+}
+async function cloudInit() {
+  if (TEST) { CLOUD.state = "offline"; return renderCloud(); }
+  const run = ++CLOUD.run, old = () => run !== CLOUD.run;
+  CLOUD.since = Date.now();
+  try {
+    let db = null, uid = null;
+    if (window.claude && window.claude.use) {
+      const [d, user] = await withT(Promise.all([window.claude.use("db"), window.claude.use("user")]), 20000); if (old()) return;
+      if (!d || !user) { CLOUD.state = "offline"; return renderCloud(); }
+      CLOUD.kind = "claude"; db = d; uid = await withT(user.id(), 15000);
+      try { const me = await withT(user.me(), 8000); CLOUD.name = (me && me.name) || ""; } catch (e) {}
+    } else if (FB_CONFIG) {
+      CLOUD.kind = "google";
+      const u = await fbInit(); if (old()) return;
+      if (!u) { CLOUD.state = "entrar"; return renderCloud(); }
+      db = FB.db; uid = u.uid; CLOUD.name = u.displayName || "";
+    } else { CLOUD.state = "offline"; return renderCloud(); }
+    if (old()) return;
+    const ref = db.collection("data/users/" + uid).doc("save");
+    let snap; try { snap = await withT(ref.get(), 12000); } catch (e) { if (old()) return; snap = await withT(ref.get(), 15000, "a conta não respondeu"); }
+    if (old()) return;
+    const raw = snap.exists ? snap.data() : null, remote = raw ? migrate(JSON.parse(raw.json)) : null;
+    if (raw && !remote) throw new Error("a vila da conta não abriu");   // nunca grava por cima de uma vila que não deu para ler
+    CLOUD.uid = uid; CLOUD.seenT = (raw && raw.t) || 0; CLOUD.lastBk = Date.now();
+    loadBkT(db, uid).then(() => { if (!old()) CLOUD.lastBk = Date.now() - 14 * 60000; });
+    const use = (s, msg) => { safe("carregar vila", () => applySave(s, msg)); };
+    const other = !!S.owner && S.owner !== uid;   // a vila deste aparelho é de outra conta
+    if (remote && (other || isFresh(S))) { use(remote, "Bem-vindo de volta! Vila carregada da sua conta."); CLOUD.db = db; cloudReady(); }
+    else if (other) { use(newGame(), "Conta nova: uma vila novinha para você."); CLOUD.db = db; cloudReady(); }
+    else if (!remote) { CLOUD.db = db; cloudReady(); if (!isFresh(S)) toast("Conta conectada: vila salva na nuvem.", "star"); }
+    else if ((S.vid && S.vid === remote.vid) || (S.cloudT && remote.cloudT === S.cloudT)) {   // mesma vila
+      const mine = (S.dev && remote.dev === S.dev) || (remote.cloudT || 0) <= (S.cloudT || 0);   // a última gravação na conta foi deste aparelho
+      if (!mine) use(remote, "Vila atualizada com o que você jogou no outro aparelho.");
+      CLOUD.db = db; cloudReady();
+    } else {
+      try { await withT(loadBkT(db, uid), 6000); } catch (e) {} if (old()) return;
+      CLOUD.db = db; CLOUD.remote = remote; CLOUD.state = "escolher"; backupSave(remote, "da nuvem, antes de escolher"); backupSave(S, "do aparelho, antes de escolher"); gateClose(); openChooseSave();
+    }
+    setTimeout(() => safe("arena", () => { if (arenaOpen() && CUR === "home" && !CLOUD.paused) { arenaPush(true); arenaLoad(); } }), 4000);
+  } catch (e) { if (old()) return; CLOUD.state = "offline"; CLOUD.err = "Não consegui entrar: " + ((e && e.message) || e) + "."; try { console.warn("[conta]", e); } catch (_) {} }
+  renderCloud();
+}
+function chooseSave(w) {
+  const r = CLOUD.remote; if (!r) return closeModal(); CLOUD.remote = null; CLOUD.state = "salvo";
+  if (w === "nuvem") safe("carregar vila", () => applySave(r, "Vila da conta carregada!")); else { closeModal(); toast("Vila deste aparelho salva na sua conta.", "star"); }
+  cloudReady();
+}
+function cloudQueue() { if (!CLOUD.db || CLOUD.paused || CLOUD.state === "escolher") return; CLOUD.dirty = true; if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudPush, 25000); }
+async function cloudPush() {
+  clearTimeout(CLOUD.timer); CLOUD.timer = 0;
+  if (!CLOUD.db || !CLOUD.dirty || CLOUD.paused || CLOUD.state === "escolher" || CLOUD.state === "conectando") return;
+  if (CLOUD.busy) { CLOUD.timer = setTimeout(cloudPush, 3000); return; }
+  if (isFresh(S)) { CLOUD.dirty = false; return; }
+  CLOUD.busy = true; CLOUD.dirty = false;
+  if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(); backupSave(S, "automático"); }
+  const prev = S.cloudT, S0 = S;
+  try {
+    const t = Math.max(Date.now(), (prev || 0) + 1, CLOUD.seenT + 1); S.cloudT = t; S.dev = SESS; S.owner = CLOUD.uid;
+    const data = { json: JSON.stringify(saveData()), t, lvl: S.lvl, castle: castleLvl(), dev: SESS };
+    let lost = false;
+    if (CLOUD.kind === "google" && CLOUD.db.runTransaction) lost = await withT(CLOUD.db.runTransaction(async tx => {
+      const sn = await tx.get(cloudRef()), d = sn.exists ? sn.data() : null;
+      if (d && d.dev && d.dev !== SESS && (d.t || 0) > CLOUD.seenT) return true;   // outro aparelho assumiu: não grava por cima
+      tx.set(cloudRef(), data); return false;
+    }), 25000);
+    else await cloudRef().set(data);
+    if (lost) { S0.cloudT = prev; CLOUD.busy = false; return cloudPause(); }
+    CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {}
+  } catch (e) { S0.cloudT = prev; CLOUD.state = "erro"; CLOUD.dirty = true; CLOUD.timer = setTimeout(cloudPush, 30000); }
+  CLOUD.busy = false; renderCloud();
+}
+function cloudWatch() {   // avisa na hora quando a conta é aberta em outro aparelho
+  if (CLOUD.unsub || CLOUD.kind !== "google") return;
+  try { CLOUD.unsub = cloudRef().onSnapshot(sn => { if (!sn.exists || (sn.metadata && sn.metadata.hasPendingWrites)) return; const d = sn.data(); if (d.dev && d.dev !== SESS && (d.t || 0) > CLOUD.seenT) cloudPause(); }, () => {}); } catch (e) {}
+}
+function cloudPause() {
+  if (CLOUD.paused) return;
+  CLOUD.paused = true; CLOUD.dirty = false; clearTimeout(CLOUD.timer); CLOUD.timer = 0;
+  if (CLOUD.unsub) { try { CLOUD.unsub(); } catch (e) {} CLOUD.unsub = null; }
+  let el = $("devlock"); if (!el) { el = document.createElement("div"); el.id = "devlock"; document.body.appendChild(el); }
+  el.style.cssText = "position:fixed;inset:0;z-index:995;background:rgba(10,5,20,.86);display:flex;align-items:center;justify-content:center;padding:14px";
+  el.innerHTML = `<div class="gbox">${GATE_HEAD}<p class="story" style="text-align:center">A sua vila foi aberta em <b>outro aparelho</b>. Este aqui ficou em pausa para nada se perder.</p><button class="btn green gbig" onclick="location.reload()">Jogar neste aparelho</button><p class="muted" style="text-align:center;font-size:16px">A vila continua de onde parou no outro aparelho.</p></div>`;
+  try { if (AU.ctx) AU.ctx.suspend(); } catch (e) {}
+}
+{ const s0 = save; save = function () { if (CLOUD.paused) return; return s0(); }; }   // em pausa, nada é gravado
+{ const l0 = fbLogout; fbLogout = async function () { try { await withT(l0(), 12000); } catch (e) { try { await FB.auth.signOut(); } catch (_) {} location.reload(); } }; }
+function showLoginGate() {
+  const st = CLOUD.state, busy = st === "conectando", slow = busy && Date.now() - CLOUD.since > 12000, bad = !TEST && (st === "offline" || st === "erro");
+  const html = `<div class="gbox">${GATE_HEAD}
+    <p class="story" style="text-align:center">Para jogar, entre com a sua <b>conta Google</b>. Assim a sua vila fica salva com segurança e você pode jogar em qualquer aparelho.</p>
+    ${busy ? `<p class="muted" style="text-align:center">${slow ? "Está demorando mais que o normal…" : "Conectando…"}</p>${slow ? `<button class="btn alt gbig" onclick="cloudRetry();showLoginGate()">Tentar de novo</button>` : ""}` : `<button class="btn green gbig" onclick="gateLogin()">${icon("user")} ${bad ? "Tentar de novo" : "Entrar com o Google"}</button>`}
+    ${!TEST && !busy && (CLOUD.err || bad) ? `<p class="warn" style="text-align:center">${escHtml(CLOUD.err || "Não consegui falar com o Google. Verifique a internet e tente de novo.")}</p>` : ""}
+    ${!TEST && IN_APP ? `<p class="warn" style="text-align:center">O Google não deixa entrar por dentro de outros aplicativos. Abra este link no <b>Chrome</b> ou no <b>Safari</b>.</p>` : ""}
+    ${(bad || slow) && S.profile ? `<button class="btn sm alt" style="display:block;margin:8px auto 0" onclick="gateSkip()">Jogar agora e conectar depois</button>` : ""}
+    ${TEST ? `<p class="muted" style="text-align:center;font-size:15px">Versão de teste: a conta não é usada de verdade.</p>` : ""}</div>`;
+  const el = gateEl(); if (el._h !== html || !el.firstChild) { el._h = html; el.innerHTML = html; }   // só redesenha se mudou (antes o toque no botão se perdia)
+}
+function gateLogin() {
+  if (TEST) { GATE_SEL.loggedTest = true; return startFlow(); }
+  if (CLOUD.state === "offline" || CLOUD.state === "erro" || !FB) { CLOUD.err = ""; cloudRetry(); showLoginGate(); return; }
+  fbLogin();
+}
+function gateSkip() { CLOUD.skip = true; startFlow(); }
+setInterval(() => { if (!TEST && CLOUD.skip && !CLOUD.db && CLOUD.state === "offline" && navigator.onLine !== false) cloudRetry(); }, 45000);
+function startFlow() {   // ordem: conta Google → príncipe/princesa e nome → abertura → tutorial
+  clearTimeout(startFlow.t); const again = () => { startFlow.t = setTimeout(startFlow, 600); };
+  if (CLOUD.state === "escolher") { gateClose(); if ($("modal").classList.contains("hidden")) openChooseSave(); return again(); }   // escolhendo qual vila manter
+  if (needGoogle() && !CLOUD.skip && ["conectando", "entrar", "offline"].includes(CLOUD.state)) { showLoginGate(); return again(); }
+  if (TEST && !S.profile && !GATE_SEL.loggedTest) { showLoginGate(); return; }
+  if (!S.profile) { if (!$("gate") || !$("gName")) showProfileGate(); return; }
+  gateClose();
+  if (!S.intro && !CINE.on) safe("abertura", () => startIntro());
+}
+
+/* --- 3) decoração fora do lugar: o Píer (decoração) vai para a aba Decoração --- */
+CATS.forEach(ct => { if (ct.id !== "deco") ct.list = ct.list.filter(k => !(B[k] && B[k].deco)); });
+for (const k in B) if (B[k].deco) { const D = CATS.find(c => c.id === "deco"); if (!D.list.includes(k)) D.list.push(k); }
+
+/* --- 4) obras pendentes: tudo o que ainda dá para evoluir no nível atual do castelo --- */
+const vilName = v => v === "home" ? HOME_INFO.n : ISLES[v].n;
+const vilCastle = v => v === "home" ? castleLvl() : isleLvl(v);
+function lvlCap(b, v) {   // até que nível este prédio pode ir agora
+  if (b.type === "castelo" || (b.type === "cabana" && castleLvl() < HUT_FROM)) return b.lvl;
+  return Math.min(B[b.type].max, vilCastle(v));
+}
+function pendWorks(v, walls = true) { return isleBlds(v).filter(b => b.lvl >= 1 && B[b.type] && (walls || !isWallT(b.type)) && b.lvl + (b.until ? 1 : 0) < lvlCap(b, v)); }
+const pendLevels = (v, walls) => pendWorks(v, walls).reduce((n, b) => n + lvlCap(b, v) - b.lvl - (b.until ? 1 : 0), 0);
+function workUp(id) { upgrade(id); openWorks(); }
+function openWorks() {
+  if (ATK || LE) return;
+  openModal("Obras", () => {
+    const v = CUR, P = pendWorks(v), free = maxBuilders() - busyBuilders(), jobs = S.blds.filter(b => b.until && b.lvl > 0 && !isWallT(b.type)), g = {};
+    P.filter(b => !b.until).forEach(b => { const k = b.lvl + ":" + b.type; (g[k] = g[k] || { t: b.type, l: b.lvl, cap: lvlCap(b, v), L: [] }).L.push(b); });
+    const rows = Object.values(g).sort((a, b) => a.l - b.l || isWallT(a.t) - isWallT(b.t) || B[a.t].n.localeCompare(B[b.t].n)).map(o => {
+      const b = o.L.find(x => !isBroken(x)), c = costOf(o.t, o.l + 1), ms = timeOf(o.t, o.l + 1), can = b && canPay(c) && (isWallT(o.t) || free > 0);
+      return `<div class="card li"><div class="pic">${bThumb(o.t, o.l)}</div><div class="g"><h3>${B[o.t].n}${o.L.length > 1 ? ` × ${o.L.length}` : ""}</h3><div class="muted" style="font-size:16px">Nível <b>${o.l}</b> · pode ir até o <b>${o.cap}</b></div><div class="cost">${costHtml(c)}<span>${ms <= 0 ? "na hora" : fmtT(ms)}</span></div></div>
+        <button class="btn sm ${can ? "green" : ""}" ${can ? "" : "disabled"} onclick="workUp(${b ? b.id : 0})">Evoluir</button></div>`;
+    }).join("");
+    return autoHtml(v) + `<h3 style="margin:12px 0 4px">${icon("hammer")} Para evoluir em ${vilName(v)} (${P.length})</h3>
+      <p class="muted" style="margin:0 0 6px">Construtores livres: <b>${free}/${maxBuilders()}</b>. Cada construção some da lista quando chega no nível máximo do seu castelo atual (nível ${vilCastle(v)}).</p>
+      ${jobs.length ? `<div class="card">${jobs.map(b => `<div class="row" style="justify-content:space-between"><span>${B[b.type].n} → nível ${b.lvl + 1}</span>${timer(b.until)}</div>`).join("")}</div>` : ""}
+      ${rows || `<div class="card ok"><h3>Tudo em dia!</h3><div class="muted">Todas as construções estão no máximo para este castelo. Evolua o castelo para liberar novos níveis.</div></div>`}`;
+  });
+}
+
+/* --- 5) construtor automático: 1 gema por obra, separado para cada vila. Funciona mesmo com o jogo fechado --- */
+function autoOf(v) {
+  S.auto = S.auto && typeof S.auto === "object" && !Array.isArray(S.auto) ? S.auto : {};
+  const A = S.auto[v] = S.auto[v] && typeof S.auto[v] === "object" ? S.auto[v] : { on: false, n: 0, t: now(), w: false, log: [] };
+  if (!Number.isFinite(A.n)) A.n = 0; if (!Array.isArray(A.log)) A.log = []; return A;
+}
+function autoHtml(v) {
+  const A = autoOf(v), need = pendLevels(v, A.w), opts = [1, 5, 10, 25].filter(n => n === 1 || n < need - A.n); const all = need - A.n; if (all > 1) opts.push(all);
+  return `<div class="card ${A.on && A.n ? "qmain" : ""}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${icon("gear")} Construtor automático</h3><button class="btn sm ${A.on ? "green" : "alt"}" onclick="autoToggle()">${A.on ? "LIGADO" : "DESLIGADO"}</button></div>
+    <div class="muted" style="margin:4px 0">Quando um construtor termina, ele já começa outra obra sozinho, <b>mesmo com o jogo fechado</b>. Começa pelos níveis mais baixos e usa os seus recursos. Cada obra automática custa <b>1 gema</b>.</div>
+    <div>Obras automáticas restantes em <b>${vilName(v)}</b>: <b style="font:12px var(--pf)">${A.n}</b></div>
+    ${need > A.n ? `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${opts.map(n => `<button class="btn sm gem" ${S.gems >= n ? "" : "disabled"} onclick="autoBuy(${n})">+${n}${n === all && n > 1 ? " (todas)" : ""} ${icon("gems")} ${n}</button>`).join("")}</div>` : `<div class="ok" style="font-size:16px">Você já tem obras suficientes para tudo o que falta aqui.</div>`}
+    <div class="row" style="margin-top:6px"><button class="btn sm ${A.w ? "green" : "alt"}" onclick="autoWalls()">${A.w ? "✔ " : ""}Incluir muralhas</button><span class="muted" style="font-size:15px">Vale só para esta vila. O castelo fica por sua conta.</span></div>
+    ${A.log.length ? `<div class="muted" style="font-size:15px;margin-top:6px"><b>Últimas:</b> ${A.log.slice(0, 6).map(([t, l]) => `${(B[t] || { n: t }).n} nv ${l}`).join(" · ")}</div>` : ""}</div>`;
+}
+function autoBuy(n) {
+  const A = autoOf(CUR); n = Math.max(1, Math.floor(n)); if (S.gems < n) return fail("Gemas insuficientes.", "gems");
+  S.gems -= n; A.n += n; A.on = true; A.t = now(); sfx("coin"); toast(`+${n} obra${n > 1 ? "s" : ""} automática${n > 1 ? "s" : ""} em ${vilName(CUR)}!`, "hammer"); safe("automático", () => autoRun()); changed();
+}
+function autoToggle() { const A = autoOf(CUR); if (!A.on && A.n < 1) return fail("Compre obras automáticas primeiro (1 gema cada).", "gems"); A.on = !A.on; A.t = now(); sfx("click"); changed(); }
+function autoWalls() { const A = autoOf(CUR); A.w = !A.w; sfx("click"); changed(); }
+function autoNext(v, A, free) {   // nível mais baixo primeiro, desde que dê para pagar
+  let best = null, bk = 1e9;
+  for (const b of isleBlds(v)) {
+    if (b.until || b.lvl < 1 || !B[b.type] || isBroken(b) || b.lvl >= lvlCap(b, v)) continue;
+    const w = isWallT(b.type); if (w ? !A.w : !free) continue;
+    const c = costOf(b.type, b.lvl + 1); let s = 0; for (const k in c) s += c[k];
+    const key = b.lvl * 1e7 + s; if (key < bk && canPay(c)) { bk = key; best = b; }
+  }
+  return best;
+}
+function autoVillage(v, t) {
+  const A = autoOf(v); if (!A.on || A.n < 1) { A.t = t; return 0; }
+  const L = isleBlds(v); if (!L.length) return 0;
+  let c = Math.min(t, A.t || t), done = 0, guard = 0;
+  while (guard++ < 3000) {
+    while (A.n > 0) {
+      const used = L.reduce((n, b) => n + (b.until && !isWallT(b.type) ? Math.max(1, b.bs || 1) : 0), 0), b = autoNext(v, A, used < maxBuilders()); if (!b) break;
+      const to = b.lvl + 1, ms = timeOf(b.type, to); if (b.last < c) accrue(b, c);
+      pay(costOf(b.type, to)); A.n--; done++; A.log.unshift([b.type, to]); A.log.length = Math.min(A.log.length, 12);
+      if (ms <= 0) { b.lvl = to; b.last = c; addXp(2); dirtyGround = true; } else { b.until = c + ms; b.bs = 0; }
+    }
+    let nx = null; for (const b of L) if (b.until && b.until <= t - (v === CUR ? 1500 : 0) && (!nx || b.until < nx.until)) nx = b;   // o que acabou de acabar na tela fica para o tick normal
+    if (!nx) break;
+    c = Math.max(c, nx.until); nx.lvl++; nx.last = nx.until; nx.until = 0; nx.bs = 0; addXp(10 * nx.lvl); if (v === CUR) dirtyGround = true;
+  }
+  A.t = t; return done;
+}
+function autoRun() {
+  if (!S || !S.auto || ATK || LE || raidAnim || CLOUD.paused || CLOUD.state === "escolher" || (typeof needGoogle === "function" && needGoogle() && CLOUD.state === "conectando")) return;
+  const t = now(); let n = 0; const where = [];
+  for (const v in S.auto) { if (v !== "home" && !(S.isles && S.isles[v])) continue; const gap = t - (S.auto[v].t || t), k = autoVillage(v, t); if (k) { n += k; where.push(vilName(v)); } if (k && gap > 60000) autoRun.away = true; }
+  if (n) { toast(`${autoRun.away ? "Enquanto você estava fora: " : "Automático: "}${n} obra${n > 1 ? "s" : ""} em ${where.join(" e ")}`, "hammer"); autoRun.away = false; save(); }
+}
+{ const k1 = tick; tick = function () { safe("automático", autoRun); return k1(); }; }
+
+/* --- botão OBRAS no menu Construir e no painel dos construtores --- */
+const worksBtn = () => { const n = pendWorks(CUR).length, A = autoOf(CUR); return `<button class="btn ${n ? "green" : "alt"}" style="width:100%;margin:0 0 8px" onclick="openWorks()">${icon("hammer")} Evoluir construções${n ? ` (${n})` : ""}${A.on && A.n ? ` · auto ${A.n}` : ""}</button>`; };
+{ const b0 = openBuildMenu; openBuildMenu = function (g, f) { const r = b0(g, f); if (modalTitle() === "CONSTRUIR" && modalFn && !tutForced()) { const m = modalFn; modalFn = () => { const h = m(), i = h.indexOf(`<div class="row muted"`); return i < 0 ? worksBtn() + h : h.slice(0, i) + worksBtn() + h.slice(i); }; last.modal = null; renderUI(); } return r; }; }
+{ const c0 = openCrew; openCrew = function () { const r = c0(), m = modalFn; if (m) { modalFn = () => worksBtn() + m(); last.modal = null; renderUI(); } return r; }; }
+
+/* --- 6) posto de herói: o herói fica de guarda e luta contra quem entra na área --- */
+B.posto = { n: "Posto de Herói", d: "Escolha um herói para ficar de guarda aqui. Ele enfrenta os invasores que entrarem na área do posto e soma defesa para a vila.", cost: { madeira: 220, pedra: 220, ouro: 200 }, t: 30, max: 5, h: 70 };
+LIMIT.posto = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+CASTLE_SKIP.add("posto"); MM_COL.posto = "#ffb020";
+CATS.find(c => c.id === "defesa").list.push("posto");
+DEF.posto = { r: 4, dmg: l => 8 + 5 * l, cd: 1, kind: "arrow", tgt: "O herói de guarda luta com quem entra na área" };
+RANGE_COL.posto = "rgba(255,176,32,.95)";
+DRAW_NEW.posto = function (c, lvl, fr, hw, hh) {
+  box(c, hw * .84, hh * .84, 4, "#8a96a6", 0, 0, undefined, "brick");
+  box(c, hw * .66, hh * .66, 3, lvl >= 4 ? "#e8c060" : "#b8c0cc", 0, -4, undefined, "brick");
+  [[-hw * .58, 0], [hw * .58, 0]].forEach(([x, y]) => { box(c, 3, 1.6, 16 + lvl * 2, "#6a7080", x, y - 4); ell(c, x, y - 22 - lvl * 2, 3.4, 3, lvl >= 3 ? "#ffd23f" : "#c8d2de", OL); });   // dois marcos de pedra
+  flag(c, 0, -hh * .5 - 4, 46 + lvl * 3, "#e8a020");   // estandarte ao fundo
+  ell(c, -hw * .3, hh * .5 - 6, 6, 7, "#3a78e0", OL); ell(c, -hw * .3, hh * .5 - 6, 2.2, 2.6, "#ffd23f", OL);   // escudo encostado
+  seg(c, [hw * .26, hh * .5 - 2], [hw * .38, hh * .5 - 24], "#6a3a1e", 1.6); poly(c, [[hw * .38 - 3, hh * .5 - 23], [hw * .38 + 1, hh * .5 - 33], [hw * .38 + 4, hh * .5 - 22]], "#d6dde8", OL);   // lança
+};
+const postHero = b => b && b.type === "posto" && b.lvl > 0 && !b.until && !isBroken(b) && b.hero && S.heroes[b.hero] && !heroBusy(b.hero) ? b.hero : null;
+const postPow = b => { const st = heroStats(b.hero); return Math.round((st.atk * 2 + st.hp / 5) * (1 + .2 * (b.lvl - 1))); };
+{ const d0 = defense; defense = function () { let d = d0(); homeBlds().forEach(b => { if (postHero(b)) d += postPow(b); }); return d; }; }
+function postSet(id, h) {
+  const b = homeBlds().find(x => x.id === id); if (!b) return;
+  homeBlds().forEach(x => { if (x.type === "posto" && x.hero === h) x.hero = null; });
+  b.hero = h || null; delete POST[id]; sfx("click"); if (h) toast(`${HEROES[h].n} está de guarda no posto!`, "shield"); changed();
+}
+{ const x0 = extraHtml; extraHtml = function (b) {
+  if (b.type !== "posto") return x0(b);
+  const H = Object.keys(S.heroes), at = h => homeBlds().find(x => x.type === "posto" && x.hero === h);
+  return `<div class="card"><h3>${icon("helm")} Herói de guarda</h3>${b.hero && S.heroes[b.hero] ? `<div class="li"><div class="pic">${cropImg("bt2:x:0:" + b.hero, unitSpr("x", 0, 0, b.hero, 1.2).cv, 48)}</div><div class="g"><b>${HEROES[b.hero].n}</b> · nível ${S.heroes[b.hero].lvl}<div class="cost">${icon("shield")} +${postPow(b)} de defesa</div>${heroBusy(b.hero) ? `<div class="warn">Está numa expedição: volta ao posto quando chegar.</div>` : ""}</div><button class="btn sm alt" onclick="postSet(${b.id},'')">Tirar</button></div>` : `<div class="muted">${H.length ? "Ninguém de guarda. Escolha um herói:" : "Você ainda não tem heróis. O primeiro chega com o Castelo nível 3."}</div>`}
+    <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${H.filter(h => h !== b.hero).map(h => `<button class="btn sm ${at(h) ? "alt" : ""}" onclick="postSet(${b.id},'${h}')">${shortName(h) === "Sir" ? "Aldric" : shortName(h)} ${S.heroes[h].lvl}${at(h) ? " (outro posto)" : ""}</button>`).join("")}</div>
+    <div class="muted" style="font-size:15px;margin-top:6px">O herói continua podendo lutar na Campanha e na Arena. Cada nível do posto deixa a guarda 20% mais forte.</div></div>`;
+}; }
+const POST = {};   // posição de cada herói de guarda
+let postT = 0;
+function postObjs(objs) {
+  const tn = performance.now(), dt = Math.min(.1, Math.max(0, (tn - postT) / 1000)); postT = tn;
+  if (ATK) { S.blds.forEach(b => { if (b.type === "posto" && !b.dead) objs.push({ d: b.x + b.y + 1.05, r: { x: b.x + .5, y: b.y + .5, type: "cavaleiro", team: 1, step: 0, alive: true, die: 0 } }); }); return; }
+  if (CUR !== "home" || LE) return;
+  const guard = new Set();
+  S.blds.forEach(b => {
+    const h = postHero(b); if (!h) return; guard.add(h);
+    const hx = b.x + .5, hy = b.y + .5, P = POST[b.id] = POST[b.id] || { hero: h, x: hx, y: hy, team: 0, step: 0, alive: true, die: 0, cd: 0, bx: b.x, by: b.y };
+    if (P.bx !== b.x || P.by !== b.y) { P.bx = b.x; P.by = b.y; P.x = hx; P.y = hy; } P.hero = h;
+    let T = null, bd = 1e9; const R = raidAnim, far = heroStats(h).ranged, D = DEF.posto;
+    if (R) R.raiders.forEach(r => { if (!r.alive || Math.hypot(r.x - hx, r.y - hy) > D.r) return; const d = Math.hypot(r.x - P.x, r.y - P.y); if (d < bd) { bd = d; T = r; } });
+    const reach = far ? 3.2 : .7, gx = T ? T.x : hx, gy = T ? T.y : hy, d = Math.hypot(gx - P.x, gy - P.y);
+    P.cd -= dt;
+    if (T ? d > reach : d > .05) { const s = Math.min(d, 2.3 * dt); P.x += (gx - P.x) / d * s; P.y += (gy - P.y) / d * s; P.step += dt * 10; }
+    else if (T && P.cd <= 0) {
+      P.cd = Math.max(.5, 1.1 - b.lvl * .1);
+      if (far) { const c = iso(P.x, P.y); R.shots.push({ x0: c.x, y0: c.y - 30, r: T, t: 0, kind: "arrow", spell: true }); }
+      else { dust(T.x, T.y); sfx("hit"); if (R.killed < R.kills) { T.alive = false; R.killed++; } }
+    } else if (!T) P.step = 0;
+    objs.push({ d: Math.max(P.x + P.y, d < .1 && !T ? b.x + b.y + 1.05 : 0), r: P });
+  });
+  if (guard.size) for (let i = objs.length - 1; i >= 0; i--) if (objs[i].p && guard.has(objs[i].p.hero)) objs.splice(i, 1);   // quem está de guarda não passeia
+}
+{ const o0 = crewObjs; crewObjs = function (objs) { const r = o0(objs); safe("postos", () => postObjs(objs)); return r; }; }
+{ const ac = arenaCard; arenaCard = function () { const c = ac(); if (c.vil && typeof c.vil.blds === "string") { const ok = new Set(withReal(() => homeBlds().filter(b => b.type === "posto" && b.hero).map(b => b.x + "," + b.y))); c.vil.blds = c.vil.blds.split(";").filter(s => { const p = s.split(","); return p[0] !== "posto" || ok.has(p[1] + "," + p[2]); }).join(";"); } return c; }; }
+
+/* --- 7) ilhas: cada ilha só abre depois de vencer a Campanha da vila anterior (quem já foi continua podendo ir) --- */
+const ISLE_CAMP = { mares: ["m10", "Campanha de Aurenhal (Capítulo I): vença o Senhor dos Corvos"], gelo: ["s10", "Campanha das Marés (Capítulo II): vença Nerissa na Fortaleza Submersa"] };
+const campOk = id => !ISLE_CAMP[id] || TEST || !!(S.isles && S.isles[id]) || won(ISLE_CAMP[id][0]);
+for (const id in ISLE_CAMP) { const r0 = ISLES[id].req; ISLES[id].req = () => campOk(id) && r0(); ISLES[id].lock = `Primeiro complete a ${ISLE_CAMP[id][1]}. ` + ISLES[id].lock; }
+{ const s0 = shipTaskHtml; shipTaskHtml = function (id) {
+  if (!ISLE_CAMP[id]) return s0(id); const ok = campOk(id);
+  return `<div class="muted" style="font-size:15px;margin-top:4px"><div style="color:${ok ? "#2a8a2a" : "#a03030"}">${ok ? "✔" : "✖"} ${ISLE_CAMP[id][1]}</div></div>${ok ? "" : `<button class="btn sm" style="margin-top:4px" onclick="closeModal();openCampaign()">Ir para a Campanha</button>`}` + s0(id);
+}; }
+{ const f0 = fixShip; fixShip = function () { if (!campOk("mares")) return fail("Vença primeiro a Campanha de Aurenhal (o Senhor dos Corvos)."); return f0(); }; }
+{ const h0 = coralHull; coralHull = function () { if (!campOk("gelo")) return fail("Vença primeiro a Campanha das Marés (Nerissa)."); return h0(); }; }
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
 if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
