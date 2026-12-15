@@ -6136,9 +6136,10 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 35;
+const NEWS_V = 36;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 36, t: "Novidades da versão 36: Aventuras", l: ["Novo botão <b>AVENTURA</b> na lateral.", "<b>Masmorras</b>: você controla o príncipe ou a princesa diretamente (mover, atacar, Golpe Real, esquiva e poções). Seus heróis seguem você e lutam sozinhos, e os chefes têm ataques especiais: fuja das áreas vermelhas!", "<b>Ruínas antigas</b> com armadilhas, guardiões e um <b>tesouro único</b> em cada uma.", "<b>Histórias dos heróis</b>: origem, personalidade, falas e uma <b>missão pessoal</b> para cada um.", "<b>Povos e reputação</b>: Sereias e Tritões, Frígidos e Yetis, Salamandrinos, Diabretes e Golems, Espíritos e Cavaleiros Umbrais. Moedas novas: Marcas Boreais, Brasões de Brasa e Ecos Umbrais, com mercado de cada povo.", "<b>Eventos nas ilhas libertadas</b> a cada 6 horas.", "<b>Capítulo Final · União</b> jogável, com todos os povos lutando ao seu lado."] },
   { v: 35, t: "Novidades da versão 35: AURENHAL", l: ["O jogo agora se chama <b>AURENHAL</b>. A sua ilha virou <b>Nova Aurenhal</b> e a Ilha das Marés virou <b>Ilha das Sereias</b>.", "<b>História nova</b> em todos os capítulos: o prólogo da Noite Sem Lua, a Coroa Roubada, o Pacto das Marés, do Inverno, das Chamas e das Sombras, e o Capítulo Final: União.", "<b>Navio Real em 3 estágios</b>: começa quebrado no cais. Reconstrua-o (dá para ver as tábuas sendo trocadas) e depois revista o casco com <b>Escamas de Sereia</b> para atravessar o mar congelado.", "<b>Ilhas ocupadas</b>: cada ilha nova está tomada por inimigos (Piratas, Saqueadores Glaciais, Legião das Cinzas, Legião dos Mortos). Vença a campanha da ilha para libertá-la; então o castelo é construído e os habitantes chegam.", "Quem já tinha ilhas continua com todas elas, do jeito que estavam."] },
   { v: 34, t: "Novidades da versão 34", l: ["<b>Campanha corrigida</b>: o “NaN” que impedia de enviar tropas sumiu.", "<b>Login corrigido</b>: não fica mais carregando para sempre. A mesma conta funciona em vários aparelhos: quem abriu por último joga, e o outro fica em pausa.", "<b>Obras</b>: no menu Construir, o botão <b>Evoluir construções</b> mostra tudo o que ainda dá para evoluir no seu castelo atual.", "<b>Construtor automático</b>: por 1 gema cada obra, os construtores emendam uma obra na outra sozinhos, mesmo com o jogo fechado. Vale para a vila em que você comprou.", "<b>Posto de Herói</b> (Castelo nível 3, aba Defesa): deixe um herói de guarda para defender uma área da vila.", "<b>Ilhas</b>: cada ilha nova abre depois de vencer a Campanha anterior. Quem já chegou numa ilha continua com ela.", "O Píer de Madeira foi para a aba Decoração."] },
   { v: 33, t: "Novidades da versão 33", l: ["<b>5 tropas novas</b>, uma para cada nível do Quartel: <b>Machadeiro Anão</b> (nível 1), <b>Batedora Élfica</b> (2), <b>Assassina das Sombras</b> (3), <b>Mago de Batalha</b> (4) e <b>Ogro de Guerra</b> (5). Todas sobem até o nível 5.", "Corrigido o aviso de erro da Arena que aparecia na tela."] },
@@ -8433,6 +8434,710 @@ function story35Tick() {
   if (CUR === "gelo" && won("g7") && !S.flags.valFree && !S.flags.valSeen35 && uiIdle()) { S.flags.valSeen35 = 1; changed(); return valFrozen(); }
 }
 setInterval(() => safe("história", story35Tick), 1000);
+
+/* =====================================================================
+   v36: AVENTURAS — masmorras com controle direto do herdeiro, ruínas antigas,
+   histórias e missões pessoais dos heróis, povos e reputação, moedas e
+   materiais regionais, eventos das ilhas libertadas e o Capítulo Final
+   jogável: União. Tudo fica em S.rpg, S.rep, S.coin, S.mat, S.ev e S.don.
+   ===================================================================== */
+const PEOPLES = {
+  sereias:  { n: "Sereias e Tritões", isle: "mares", coin: "perolas", res: "corais", c: "#2ec4c0" },
+  frigidos: { n: "Frígidos e Yetis", isle: "gelo", coin: "marcas", res: "cristais", c: "#7ad4f8" },
+  salam:    { n: "Salamandrinos, Diabretes e Golems", isle: "lava", coin: "brasoes", res: "obsidiana", c: "#ff8a20" },
+  umbrais:  { n: "Espíritos e Cavaleiros Umbrais", isle: "sombra", coin: "ecos", res: "essencia", c: "#a463ff" },
+};
+const PEOPLE_OF = { mares: "sereias", gelo: "frigidos", lava: "salam", sombra: "umbrais" };
+const COINS = { perolas: "Pérolas de Maré", marcas: "Marcas Boreais", brasoes: "Brasões de Brasa", ecos: "Ecos Umbrais" };
+const MATS = {
+  mares: { m_coral: "Corais Mágicos", m_cmar: "Cristais Marítimos" },
+  gelo: { m_minc: "Minerais Congelados", m_geloe: "Gelo Eterno", m_pbor: "Pedras Boreais" },
+  lava: { m_mbrasa: "Minério de Brasa", m_nmag: "Núcleos de Magma", m_pvulc: "Pedras Vulcânicas" },
+  sombra: { m_pesp: "Pedras Espectrais", m_csomb: "Cristais Sombrios", m_reliq: "Relíquias Antigas" },
+};
+const REP_LV = [[0, "Desconfiados"], [100, "Neutros"], [300, "Amigáveis"], [700, "Aliados"], [1500, "Irmãos de Armas"]];
+const RES_NM = { ouro: "Ouro", madeira: "Madeira", pedra: "Pedra", comida: "Comida", corais: "Escamas de Sereia", perolas: "Pérolas de Maré", cristais: "Cristais de Gelo", obsidiana: "Obsidiana", essencia: "Essência Umbral", gems: "Diamantes" };
+function repOf(p) { return (S.rep && S.rep[p]) || 0; }
+function repLv(p) { const r = repOf(p); let i = 0; REP_LV.forEach((l, k) => { if (r >= l[0]) i = k; }); return i; }
+function repAdd(p, n) { if (!PEOPLES[p] || !n) return; const a = repLv(p); S.rep[p] = Math.max(0, repOf(p) + n); const b = repLv(p); if (b > a) toast(`${PEOPLES[p].n}: agora ${REP_LV[b][1]}!`, "star"); }
+function coinOf(k) { return k === "perolas" ? (S.res.perolas || 0) : ((S.coin && S.coin[k]) || 0); }
+function nm36(k) { if (COINS[k]) return COINS[k]; for (const i in MATS) if (MATS[i][k]) return MATS[i][k]; return RES_NM[k] || (SPECIAL[k]) || k; }
+function gain36(o) { for (const k in o) { const v = Math.round(o[k] || 0); if (!v) continue; if (k === "gems") S.gems += v; else if (COINS[k] && k !== "perolas") S.coin[k] = (S.coin[k] || 0) + v; else if (k.startsWith("m_")) S.mat[k] = (S.mat[k] || 0) + v; else S.res[k] = (S.res[k] || 0) + v; } }
+function have36(o) { for (const k in o) { const v = o[k]; if (k === "gems" ? S.gems < v : COINS[k] ? coinOf(k) < v : k.startsWith("m_") ? (S.mat[k] || 0) < v : (S.res[k] || 0) < v) return false; } return true; }
+function pay36(o) { const m = {}; for (const k in o) m[k] = -o[k]; gain36(m); }
+function rewTxt(o) { return Object.keys(o).filter(k => o[k]).map(k => `<b>${fmt(Math.round(o[k]))}</b> ${nm36(k)}`).join(" · "); }
+function init36(s) {
+  if (!s || typeof s !== "object") return s;
+  if (!s.rpg || typeof s.rpg !== "object") s.rpg = {};
+  const r = s.rpg; r.lvl = Math.max(1, +r.lvl || 1); r.xp = Math.max(0, +r.xp || 0); r.runs = +r.runs || 0;
+  for (const k of ["eq", "done", "relic"]) if (!r[k] || typeof r[k] !== "object") r[k] = {};
+  if (!s.rep || typeof s.rep !== "object") s.rep = {};
+  if (!s.coin || typeof s.coin !== "object") s.coin = {}; for (const k of ["marcas", "brasoes", "ecos"]) s.coin[k] = Math.max(0, +s.coin[k] || 0);
+  for (const k of ["mat", "ev", "don"]) if (!s[k] || typeof s[k] !== "object") s[k] = {};
+  return s;
+}
+{ const ng36 = newGame; newGame = function () { return init36(ng36.apply(this, arguments)); }; }
+{ const mg36 = migrate; migrate = function () { return init36(mg36.apply(this, arguments)); }; }
+
+/* ---------- o herdeiro (príncipe ou princesa) nas masmorras ---------- */
+function heirItems() { const e = S.rpg.eq; return Object.keys(e).map(sl => S.items.find(i => i.id === e[sl])).filter(Boolean); }
+function heirStats() { const L = S.rpg.lvl, it = heirItems(), sum = k => it.reduce((a, i) => a + iv(i, k), 0); return { hp: 240 + 36 * (L - 1) + sum("hp"), atk: 20 + 5 * (L - 1) + sum("atk"), def: 2 + sum("def"), crit: 6 + it.reduce((a, i) => a + (i.crit || 0), 0) }; }
+function heirXp(n) { const r = S.rpg; r.xp += Math.round(n); while (r.lvl < 40 && r.xp >= 100 * r.lvl) { r.xp -= 100 * r.lvl; r.lvl++; toast(`${heroName()} subiu para o nível ${r.lvl}!`, "star"); } }
+function heirLook() { const f = isPrincess(); return { type: "cavaleiro", body: f ? "#d8406a" : "#b8282e", trim: "#f2c444", cape: f ? "#8a1e44" : "#701418", hair: f ? "#e8b84a" : "#6a3a1e", fem: f ? 1 : 0 }; }
+function heirEquip(sl, id) { for (const h in S.heroes) { const e = S.heroes[h].eq; if (e) for (const k in e) if (e[k] === id) delete e[k]; } S.rpg.eq[sl] = id; changed(); openAdv("herdeiro"); }
+function heirUnequip(sl) { delete S.rpg.eq[sl]; changed(); openAdv("herdeiro"); }
+{ const eq36 = equip; equip = function (hero, itemId) { for (const k in S.rpg.eq) if (S.rpg.eq[k] === itemId) delete S.rpg.eq[k]; return eq36.apply(this, arguments); }; }
+function heirSlot(sl) {
+  openModal(`${heroName()} · ${ITEM_SLOTS[sl].n}`, () => {
+    const cur = S.rpg.eq[sl], list = S.items.filter(i => i.slot === sl).sort((a, b) => b.rar - a.rar || (iv(b, "atk") + iv(b, "hp")) - (iv(a, "atk") + iv(a, "hp")));
+    return `<p class="muted" style="margin:0 0 8px">Equipamento que você usa nas masmorras e ruínas. Se o item estiver com um herói, ele passa para você.</p>` +
+      (list.length ? list.map(it => { const o = itemOwner(it.id); return `<div class="card li">${itemIcon(it)}<div class="g"><b class="rt${it.rar}">${itemName(it)}</b><div class="muted">${RARITY[it.rar]} · ${itemTxt(it)}${o ? ` · com ${shortName(o)}` : ""}</div></div>${cur === it.id ? `<button class="btn sm alt" onclick="heirUnequip('${sl}')">Tirar</button>` : `<button class="btn sm green" onclick="heirEquip('${sl}',${it.id})">Usar</button>`}</div>`; }).join("")
+        : `<div class="card muted">Você ainda não tem nenhum item deste tipo. Masmorras, ruínas e a Ferraria dão itens.</div>`) +
+      `<button class="btn alt" onclick="openAdv('herdeiro')">Voltar</button>`;
+  });
+}
+
+/* ---------- cenários, inimigos e campeões aliados ---------- */
+const TH36 = {
+  pedra:  { f1: "#4a4652", f2: "#44404c", w: "#24202c", w2: "#5a5466", acc: "#a463ff", pil: "#6a6478" },
+  bosque: { f1: "#3a5a2a", f2: "#365426", w: "#1e3016", w2: "#4e7038", acc: "#7dff8a", pil: "#5a4030" },
+  mar:    { f1: "#2a5a6a", f2: "#265462", w: "#123040", w2: "#3a7a8a", acc: "#2ec4c0", pil: "#c87a8a" },
+  gelo:   { f1: "#a8c8e0", f2: "#9cbcd6", w: "#4a6a8a", w2: "#d8ecf8", acc: "#5ab0ff", pil: "#e8f6ff" },
+  lava:   { f1: "#4a2a24", f2: "#42261f", w: "#1e0e0c", w2: "#6a3a2a", acc: "#ff8a20", pil: "#3a2e2e" },
+  sombra: { f1: "#2e2a3a", f2: "#2a2634", w: "#120e1a", w2: "#3e3650", acc: "#7dff8a", pil: "#4a4058" },
+  ruina:  { f1: "#b89a6a", f2: "#ae9060", w: "#5a4630", w2: "#d8c090", acc: "#5ab0ff", pil: "#c8b080" },
+  coracao:{ f1: "#2a3a6a", f2: "#263462", w: "#0e1430", w2: "#4a5aa0", acc: "#7ad4ff", pil: "#ffd23f" },
+};
+const FOE = {
+  corvo:  () => ({ n: "Guerreiro-Corvo", look: { type: "cavaleiro", body: "#24142a", trim: "#a463ff", cape: "#3a1030", nocrown: 1 } }),
+  corvoA: () => ({ n: "Arqueiro-Corvo", ranged: 1, look: { type: "arqueiro", body: "#2a2236", trim: "#a463ff", cape: "#24142a", nocrown: 1 } }),
+  pir:    () => ({ n: "Corsário da Névoa", look: lookOf("pir_lanceiro") }),
+  pirA:   () => ({ n: "Atirador da Névoa", ranged: 1, look: lookOf("pir_arqueiro") }),
+  sq:     () => ({ n: RACES.gelo.units.lanceiro.n, look: lookOf("r_gelo_lanceiro") }),
+  sqA:    () => ({ n: RACES.gelo.units.arqueiro.n, ranged: 1, look: lookOf("r_gelo_arqueiro") }),
+  sqG:    () => ({ n: RACES.gelo.units.cavaleiro.n, big: 1, hp: 2, slow: 1, look: lookOf("r_gelo_cavaleiro") }),
+  lg:     () => ({ n: RACES.lava.units.lanceiro.n, look: lookOf("r_lava_lanceiro") }),
+  lgA:    () => ({ n: RACES.lava.units.arqueiro.n, ranged: 1, look: lookOf("r_lava_arqueiro") }),
+  lgG:    () => ({ n: RACES.lava.units.cavaleiro.n, big: 1, hp: 2, slow: 1, look: lookOf("r_lava_cavaleiro") }),
+  md:     () => ({ n: RACES.sombra.units.lanceiro.n, look: lookOf("r_sombra_lanceiro") }),
+  mdA:    () => ({ n: RACES.sombra.units.arqueiro.n, ranged: 1, look: lookOf("r_sombra_arqueiro") }),
+  mdG:    () => ({ n: RACES.sombra.units.cavaleiro.n, big: 1, hp: 1.7, look: lookOf("r_sombra_cavaleiro") }),
+  guard:  () => ({ n: "Guardião Rúnico", big: 1, hp: 1.8, slow: 1, look: { type: "golem", body: "#8a8478", trim: "#5ab0ff", nocrown: 1 } }),
+  sent:   () => ({ n: "Sentinela Rúnica", ranged: 1, look: { type: "espectro", body: "#5a7ab8", trim: "#a8e0ff", skin: "#d8f0ff", nocrown: 1 } }),
+  cac:    () => ({ n: "Caçador Renegado", ranged: 1, look: { type: "arqueiro", body: "#4a3a2a", trim: "#8a6a3a", cape: "#2a2a1a", nocrown: 1 } }),
+  band:   () => ({ n: "Bandido", look: { type: "lanceiro", body: "#5a4a3a", trim: "#8a6a3a", nocrown: 1 } }),
+  podre:  () => ({ n: "Espírito Corrompido", look: { type: "espectro", body: "#6a2a8a", trim: "#c88aff", skin: "#d8b8f8", nocrown: 1 } }),
+  orc:    () => ({ n: "Orc Dente-Torto", hp: 1.2, look: { type: "orc", body: "#5a3a2a", trim: "#8a8a8a", skin: "#6ab04c", nocrown: 1 } }),
+  ladr:   () => ({ n: "Ladrão da Guilda", look: { type: "ladra", body: "#3a3448", trim: "#c8c8c8", cape: "#24202e", nocrown: 1 } }),
+  arcano: () => ({ n: "Constructo Arcano", ranged: 1, look: { type: "golem", body: "#3a4a9a", trim: "#a8c8ff", nocrown: 1 } }),
+};
+const CHAMP = {
+  sereias:  { n: "Guardiã Sereia", ranged: 1, look: { type: "elfa", body: "#2ec4c0", trim: "#ffd23f", skin: "#f2c29c", hair: "#2e7ac4", cape: "#1a5a8a", fem: 1, nocrown: 1 } },
+  frigidos: { n: "Yeti Ancião", big: 1, look: { type: "yeti", body: "#f0f4f8", trim: "#7ab8e8", skin: "#7aa8d8", nocrown: 1 } },
+  salam:    { n: "Golem de Magma", big: 1, look: { type: "golem", body: "#5a4848", trim: "#ff8a20", nocrown: 1 } },
+  umbrais:  { n: "Cavaleiro Umbral", look: { type: "umbrario", body: "#2e2640", trim: "#7dff8a", nocrown: 1, blade: "#7dff8a" } },
+};
+const HSK = { lyra: "aoe", orin: "aoe", hilda: "aoe", sylwen: "heal", brom: "shield", aldric: "big", durgan: "big", grukk: "big", vesper: "big", zarek: "big" };
+
+/* ---------- masmorras e ruínas ---------- */
+const DUNG = [
+  { id: "d_corvo", cat: "dg", isle: "home", tier: 1, th: "pedra", n: "Ninho dos Corvos de Ferro", foes: ["corvo", "corvoA"],
+    boss: { n: "Feiticeiro-Corvo Ancião", look: { type: "mago", body: "#24142a", trim: "#a463ff", cape: "#3a1030", nocrown: 1 } }, rooms: [{ w: [3, 3] }, { w: [4, 3] }, { boss: 1 }],
+    req: () => won("m4"), lock: "Vença “Batedores do Corvo” no Capítulo I.",
+    s: "Nas cavernas sob a Ponte de Pedra-Fria, os Corvos de Ferro que não se renderam ainda guardam armas, mapas e o ouro roubado de Aurenhal." },
+  { id: "r_obs", cat: "ru", isle: "home", tier: 2, th: "ruina", n: "Ruínas do Observatório Real", foes: ["guard", "sent"],
+    boss: { n: "Colosso do Observatório", look: { type: "golem", body: "#a89878", trim: "#5ab0ff", nocrown: 1 } }, rooms: [{ w: [3] }, { trap: 1, w: [3] }, { boss: 1, relic: 1 }],
+    relic: { slot: "amuleto", n: "Astrolábio dos Valmont", atk: 16, hp: 140, crit: 8, lore: "Um astrolábio de ouro com o brasão da Casa Valmont. Gravado no aro: <i>“O Coração não é poder. É equilíbrio.”</i> Os antigos reis já sabiam o que você está descobrindo agora." },
+    req: () => won("m8"), lock: "Vença a “Fortaleza Garra-Negra” no Capítulo I.",
+    s: "No alto da colina ficam as ruínas do observatório onde os antigos reis estudavam as estrelas. Os guardiões rúnicos ainda protegem o salão, e as armadilhas antigas ainda funcionam." },
+  { id: "d_nevoa", cat: "dg", isle: "mares", tier: 2, th: "mar", n: "Gruta dos Corsários da Névoa", foes: ["pir", "pirA"],
+    boss: { n: "Capitã Maré-Turva", look: { type: "lanceiro", body: "#1f3a4a", trim: "#ffd23f", cape: "#5a1020", nocrown: 1, pirate: 1, skin: "#e8b890" } }, rooms: [{ w: [3, 4] }, { w: [4, 4] }, { boss: 1 }],
+    req: () => isleLib("mares"), lock: "Liberte a Ilha das Sereias.",
+    s: "Os Corsários da Névoa que fugiram depois da queda de Nerissa se esconderam numa gruta inundada. À noite, eles atacam os barcos dos pescadores e das Sereias." },
+  { id: "r_templo", cat: "ru", isle: "mares", tier: 3, th: "mar", n: "Templo Afundado das Marés", foes: ["guard", "sent"],
+    boss: { n: "Guardião das Correntes", look: { type: "golem", body: "#2a6a7a", trim: "#7ad4ff", nocrown: 1 } }, rooms: [{ trap: 1, w: [3] }, { w: [4, 3] }, { boss: 1, relic: 1 }],
+    relic: { slot: "arma", n: "Tridente das Primeiras Marés", atk: 44, crit: 10, lore: "O tridente dos primeiros reis tritões. A Rainha das Sereias conta que ele foi escondido no templo para que nunca mais fosse usado numa guerra. Ela confia que você vai usá-lo para proteger, não para conquistar." },
+    req: () => isleLib("mares") && repLv("sereias") >= 2, lock: "Fique Amigável com as Sereias e os Tritões (eles guardam a entrada do templo).",
+    s: "Um templo de coral que afundou há séculos. As Sereias permitem a sua entrada, mas os guardiões rúnicos não reconhecem ninguém." },
+  { id: "d_saque", cat: "dg", isle: "gelo", tier: 3, th: "gelo", n: "Fortaleza dos Saqueadores Glaciais", foes: ["sq", "sqA", "sqG"],
+    boss: { n: "Ulfgar, Chefe da Pilhagem", look: { type: "frigido", body: "#2a3a5a", trim: "#c8d2de", skin: "#a8dcf0", hair: "#ffffff", cape: "#1a2a4a", nocrown: 1, weapon: "axe" } }, rooms: [{ w: [4, 4] }, { w: [4, 5] }, { boss: 1 }],
+    req: () => isleLib("gelo"), lock: "Liberte a Ilha de Gelo.",
+    s: "Os últimos Saqueadores Glaciais leais a Varkas tomaram uma fortaleza nas geleiras e roubam as caravanas dos Frígidos." },
+  { id: "r_reis", cat: "ru", isle: "gelo", tier: 4, th: "gelo", n: "Salão dos Reis do Gelo", foes: ["guard", "sent"],
+    boss: { n: "Sentinela do Inverno Eterno", look: { type: "golem", body: "#a8c8e8", trim: "#5ab0ff", nocrown: 1 } }, rooms: [{ trap: 1, w: [3] }, { trap: 1, w: [4] }, { boss: 1, relic: 1 }],
+    relic: { slot: "elmo", n: "Coroa Boreal", hp: 300, def: 12, atk: 8, lore: "A coroa dos antigos reis frígidos, de gelo que nunca derrete. Hilda diz que ela pertence a quem protege o povo do gelo — e hoje esse alguém é você." },
+    req: () => isleLib("gelo") && repLv("frigidos") >= 2, lock: "Fique Amigável com os Frígidos e os Yetis.",
+    s: "Debaixo da geleira há um salão onde os reis frígidos foram enterrados. Os anciãos abrem a porta para você, mas avisam: as sentinelas antigas ainda guardam o salão." },
+  { id: "d_forja", cat: "dg", isle: "lava", tier: 4, th: "lava", n: "Forja da Legião das Cinzas", foes: ["lg", "lgA", "lgG"],
+    boss: { n: "Centurião das Cinzas", look: { type: "salamandra", body: "#3a2020", trim: "#ffb020", skin: "#8a3a1a", cape: "#1a0a08", nocrown: 1, weapon: "axe", blade: "#ff8a20" } }, rooms: [{ w: [4, 4] }, { w: [5, 4] }, { boss: 1 }],
+    req: () => isleLib("lava"), lock: "Liberte a Ilha de Lava.",
+    s: "Uma forja escondida dentro do vulcão, onde o que sobrou da Legião das Cinzas ainda fabrica armas corrompidas." },
+  { id: "r_fogo", cat: "ru", isle: "lava", tier: 5, th: "lava", n: "Câmara do Primeiro Fogo", foes: ["guard", "sent"],
+    boss: { n: "Guardião do Primeiro Fogo", look: { type: "golem", body: "#2a2020", trim: "#ffd23f", nocrown: 1 } }, rooms: [{ trap: 1, w: [4] }, { trap: 1, w: [4, 3] }, { boss: 1, relic: 1 }],
+    relic: { slot: "armadura", n: "Couraça do Primeiro Fogo", hp: 460, def: 18, atk: 10, lore: "Forjada no primeiro fogo do mundo, antes mesmo de existir Aurenhal. Zarek diz que só quem protege a vida consegue vesti-la sem se queimar." },
+    req: () => isleLib("lava") && repLv("salam") >= 2, lock: "Fique Amigável com os Salamandrinos, Diabretes e Golems.",
+    s: "A câmara mais funda do vulcão, que os mestres-forjadores guardam há gerações. Agora que confiam em você, eles abrem o caminho." },
+  { id: "d_cripta", cat: "dg", isle: "sombra", tier: 5, th: "sombra", n: "Cripta da Legião dos Mortos", foes: ["md", "mdA", "mdG"],
+    boss: { n: "Cavaleiro Sem Alma", look: { type: "umbrario", body: "#1a1426", trim: "#a463ff", nocrown: 1, blade: "#a463ff" } }, rooms: [{ w: [4, 5] }, { w: [5, 5] }, { boss: 1 }],
+    req: () => isleLib("sombra"), lock: "Liberte a Ilha das Sombras.",
+    s: "Nas criptas debaixo da cidadela, os mortos que ainda obedecem ao eco do Rei Sem Rosto continuam marchando." },
+  { id: "r_arquivo", cat: "ru", isle: "sombra", tier: 5, th: "ruina", n: "Arquivo de Aurenhal Antiga", foes: ["guard", "sent", "podre"],
+    boss: { n: "Guardião do Arquivo", look: { type: "golem", body: "#5a5068", trim: "#7dff8a", nocrown: 1 } }, rooms: [{ trap: 1, w: [4] }, { w: [5, 4] }, { boss: 1, relic: 1 }],
+    relic: { slot: "escudo", n: "Égide do Farol", hp: 420, def: 20, lore: "No fundo do arquivo, um diário do próprio Rei Sem Rosto: <i>“Se eu tiver o Coração inteiro, ninguém mais vai morrer.”</i> Ele queria vencer a morte e acabou virando ela. Junto do diário, o escudo dos guardiões do Farol da Luz." },
+    req: () => isleLib("sombra") && repLv("umbrais") >= 2, lock: "Fique Amigável com os Espíritos e os Cavaleiros Umbrais.",
+    s: "A biblioteca da antiga Aurenhal, escondida na Ilha das Sombras. Os espíritos conscientes guardam a porta e deixam você entrar." },
+];
+const dgById = id => DUNG.find(d => d.id === id);
+const dgOk = d => TEST || d.req();
+
+/* ---------- histórias e missões pessoais dos heróis ---------- */
+const LORE = {
+  aldric: { o: "Filho de ferreiros de Aurenhal, entrou para a Guarda Real aos quinze anos. Na Noite Sem Lua, foi ele quem segurou o portão enquanto os sobreviventes corriam para o navio. Perdeu todo o seu esquadrão.", p: "Leal até o osso, sério, carrega a culpa de ter sobrevivido. Sorri pouco, mas sorri quando vê o povo seguro.", c: "Linha de frente. Golpes pesados e a famosa Carga.",
+    f: ["“Juramento é juramento, mesmo quando o rei que ouviu já não existe.”", "“Eu não vou falhar com você como falhei com o seu pai.”", "“Ainda escuto os corvos à noite. Mas agora escuto o povo rindo também.”"],
+    m: { n: "O Juramento Quebrado", tier: 2, th: "pedra", foes: ["corvo", "corvoA"], boss: { n: "Capitão Batedor", look: BOSSES.m4.look }, s: "Aldric descobriu onde está o capitão dos Corvos que matou o esquadrão dele. Ele não quer vingança — quer recuperar o estandarte da Guarda Real.", end: "Aldric ergue o estandarte rasgado da Guarda Real. — Eles não morreram por nada. Agora eu sei disso." } },
+  lyra: { o: "Nasceu na Floresta de Faia-Alta, entre caçadores que juraram nunca servir a reis. Viu os caçadores renegados venderem a floresta aos Corvos e decidiu lutar.", p: "Livre, debochada e impaciente. Confia mais em árvores do que em gente, mas confia em você.", c: "Distância. Flechas rápidas e a Chuva de Flechas.",
+    f: ["“Reis vêm e vão. A floresta fica. Por enquanto, eu fico com você.”", "“Se eu errar uma flecha, pode rir. Não vai acontecer.”", "“Você é o primeiro nobre que eu conheço que sabe o nome dos lenhadores.”"],
+    m: { n: "A Floresta em Chamas", tier: 2, th: "bosque", foes: ["cac", "band"], boss: { n: "Chefe dos Caçadores Renegados", look: { type: "arqueiro", body: "#2a2a1a", trim: "#c84a2a", cape: "#4a1a10", nocrown: 1 } }, s: "Os caçadores renegados estão queimando a floresta onde Lyra nasceu para vender a madeira. Ela pede a sua ajuda.", end: "Lyra planta uma semente no chão queimado. — Daqui a cem anos ninguém vai lembrar disso. Ainda bem." } },
+  brom: { o: "Guardião do vale há trinta anos, o maior homem que o vale já viu. Nunca saiu de lá até os Corvos queimarem a aldeia dele.", p: "Calmo, paciente, fala pouco e come muito. Protege os mais fracos sem pensar duas vezes.", c: "Defesa. Aguenta golpes e protege o grupo com a Muralha de Escudos.",
+    f: ["“Eu não sou rápido. Mas eu não caio.”", "“Atrás de mim. Sempre atrás de mim.”", "“Minha mãe dizia: muralha boa é a que ninguém percebe.”"],
+    m: { n: "A Muralha do Vale", tier: 2, th: "bosque", foes: ["band", "cac", "corvo"], boss: { n: "Saqueador Cabeça-de-Ferro", look: { type: "lanceiro", body: "#3a3a3a", trim: "#c8c8c8", nocrown: 1 } }, s: "Bandidos atacam o vale de Brom, onde moram as famílias que restaram. Ele quer defender a aldeia sem deixar ninguém para trás.", end: "As crianças do vale penduram flores no escudo de Brom. Ele finge que não se importa." } },
+  durgan: { o: "Anão das Montanhas Cinzentas, último mestre da Forja Perdida, que desabou há cem anos. Veio a Aurenhal procurando o ferro que só existe na Mina de Ferro-Rubro.", p: "Teimoso, orgulhoso, resmungão, adora uma discussão e jamais admite que perdeu.", c: "Pancada. Martelo Sísmico que deixa o inimigo tonto.",
+    f: ["“Anão não erra. Anão recalcula.”", "“Essa espada tá torta. Me dá aqui.”", "“Se você me chamar de baixinho de novo, eu bato no seu joelho.”"],
+    m: { n: "A Forja Perdida", tier: 3, th: "ruina", ruin: 1, foes: ["guard", "sent"], boss: { n: "Guardião da Forja", look: { type: "golem", body: "#6a5040", trim: "#ffb020", nocrown: 1 } }, s: "Durgan encontrou o mapa da Forja Perdida dos anões. Ele quer acender o fogo dela de novo, nem que seja por uma noite.", end: "O fogo da Forja Perdida volta a arder. Durgan chora — e diz que é fumaça." } },
+  sylwen: { o: "Curandeira élfica do Bosque de Luz-Alta. Sente quando a natureza adoece, e sentiu a névoa de Nerissa antes de todo mundo.", p: "Gentil, calma, um pouco triste. Sabe ouvir e nunca levanta a voz.", c: "Cura. Ataca de longe e cura o grupo com a Bênção da Floresta.",
+    f: ["“Toda ferida conta uma história. Eu só ajudo a terminar.”", "“A floresta está cansada. Como você.”", "“Não existe magia sem preço. Por isso eu escolho bem.”"],
+    m: { n: "O Bosque Doente", tier: 3, th: "bosque", foes: ["podre"], boss: { n: "Raiz Corrompida", look: { type: "golem", body: "#3a2a4a", trim: "#c88aff", nocrown: 1 } }, s: "O bosque sagrado de Sylwen está doente: espíritos corrompidos pela magia sombria atacam tudo que vive. Ela precisa chegar até a raiz.", end: "As árvores do bosque voltam a florir. Sylwen agradece em élfico e depois traduz: “obrigada, amigo”." } },
+  grukk: { o: "Expulso do clã Quebra-Crânio por se recusar a atacar uma aldeia de humanos. Lutou em arenas por comida até a Casa Valmont aceitá-lo.", p: "Barulhento, honesto, sensível por dentro, e odeia valentões.", c: "Fúria. Quanto mais ferido, mais forte bate.",
+    f: ["“Grukk não bate em fraco. Grukk bate em quem bate em fraco.”", "“Comida boa aqui. Gente boa também.”", "“Clã disse que Grukk era fraco. Clã estava errado.”"],
+    m: { n: "O Clã Quebra-Crânio", tier: 3, th: "bosque", foes: ["orc"], boss: { n: "Chefe Dente-Torto", look: { type: "orc", body: "#3a2a1a", trim: "#c8c8c8", skin: "#4a904c", cape: "#8a1a1a", nocrown: 1 } }, s: "O antigo clã de Grukk está ameaçando uma aldeia de pescadores. Ele quer enfrentar o chefe e mostrar outro caminho para os orcs.", end: "Os orcs mais jovens do clã baixam os machados. Grukk diz: — Força é proteger. Agora vocês sabem." } },
+  orin: { o: "Mago da Torre Azul, aprendiz de Valdric há muitos anos. A torre dele foi tomada por constructos que ficaram loucos depois que o Coração sumiu.", p: "Curioso, distraído, fala demais sobre magia, mas é muito corajoso quando precisa.", c: "Magia. Bola de Fogo que atinge todos os inimigos.",
+    f: ["“Tecnicamente não foi uma explosão. Foi uma liberação entusiasmada de energia.”", "“Valdric ainda me chama de aprendiz. Eu tenho cento e dois anos.”", "“O Coração é como uma canção: se uma nota falta, tudo desafina.”"],
+    m: { n: "A Torre Azul", tier: 3, th: "pedra", ruin: 1, foes: ["arcano", "sent"], boss: { n: "Eco Arcano", look: { type: "mago", body: "#3a5ae0", trim: "#a8c8ff", cape: "#1a2a6a", nocrown: 1 } }, s: "Orin quer voltar para a Torre Azul e desligar os constructos que enlouqueceram.", end: "A Torre Azul volta a brilhar. Orin manda uma carta para Valdric: “Consegui. Sem explodir quase nada.”" } },
+  vesper: { o: "Cresceu nas vielas da velha capital, roubando para comer. Na Noite Sem Lua, ajudou dezenas de pessoas a fugir pelos túneis da cidade.", p: "Irônica, rápida, desconfiada, mas tem um coração enorme que esconde muito bem.", c: "Assassina. Alcança a retaguarda com o Golpe nas Sombras.",
+    f: ["“Eu não roubo. Eu redistribuo.”", "“Confio em você. Não conta para ninguém.”", "“Os túneis da capital ainda me chamam. Mas agora eu tenho uma casa.”"],
+    m: { n: "Dívidas das Vielas", tier: 3, th: "pedra", foes: ["ladr", "band"], boss: { n: "Mestre da Guilda das Sombras", look: { type: "ladra", body: "#1a1a24", trim: "#ffd23f", cape: "#3a1030", nocrown: 1 } }, s: "A Guilda das Sombras, que vendeu informações aos Corvos, quer cobrar uma dívida antiga de Vesper. Ela quer encerrar essa história.", end: "Vesper rasga o contrato da Guilda. — Pronto. Agora eu só devo para você. E nem vou pagar." } },
+  hilda: { o: "Guerreira frígida que se recusou a servir Varkas e passou dois invernos escondida nas geleiras, protegendo crianças frígidas.", p: "Direta, dura, justa. Não aceita mentiras e não esquece promessas.", c: "Lança e gelo. Ataques em área.",
+    f: ["“No gelo, quem mente morre de frio.”", "“O Valdric congelado era um homem bom. Ainda é.”", "“Você atravessou o mar gelado por nós. Isso o meu povo não esquece.”"],
+    m: { n: "A Coroa de Gelo", tier: 4, th: "gelo", foes: ["sq", "sqA", "sqG"], boss: { n: "Tenente de Varkas", look: { type: "gigante", body: "#2a4a7a", trim: "#e8f6ff", skin: "#7aa8d8", hair: "#e8f6ff", nocrown: 1 } }, s: "O último tenente de Varkas quer coroar um novo rei dos gigantes. Hilda quer impedir que o inverno da tirania volte.", end: "Hilda quebra a coroa de gelo do tenente. — O gelo não tem rei. Tem um povo." } },
+  zarek: { o: "Salamandrino que trabalhava nas forjas da Legião das Cinzas até perceber que as armas eram usadas contra o próprio povo. Fugiu e se juntou a você.", p: "Esquentado, leal e engraçado. Tem vergonha do que forjou para a Legião.", c: "Tridente de brasa. Golpes de fogo pesados.",
+    f: ["“Tudo que eu forjei para eles, eu vou desfazer.”", "“Calor? Isso aqui é uma brisa.”", "“Valdric e eu discutindo é gelo contra fogo. Mas a gente se entende.”"],
+    m: { n: "O Juramento da Brasa", tier: 4, th: "lava", foes: ["lg", "lgA", "lgG"], boss: { n: "Inquisidor das Cinzas", look: { type: "salamandra", body: "#1a0a08", trim: "#ffb020", skin: "#6a2a1a", cape: "#3a0a08", nocrown: 1, weapon: "axe", blade: "#ff8a20" } }, s: "O Inquisidor das Cinzas, que forçava Zarek a forjar armas, ainda caça os Salamandrinos que fugiram. Zarek quer libertá-los.", end: "Os Salamandrinos libertados juram lealdade a Zarek — e Zarek jura lealdade a você." } },
+};
+const bondOk = id => !!(S.flags && S.flags["bond_" + id]);
+{ const hs36 = heroStats; heroStats = function (id) { const s = hs36.apply(this, arguments); if (bondOk(id)) { s.hp = Math.round(s.hp * 1.1); s.atk = Math.round(s.atk * 1.1); } return s; }; }
+function heroMission(id) {
+  const L = LORE[id], H0 = HEROES[id]; if (!L || !H0) return;
+  if (!S.heroes[id]) return fail("Recrute este herói primeiro.");
+  if (!TEST && S.heroes[id].lvl < 3) return fail(`${shortName(id)} precisa estar no nível 3.`);
+  const m = L.m;
+  dgOpen({ id: "hm_" + id, n: m.n, s: `<b>${H0.n}:</b> ${m.s}`, tier: m.tier, th: m.th, foes: m.foes, boss: m.boss, hero: id, cat: m.ruin ? "ru" : "dg",
+    rooms: m.ruin ? [{ w: [3] }, { trap: 1, w: [3] }, { boss: 1 }] : [{ w: [3, 3] }, { w: [4] }, { boss: 1 }],
+    onWin: () => { const first = !bondOk(id); S.flags["bond_" + id] = 1; heroXp(id, 300); const rew = { ouro: 800 * m.tier, gems: first ? 20 : 0 }; let html = `<p class="story">${m.end}</p>`;
+      if (first) { const it = makeItem(null, 2); html += `<p><b>Laço completo!</b> ${H0.n} ganha <b>+10% de vida e ataque</b> para sempre.</p><p>Item: <b class="rt${it.rar}">${itemName(it)}</b></p>`; }
+      return { rew, html }; } });
+}
+
+/* ---------- eventos das ilhas libertadas (um a cada 6 horas por ilha) ---------- */
+const EV_MS = 6 * 3600000;
+const EVTS = {
+  mares: [
+    { n: "Festival das Marés", t: "As Sereias e os Tritões fazem o primeiro festival desde a queda de Nerissa e convidam você.", a: { l: "Levar comida para a festa", cost: { comida: 1500 }, rew: { perolas: 25 }, rep: 40 }, b: { l: "Proteger o festival dos corsários", fight: ["pir", "pirA"], rew: { perolas: 35, ouro: 1500 }, rep: 30 } },
+    { n: "Naufrágio no Recife", t: "Um barco de pescadores bateu no recife durante a noite e está afundando.", a: { l: "Mandar madeira para o resgate", cost: { madeira: 1500 }, rew: { perolas: 20, m_coral: 3 }, rep: 45 }, b: { l: "Mergulhar e enfrentar os saqueadores do naufrágio", fight: ["pir", "pirA"], rew: { m_cmar: 4, ouro: 1200 }, rep: 30 } },
+    { n: "Canto das Profundezas", t: "Um canto estranho vem do fundo do mar. As Sereias acham que é um eco da magia de Nerissa.", a: { l: "Pagar os mergulhadores tritões", cost: { ouro: 2000 }, rew: { m_cmar: 3, perolas: 15 }, rep: 35 }, b: { l: "Descer e calar os ecos", fight: ["podre", "pirA"], rew: { perolas: 30, m_coral: 3 }, rep: 30 } },
+  ],
+  gelo: [
+    { n: "Nevasca Eterna", t: "Uma nevasca forte isolou as aldeias frígidas da montanha.", a: { l: "Enviar comida e madeira", cost: { comida: 1500, madeira: 1000 }, rew: { marcas: 25 }, rep: 45 }, b: { l: "Abrir caminho entre os saqueadores", fight: ["sq", "sqA"], rew: { marcas: 30, m_minc: 3 }, rep: 30 } },
+    { n: "Caravana Boreal", t: "Uma caravana de Yetis leva Gelo Eterno pela geleira e pede escolta.", a: { l: "Pagar guardas para a caravana", cost: { ouro: 2500 }, rew: { m_geloe: 3, marcas: 15 }, rep: 35 }, b: { l: "Escoltar a caravana você mesmo", fight: ["sq", "sqG"], rew: { m_geloe: 4, marcas: 25 }, rep: 30 } },
+    { n: "Aurora Boreal", t: "Os anciãos frígidos celebram a aurora boreal e pedem pedras para o altar.", a: { l: "Doar pedra para o altar", cost: { pedra: 2000 }, rew: { m_pbor: 4, marcas: 20 }, rep: 50 }, b: { l: "Proteger o altar à noite", fight: ["sqA", "sq"], rew: { m_pbor: 3, marcas: 25 }, rep: 30 } },
+  ],
+  lava: [
+    { n: "Erupção do Vulcão", t: "O vulcão acordou e a lava ameaça as casas dos Salamandrinos.", a: { l: "Enviar pedra para os diques", cost: { pedra: 2500 }, rew: { brasoes: 25, m_pvulc: 3 }, rep: 45 }, b: { l: "Enfrentar os golens corrompidos que saíram da lava", fight: ["lgG", "lg"], rew: { m_nmag: 3, brasoes: 25 }, rep: 30 } },
+    { n: "Feira da Forja", t: "Os mestres-forjadores fazem uma feira e querem mostrar o trabalho para você.", a: { l: "Comprar encomendas (ouro)", cost: { ouro: 3000 }, rew: { m_mbrasa: 4, brasoes: 20 }, rep: 40 }, b: { l: "Testar as armas contra legionários fugitivos", fight: ["lg", "lgA"], rew: { brasoes: 30, m_mbrasa: 2 }, rep: 30 } },
+    { n: "Diabretes Travessos", t: "Diabretes jovens fizeram bagunça na forja e esconderam ferramentas. Ninguém se machucou.", a: { l: "Ajudar a arrumar (madeira)", cost: { madeira: 2000 }, rew: { brasoes: 20, m_pvulc: 2 }, rep: 50 }, b: { l: "Afastar a Legião que aproveitou a confusão", fight: ["lgA", "lg"], rew: { brasoes: 30, m_nmag: 2 }, rep: 30 } },
+  ],
+  sombra: [
+    { n: "Noite das Lanternas", t: "Os espíritos conscientes acendem lanternas para lembrar quem foram. Eles pedem essência para as chamas.", a: { l: "Doar Essência Umbral", cost: { essencia: 150 }, rew: { ecos: 25, m_reliq: 1 }, rep: 50 }, b: { l: "Proteger as lanternas da Legião", fight: ["md", "mdA"], rew: { ecos: 30, m_pesp: 3 }, rep: 30 } },
+    { n: "Almas Perdidas", t: "Almas que ainda obedecem ao eco do Rei Sem Rosto atacam o Farol da Luz.", a: { l: "Reforçar o Farol (ouro e pedra)", cost: { ouro: 2000, pedra: 1500 }, rew: { ecos: 20, m_csomb: 3 }, rep: 40 }, b: { l: "Defender o Farol", fight: ["md", "mdG", "podre"], rew: { ecos: 35, m_csomb: 2 }, rep: 30 } },
+    { n: "Eco do Arquivo", t: "Os guardiões encontraram livros da antiga Aurenhal e precisam de ajuda para salvá-los.", a: { l: "Pagar escribas para copiar", cost: { ouro: 2500 }, rew: { m_reliq: 2, ecos: 20 }, rep: 45 }, b: { l: "Afastar os espectros corrompidos", fight: ["podre", "mdA"], rew: { ecos: 30, m_reliq: 2 }, rep: 30 } },
+  ],
+};
+const evIdx = () => Math.floor(now() / EV_MS);
+function evNow(isle) { const L = EVTS[isle]; if (!L) return null; const i = evIdx(); return { e: L[(i + ISLE_IDS.indexOf(isle)) % L.length], i, done: S.ev[isle] === i }; }
+const evOpen = isle => (TEST || (isleLib(isle) && islePop(isle)));
+function evPending() { return ISLE_IDS.some(id => evOpen(id) && EVTS[id] && !evNow(id).done); }
+function evDo(isle, opt) {
+  const E = evNow(isle); if (!E || E.done) return; const O = E.e[opt], p = PEOPLE_OF[isle];
+  if (O.cost) { if (!have36(O.cost)) return fail("Recursos insuficientes."); pay36(O.cost); S.ev[isle] = E.i; gain36(O.rew); repAdd(p, O.rep); sfx("coin"); toast(`${E.e.n}: ${rewTxt(O.rew).replace(/<[^>]+>/g, "")}`, "star"); changed(); openAdv("eventos"); return; }
+  const T = { mares: 2, gelo: 3, lava: 4, sombra: 5 }[isle];
+  dgOpen({ id: "ev_" + isle, n: E.e.n, s: `${E.e.t}<br><br><b>${O.l}.</b>`, tier: T, th: { mares: "mar", gelo: "gelo", lava: "lava", sombra: "sombra" }[isle], foes: O.fight, rooms: [{ w: [3, 4, 4] }], isle, noRew: 1,
+    onWin: () => { S.ev[isle] = evIdx(); repAdd(p, O.rep); return { rew: O.rew, html: `<p>${PEOPLES[p].n} agradecem a sua ajuda.</p>` }; } });
+}
+
+/* ---------- mercado de cada povo ---------- */
+function marketOf(p) {
+  const P = PEOPLES[p], ms = Object.keys(MATS[P.isle]);
+  return [
+    { lv: 1, n: "Caixa de suprimentos", d: "3.000 de ouro e 3.000 de madeira", cost: { [P.coin]: 30 }, give: { ouro: 3000, madeira: 3000 } },
+    { lv: 1, n: `Pacote de ${nm36(P.res)}`, d: `200 de ${nm36(P.res)}`, cost: { [P.coin]: 40 }, give: { [P.res]: 200 } },
+    { lv: 2, n: "Item épico do povo", d: "um item épico aleatório", cost: { [P.coin]: 90, [ms[0]]: 3, [ms[1]]: 3 }, item: 2 },
+    { lv: 3, n: "Item lendário do povo", d: "um item lendário aleatório", cost: { [P.coin]: 200, [ms[0]]: 6, [ms[1]]: 6, [ms[ms.length - 1]]: 4 }, item: 3 },
+    { lv: 4, n: "Tesouro dos irmãos de armas", d: "60 diamantes", cost: { [P.coin]: 150 }, give: { gems: 60 } },
+  ];
+}
+function buy36(p, i) {
+  const it = marketOf(p)[i]; if (!it) return; if (!TEST && repLv(p) < it.lv) return fail(`Precisa estar ${REP_LV[it.lv][1]} com este povo.`);
+  if (!have36(it.cost)) return fail("Moedas ou materiais insuficientes."); pay36(it.cost);
+  if (it.give) gain36(it.give); if (it.item) { const x = makeItem(null, it.item); toast(`Novo item: ${x.n}`, "chest"); }
+  sfx("coin"); changed(); openAdv("povos");
+}
+function donate36(p) {
+  const d = dayKey(now()), o = S.don[p] && S.don[p].d === d ? S.don[p] : (S.don[p] = { d, n: 0 });
+  if (o.n >= 3) return fail("Você já ajudou este povo 3 vezes hoje.");
+  const c = { ouro: 2000, comida: 1000 }; if (!have36(c)) return fail("Precisa de 2.000 de ouro e 1.000 de comida."); pay36(c); o.n++; repAdd(p, 25); sfx("coin"); changed(); openAdv("povos");
+}
+
+/* =====================================================================
+   MOTOR DAS MASMORRAS (controle direto: mover, atacar, golpe, esquiva, poção)
+   ===================================================================== */
+const DGW = 960, DGH = 560, DG = { on: false }, SPC36 = new Map();
+function dgCss() {
+  if ($("dgCss")) return; const st = document.createElement("style"); st.id = "dgCss";
+  st.textContent = `#dg{position:fixed;inset:0;z-index:960;background:#0b0810;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#dg canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#dgTop{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;font:17px var(--bf);color:#fff;text-shadow:2px 2px 0 #000}
+.dgBar{height:12px;background:#2a1a2a;border:2px solid #000;box-shadow:2px 2px 0 #0008;position:relative;overflow:hidden}.dgBar i{position:absolute;left:0;top:0;bottom:0;background:#e8403a}
+.dgNm{font:9px var(--pf);margin-bottom:3px}.dgPt{display:flex;gap:6px;margin-top:5px;font:14px var(--bf)}.dgPt div{width:70px}.dgPt .dgBar{height:7px}.dgPt .dgBar i{background:#4ac84a}
+.dgX{pointer-events:auto;font:9px var(--pf);background:#f0443a;color:#fff;border:3px solid #000;padding:7px 9px;box-shadow:2px 2px 0 #000}
+#dgBoss{position:absolute;left:50%;transform:translateX(-50%);top:62px;width:min(460px,70vw);text-align:center;font:9px var(--pf);color:#ffd23f;text-shadow:2px 2px 0 #000;pointer-events:none}#dgBoss .dgBar{height:14px}#dgBoss .dgBar i{background:#a463ff}
+#dgSay{position:absolute;left:50%;transform:translateX(-50%);top:100px;max-width:80vw;background:#fff6dc;border:3px solid #24142a;padding:6px 10px;font:18px/1.1 var(--bf);color:#24142a;pointer-events:none;box-shadow:3px 3px 0 #0008}#dgSay b{color:#a03a20}
+.dgB{position:absolute;border:3px solid #000;border-radius:50%;background:#ffd23f;color:#24142a;font:8px var(--pf);box-shadow:inset -4px -4px 0 #f28c28,3px 3px 0 #0008;overflow:hidden;padding:0;touch-action:none}
+.dgB s{position:absolute;left:0;right:0;bottom:0;background:#0008;text-decoration:none}.dgB span{position:relative}
+#dgA{right:18px;bottom:22px;width:92px;height:92px;font-size:10px;background:#f0443a;color:#fff;box-shadow:inset -4px -4px 0 #a02a20,3px 3px 0 #0008}
+#dgS{right:122px;bottom:16px;width:66px;height:66px}#dgD{right:24px;bottom:126px;width:62px;height:62px;background:#7ad4f8;box-shadow:inset -4px -4px 0 #3a8ac8,3px 3px 0 #0008}
+#dgP{right:108px;bottom:96px;width:52px;height:52px;background:#4ac84a;box-shadow:inset -4px -4px 0 #2a8a2a,3px 3px 0 #0008}
+#dgStk{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#fff2;border:3px solid #fff6;pointer-events:none}#dgStk i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff8;border:3px solid #000}
+@media (max-width:760px){#dgHelp{display:none}}
+#dgHelp{position:absolute;left:12px;bottom:12px;font:15px var(--bf);color:#fff9;text-shadow:1px 1px 0 #000;pointer-events:none}
+#dgPan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;z-index:5}
+#dgPan .box{max-width:min(560px,92vw);max-height:86vh;overflow:auto;padding:14px 16px;background:var(--paper);border:3px solid var(--ink);color:var(--ink);font:19px/1.2 var(--bf);box-shadow:5px 5px 0 #000}
+#dgPan h3{font:12px var(--pf);margin:0 0 8px;color:#a03a20}#dgPan .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#dg .hidden{display:none!important}`;
+  document.head.appendChild(st);
+}
+function mkE(o) { return Object.assign({ x: 0, y: 0, r: 15, hp: 100, max: 100, atk: 10, def: 0, crit: 4, spd: 90, team: 1, face: 1, cd: 0, hit: 0, inv: 0, kx: 0, ky: 0, mv: 0, ph: Math.random() * 6, dead: false, spawn: 0, wind: 0 }, o); }
+function dgOpen(cfg) {
+  if (DG.on) return; try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {}
+  dgCss();
+  const el = document.createElement("div"); el.id = "dg";
+  el.innerHTML = `<canvas></canvas><div id="dgTop"><div><div class="dgNm" id="dgNm"></div><div class="dgBar" style="width:190px"><i id="dgHp"></i></div><div class="dgPt" id="dgPt"></div></div><div style="flex:1"></div><div id="dgRm" style="font:9px var(--pf);margin-top:6px"></div><button class="dgX" id="dgX">SAIR</button></div>
+<div id="dgBoss" class="hidden"><div id="dgBn" style="margin-bottom:4px"></div><div class="dgBar"><i id="dgBh"></i></div></div><div id="dgSay" class="hidden"></div><div id="dgStk" class="hidden"><i></i></div>
+<div id="dgHelp">Mover: arraste do lado esquerdo · WASD/setas<br>Atacar: J ou Espaço · Golpe Real: K · Esquiva: L · Poção: H</div>
+<button class="dgB" id="dgA"><s></s><span>ATACAR</span></button><button class="dgB" id="dgS"><s></s><span>GOLPE</span></button><button class="dgB" id="dgD"><s></s><span>ESQUIVA</span></button><button class="dgB" id="dgP"><s></s><span id="dgPn">POÇÃO</span></button><div id="dgPan" class="hidden"></div>`;
+  document.body.appendChild(el);
+  Object.assign(DG, { on: true, cfg, el, cv: el.querySelector("canvas"), t: 0, lt: 0, xp: 0, kills: 0, keys: {}, stick: null, hold: false, end: false, paused: true, pot: 3, shield: 0, shake: 0, fx: [], txt: [], proj: [], chest: null, sayT: 0, pt: "" });
+  DG.cx = DG.cv.getContext("2d");
+  const hs = heirStats();
+  DG.pl = mkE({ kind: "pl", team: 0, x: 120, y: DGH / 2, r: 15, hp: hs.hp, max: hs.hp, atk: hs.atk, def: hs.def, crit: hs.crit, spd: 180, look: heirLook(), skey: "heir" + (isPrincess() ? "a" : "o"), name: heroName(), cdA: 0, cdS: 0, cdD: 0, dash: 0, ax: 1, ay: 0 });
+  DG.team = [DG.pl];
+  const party = (cfg.hero ? [cfg.hero, ...S.party.filter(h => h !== cfg.hero)] : S.party.slice()).filter(h => S.heroes[h] && HEROES[h] && !(typeof heroBusy === "function" && heroBusy(h))).slice(0, 2);
+  party.forEach((h, i) => { const st = heroStats(h); DG.team.push(mkE({ kind: "hero", heroId: h, team: 0, r: 14, hp: st.hp * 3, max: st.hp * 3, atk: Math.round(st.atk * 1.5), def: st.def, crit: st.crit, spd: 170, ranged: !!st.ranged, skey: "h" + h, name: HEROES[h].n.replace(/^Sir /, "").split(/[ ,]/)[0], slot: i, sk: 4 + i * 2, x: 80, y: DGH / 2 + (i ? 50 : -50) })); });
+  const champs = cfg.allies ? cfg.allies : (cfg.isle && PEOPLE_OF[cfg.isle] && repLv(PEOPLE_OF[cfg.isle]) >= 4 ? [PEOPLE_OF[cfg.isle]] : []);
+  champs.forEach((p, i) => { const C = CHAMP[p]; DG.team.push(mkE({ kind: "ally", team: 0, r: C.big ? 19 : 14, hp: Math.round(hs.hp * .9), max: Math.round(hs.hp * .9), atk: Math.round(hs.atk * .65), def: hs.def, spd: 160, ranged: !!C.ranged, look: C.look, skey: "c" + p, name: C.n, slot: 2 + i, sk: 5 + i, big: C.big, x: 70, y: 120 + i * 90 })); });
+  DG.onKey = e => { const k = e.key.toLowerCase(); if (e.type === "keydown") { if (k === "escape") return dgAskExit(); if (DG.paused) return; if (k === "j" || k === " ") { DG.hold = true; dgAttack(); } if (k === "k") dgSkill(); if (k === "l" || k === "shift") dgDodge(); if (k === "h") dgPotion(); DG.keys[k] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); } else { DG.keys[k] = false; if (k === "j" || k === " ") DG.hold = false; } };
+  window.addEventListener("keydown", DG.onKey); window.addEventListener("keyup", DG.onKey);
+  DG.onRs = () => { DG.cv.width = innerWidth; DG.cv.height = innerHeight; }; DG.onRs(); window.addEventListener("resize", DG.onRs);
+  const cv = DG.cv;
+  cv.addEventListener("pointerdown", e => { if (DG.paused) return; if (e.clientX < innerWidth * .55) { DG.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; const s = $("dgStk"); s.classList.remove("hidden"); s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px"; s.firstChild.style.transform = ""; } else dgAttack(); });
+  cv.addEventListener("pointermove", e => { const s = DG.stick; if (!s || s.id !== e.pointerId) return; s.x = e.clientX; s.y = e.clientY; let dx = s.x - s.x0, dy = s.y - s.y0; const d = Math.hypot(dx, dy); if (d > 40) { dx *= 40 / d; dy *= 40 / d; } $("dgStk").firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
+  const up = e => { if (DG.stick && DG.stick.id === e.pointerId) { DG.stick = null; $("dgStk").classList.add("hidden"); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  const bt = (id, fn, hold) => { const b = $(id); b.addEventListener("pointerdown", e => { e.preventDefault(); if (DG.paused) return; if (hold) DG.hold = true; fn(); }); if (hold) ["pointerup", "pointerleave", "pointercancel"].forEach(t => b.addEventListener(t, () => DG.hold = false)); };
+  bt("dgA", dgAttack, true); bt("dgS", dgSkill); bt("dgD", dgDodge); bt("dgP", dgPotion);
+  $("dgX").onclick = dgAskExit;
+  dgRoom(0);
+  dgPanel(`<h3>${cfg.n}</h3><p style="margin:0">${pf(cfg.s || "")}</p><p class="muted" style="font-size:16px">Você controla ${isPrincess() ? "a princesa" : "o príncipe"} (nível ${S.rpg.lvl}). ${DG.team.length > 1 ? "Seus heróis seguem você e lutam sozinhos." : "Leve heróis na aba Heróis para lutarem com você."} Fuja das áreas vermelhas: são os ataques do inimigo.</p>`, [["Começar", () => { DG.paused = false; dgPanel(); }], ["Voltar", () => dgClose()]]);
+  requestAnimationFrame(dgFrame);
+}
+function dgPanel(html, btns) {
+  const p = $("dgPan"); if (!p) return; if (!html) { p.classList.add("hidden"); p.innerHTML = ""; return; }
+  p.innerHTML = `<div class="box">${html}<div class="row"></div></div>`; const row = p.querySelector(".row");
+  (btns || []).forEach(([l, fn], i) => { const b = document.createElement("button"); b.className = "btn" + (i ? " alt" : " green"); b.innerHTML = l; b.onclick = fn; row.appendChild(b); });
+  p.classList.remove("hidden");
+}
+function dgAskExit() { if (DG.end) return; DG.paused = true; DG.hold = false; dgPanel(`<h3>Sair da ${DG.cfg.cat === "ru" ? "ruína" : "masmorra"}?</h3><p>Se sair agora, você perde as recompensas desta tentativa.</p>`, [["Continuar lutando", () => { DG.paused = false; dgPanel(); }], ["Sair", () => dgClose()]]); }
+function dgClose() {
+  DG.on = false; window.removeEventListener("keydown", DG.onKey); window.removeEventListener("keyup", DG.onKey); window.removeEventListener("resize", DG.onRs);
+  if (DG.el) DG.el.remove(); DG.el = null; try { changed(); } catch (e) {}
+  const after = DG.after; DG.after = null; if (after) setTimeout(after, 200);
+}
+function dgSay(who, txt) { const el = $("dgSay"); if (!el) return; el.innerHTML = `<b>${who}:</b> ${pf(txt)}`; el.classList.remove("hidden"); DG.sayT = 3.2; }
+function dgRoom(i) {
+  const c = DG.cfg, R = c.rooms[i]; DG.ri = i; DG.camX = null; DG.cleared = false; DG.wq = (R.w || []).slice(); DG.wDelay = .4; DG.proj = []; DG.chest = null; DG.relicRoom = !!R.relic;
+  DG.team.forEach((e, k) => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); } e.x = e.kind === "pl" ? 110 : 70; e.y = DGH / 2 + (e.kind === "pl" ? 0 : (k % 2 ? 1 : -1) * (40 + 30 * Math.floor(k / 2))); e.kx = e.ky = 0; e.tele = null; });
+  DG.ents = DG.team.slice();
+  // cenário
+  const T = TH36[c.th] || TH36.pedra, bg = document.createElement("canvas"); bg.width = DGW; bg.height = DGH; const g = bg.getContext("2d");
+  let seed = (i + 1) * 9301 + c.id.length * 49297; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < DGH; y += 40) for (let x = 0; x < DGW; x += 40) { g.fillStyle = ((x + y) / 40) % 2 ? T.f1 : T.f2; g.fillRect(x, y, 40, 40); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x, y + 38, 40, 2); g.fillRect(x + 38, y, 2, 40); if (rnd() < .3) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(x + 6 + rnd() * 26, y + 6 + rnd() * 26, 4, 4); } }
+  g.fillStyle = T.w; g.fillRect(0, 0, DGW, 70); g.fillRect(0, 0, 40, DGH); g.fillRect(DGW - 40, 0, 40, DGH); g.fillRect(0, DGH - 24, DGW, 24);
+  g.fillStyle = T.w2; for (let y = 8; y < 64; y += 18) for (let x = (y / 18 % 2) * 20; x < DGW; x += 40) g.fillRect(x + 2, y, 34, 3);
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(40, 70, DGW - 80, 10);
+  g.fillStyle = "#08060c"; g.fillRect(DGW - 40, DGH / 2 - 56, 40, 112); g.fillRect(0, DGH / 2 - 50, 40, 100);
+  // tochas
+  [[200, 40], [480, 40], [760, 40]].forEach(([x, y]) => { g.fillStyle = "#3a2a1a"; g.fillRect(x - 3, y, 6, 18); g.fillStyle = T.acc; g.fillRect(x - 6, y - 10, 12, 10); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(x - 2, y - 8, 4, 5); });
+  DG.pil = [];
+  if (!R.boss) for (let k = 0; k < 4; k++) { const x = 260 + rnd() * 480, y = 150 + rnd() * 300; if (DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 120)) continue; DG.pil.push({ x, y, r: 20 }); }
+  DG.pil.forEach(p => { g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(p.x, p.y + 4, 24, 10, 0, 0, 7); g.fill(); g.fillStyle = T.pil; g.fillRect(p.x - 17, p.y - 46, 34, 48); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(p.x + 6, p.y - 46, 11, 48); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(p.x - 17, p.y - 50, 34, 6); g.strokeStyle = "#000"; g.lineWidth = 2; g.strokeRect(p.x - 17, p.y - 50, 34, 52); });
+  DG.bg = bg; DG.th = T;
+  DG.traps = [];
+  if (R.trap) for (let k = 0; k < 14; k++) { const x = 240 + Math.floor(rnd() * 12) * 40, y = 120 + Math.floor(rnd() * 9) * 40; if (DG.traps.some(t => t.x === x && t.y === y) || DG.pil.some(p => Math.abs(p.x - x - 20) < 40 && Math.abs(p.y - y - 20) < 40)) continue; DG.traps.push({ x, y, o: rnd() * 2.4 }); }
+  if (R.boss) dgSpawnBoss();
+  $("dgRm").textContent = `SALA ${i + 1}/${c.rooms.length}`;
+}
+function dgFoeStats() { const T = DG.cfg.tier; return { hp: Math.round(55 * Math.pow(1.75, T - 1)), atk: Math.round(9 * Math.pow(1.6, T - 1)) }; }
+function dgMob(fk, x, y, mul) {
+  const F = FOE[fk](), b = dgFoeStats(), T = DG.cfg.tier, m = mul || 1;
+  const e = mkE({ kind: "mob", team: 1, x, y, r: F.big ? 20 : 14, hp: Math.round(b.hp * (F.hp || 1) * m), atk: Math.round(b.atk * m), def: 2 * T, spd: (F.slow ? 72 : 98) + T * 4, ranged: !!F.ranged, look: F.look || { type: "lanceiro" }, skey: "f" + fk, name: F.n, cd: 1 + Math.random(), spawn: .6, big: F.big });
+  e.max = e.hp; DG.ents.push(e); return e;
+}
+function dgSpot() { for (let k = 0; k < 30; k++) { const x = DGW * .45 + Math.random() * (DGW * .55 - 90), y = 110 + Math.random() * (DGH - 180); if (Math.hypot(x - DG.pl.x, y - DG.pl.y) > 230 && !DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 50)) return [x, y]; } return [DGW - 120, DGH / 2]; }
+function dgWave(n) { const f = DG.cfg.foes; for (let k = 0; k < n; k++) { const [x, y] = dgSpot(); dgMob(f[k % f.length === 0 && Math.random() < .5 ? 0 : Math.floor(Math.random() * f.length)], x, y); } }
+function dgSpawnBoss() {
+  const c = DG.cfg, B0 = c.boss, b = dgFoeStats(), T = c.tier;
+  const e = mkE({ kind: "boss", boss: 1, team: 1, x: DGW - 210, y: DGH / 2, r: 26, hp: Math.round(b.hp * (B0.hp || (c.final ? 26 : 16))), atk: Math.round(b.atk * 1.5), def: 3 * T, crit: 6, spd: 82 + T * 5, look: B0.look, skey: "b" + c.id, name: B0.n, cd: 1.5, pt: 2.4, pi: 0, pats: B0.pats || ["charge", "ring", "slam", "summon"], spawn: 1, sz: B0.sz || 1.55 });
+  e.max = e.hp; DG.ents.push(e); DG.boss = e; setTimeout(() => { if (DG.on) dgSay(e.name, B0.say || "Ninguém sai daqui vivo!"); }, 700);
+}
+function dgNear(e, team, maxD) { let b = null, bd = maxD || 1e9; for (const o of DG.ents) { if (o.team !== team || o.dead || o.spawn > 0) continue; const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; b = o; } } return b; }
+const dist36 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function mvTo(e, tx, ty, dt, sp) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 4) { e.mv = 0; return d; } const v = Math.min(d, (sp || e.spd) * dt); e.x += dx / d * v; e.y += dy / d * v; e.mv = 1; if (Math.abs(dx) > 2) e.face = dx < 0 ? -1 : 1; return d; }
+function dgHit(a, t, m, noKb) {
+  if (!t || t.dead || t.spawn > 0 || t.inv > 0) return 0;
+  let d = a.atk * m * (.9 + Math.random() * .2); const cr = Math.random() * 100 < (a.crit || 4); if (cr) d *= 1.6;
+  d = Math.max(1, Math.round(d - t.def * .5)); if (t.team === 0 && DG.shield > 0) d = Math.max(1, Math.round(d * .5));
+  t.hp -= d; t.hit = .12;
+  DG.txt.push({ x: t.x + (Math.random() - .5) * 14, y: t.y - 46, s: (cr ? "!" : "") + d, c: t.team === 0 ? "#ff6a5a" : cr ? "#ffd23f" : "#ffffff", t: .8, big: cr });
+  if (!noKb && !t.boss) { const dx = t.x - a.x, dy = t.y - a.y, dd = Math.hypot(dx, dy) || 1; t.kx = dx / dd * 150; t.ky = dy / dd * 150; }
+  if (t.kind === "pl") { DG.shake = .22; sfx("hit"); }
+  for (let k = 0; k < 4; k++) DG.fx.push({ k: "sp", x: t.x, y: t.y - 18, vx: (Math.random() - .5) * 180, vy: -Math.random() * 160, t: .35, m: .35, c: t.team === 0 ? "#ff6a5a" : DG.th.acc });
+  if (t.hp <= 0) dgDie(t); return d;
+}
+function dgDie(t) {
+  t.hp = 0; t.dead = true; t.df = .45; const T = DG.cfg.tier;
+  if (t.team === 1) { DG.kills++; DG.xp += t.boss ? 60 * T : 5 * T; for (let k = 0; k < 10; k++) DG.fx.push({ k: "sp", x: t.x, y: t.y - 16, vx: (Math.random() - .5) * 260, vy: -Math.random() * 220, t: .6, m: .6, c: DG.th.acc });
+    if (t.boss) { DG.shake = .7; DG.boss = null; DG.ents.forEach(o => { if (o.team === 1 && !o.dead) { o.hp = 0; o.dead = true; o.df = .45; } }); DG.proj = []; dgSay(t.name, DG.cfg.boss.die || "Não... impossível..."); } }
+  else if (t.kind === "pl") { DG.loseT = 1; }
+  else dgSay(t.name, "Estou fora... continue sem mim!");
+}
+function dgShoot(a, tx, ty, sp, m, col, r) { const dx = tx - a.x, dy = (ty - 14) - (a.y - 14), d = Math.hypot(dx, dy) || 1; DG.proj.push({ x: a.x, y: a.y - 18, vx: dx / d * sp, vy: dy / d * sp, team: a.team, src: a, m, r: r || 6, c: col || (a.team === 0 ? "#ffe07a" : DG.th.acc), life: 2.4 }); }
+/* ações do jogador */
+function dgAttack() {
+  const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdA > 0 || P.dash > 0) return; P.cdA = .34;
+  let ang = Math.atan2(P.ay, P.ax); const T = dgNear(P, 1, 160); if (T) ang = Math.atan2(T.y - P.y, T.x - P.x); P.face = Math.cos(ang) < 0 ? -1 : 1;
+  DG.fx.push({ k: "arc", x: P.x, y: P.y - 18, a: ang, r: 58, t: .16, m: .16, c: "#fff6c8" }); sfx("swing");
+  let hitAny = false;
+  DG.ents.forEach(e => { if (e.team !== 1 || e.dead || e.spawn > 0) return; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy); if (d > P.r + e.r + 60) return; let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 1.25 || d < P.r + e.r + 6) { dgHit(P, e, 1); hitAny = true; } });
+  if (hitAny) DG.shake = Math.max(DG.shake, .06);
+}
+function dgSkill() {
+  const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdS > 0) return; P.cdS = 7;
+  DG.fx.push({ k: "ring", x: P.x, y: P.y - 10, r0: 20, r1: 140, t: .4, m: .4, c: "#ffd23f" }); DG.shake = .3; sfx("boom");
+  DG.ents.forEach(e => { if (e.team === 1 && !e.dead && e.spawn <= 0 && dist36(e, P) < 140 + e.r) { dgHit(P, e, 2.2, true); if (!e.boss) { const d = dist36(e, P) || 1; e.kx = (e.x - P.x) / d * 320; e.ky = (e.y - P.y) / d * 320; } } });
+}
+function dgDodge() {
+  const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdD > 0) return; P.cdD = .9;
+  let dx = P.mx || 0, dy = P.my || 0; if (!dx && !dy) { dx = P.face; dy = 0; } const d = Math.hypot(dx, dy) || 1;
+  P.dvx = dx / d * 470; P.dvy = dy / d * 470; P.dash = .22; P.inv = .32; for (let k = 0; k < 6; k++) DG.fx.push({ k: "sp", x: P.x, y: P.y - 8, vx: -P.dvx * .2 + (Math.random() - .5) * 60, vy: -P.dvy * .2 + (Math.random() - .5) * 60, t: .3, m: .3, c: "#c8f0ff" });
+}
+function dgPotion() { const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || DG.pot <= 0 || P.hp >= P.max) return; DG.pot--; const h = Math.round(P.max * .45); P.hp = Math.min(P.max, P.hp + h); DG.txt.push({ x: P.x, y: P.y - 50, s: "+" + h, c: "#6aff6a", t: 1 }); DG.fx.push({ k: "ring", x: P.x, y: P.y - 10, r0: 10, r1: 50, t: .4, m: .4, c: "#6aff6a" }); sfx("coin"); }
+/* inteligência */
+function dgAllyAI(e, dt) {
+  e.cd -= dt; e.sk -= dt; const P = DG.pl;
+  const T = dgNear(e, 1, 520);
+  if (!T || (dist36(e, P) > 300 && dist36(T, P) > 360)) { const off = [[-55, -45], [-55, 45], [-95, -80], [-95, 80], [-120, 0], [-40, -90]][e.slot % 6]; if (mvTo(e, P.x + off[0] * (P.face || 1), P.y + off[1], dt) < 8) e.mv = 0; return; }
+  const d = dist36(e, T);
+  if (e.ranged) { if (d > 260) mvTo(e, T.x, T.y, dt); else if (d < 150) mvTo(e, e.x - (T.x - e.x), e.y - (T.y - e.y), dt, e.spd * .7); else e.mv = 0; e.face = T.x < e.x ? -1 : 1; if (e.cd <= 0 && d < 380) { dgShoot(e, T.x, T.y, 420, 1); e.cd = 1.05; } }
+  else { if (d > e.r + T.r + 8) mvTo(e, T.x, T.y, dt); else { e.mv = 0; if (e.cd <= 0) { e.cd = .85; dgHit(e, T, 1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 16, a: Math.atan2(T.y - e.y, T.x - e.x), r: 40, t: .14, m: .14, c: "#ffffff" }); } } }
+  if (e.sk <= 0) { e.sk = 9; dgHeroSkill(e, T); }
+}
+function dgHeroSkill(e, T) {
+  const kind = e.heroId ? HSK[e.heroId] || "big" : "aoe", lab = e.heroId ? ((HEROES[e.heroId].sk || {}).n || "Habilidade") : "Ataque do campeão";
+  DG.txt.push({ x: e.x, y: e.y - 64, s: lab, c: "#ffd23f", t: 1.2, lab: 1 });
+  if (kind === "heal") { DG.team.forEach(o => { if (!o.dead) { o.hp = Math.min(o.max, o.hp + Math.round(o.max * .25)); DG.fx.push({ k: "ring", x: o.x, y: o.y - 10, r0: 8, r1: 40, t: .4, m: .4, c: "#6aff6a" }); } }); }
+  else if (kind === "shield") { DG.shield = 4; DG.fx.push({ k: "ring", x: DG.pl.x, y: DG.pl.y - 10, r0: 30, r1: 90, t: .5, m: .5, c: "#7ad4f8" }); }
+  else if (kind === "aoe") { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 10, r1: 120, t: .45, m: .45, c: e.heroId === "orin" ? "#ff8a20" : DG.th.acc }); DG.ents.forEach(o => { if (o.team === 1 && !o.dead && dist36(o, T) < 120) dgHit(e, o, 1.5, true); }); }
+  else { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 6, r1: 50, t: .3, m: .3, c: "#ffffff" }); dgHit(e, T, 2.8); }
+}
+function dgMobAI(e, dt) {
+  const T = dgNear(e, 0); if (!T) { e.mv = 0; return; }
+  const d = dist36(e, T); e.cd -= dt; e.face = T.x < e.x ? -1 : 1;
+  if (e.wind > 0) { e.wind -= dt; e.mv = 0; if (e.wind <= 0 && d < e.r + T.r + 30) { dgHit(e, T, 1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 16, a: Math.atan2(T.y - e.y, T.x - e.x), r: 40, t: .14, m: .14, c: "#ff6a5a" }); } return; }
+  if (e.ranged) { if (d > 300) mvTo(e, T.x, T.y, dt); else if (d < 170) mvTo(e, e.x - (T.x - e.x), e.y - (T.y - e.y), dt, e.spd * .8); else e.mv = 0; if (e.cd <= 0 && d < 420) { dgShoot(e, T.x, T.y, 250, 1); e.cd = 1.8 + Math.random() * .7; } }
+  else { if (d > e.r + T.r + 10) mvTo(e, T.x, T.y, dt); else if (e.cd <= 0) { e.wind = .32; e.cd = 1.15 + Math.random() * .4; } else e.mv = 0; }
+}
+function dgBossAI(e, dt) {
+  const P = DG.pl, T = dgNear(e, 0) || P, ph2 = e.hp < e.max / 2, tt = ph2 ? .6 : .85;
+  if (!e.ph2 && ph2) { e.ph2 = 1; dgSay(e.name, DG.cfg.boss.rage || "Agora chega de brincadeira!"); DG.shake = .4; }
+  if (e.charge > 0) { e.charge -= dt; e.x += e.cvx * dt; e.y += e.cvy * dt; e.mv = 1; DG.ents.forEach(o => { if (o.team === 0 && !o.dead && !e.chHit.has(o) && dist36(o, e) < o.r + e.r + 6) { e.chHit.add(o); dgHit(e, o, 1.4); } }); return; }
+  if (e.tele) { e.tele.t -= dt; e.mv = 0; if (e.tele.t <= 0) { const k = e.tele; e.tele = null; dgBossDo(e, k, ph2); } return; }
+  e.pt -= dt; e.cd -= dt;
+  if (e.pt <= 0) { const k = e.pats[e.pi++ % e.pats.length]; e.pt = ph2 ? 1.7 : 2.7;
+    if (k === "charge") e.tele = { k, t: tt, a: Math.atan2(T.y - e.y, T.x - e.x) };
+    else if (k === "ring") e.tele = { k, t: tt };
+    else if (k === "slam") e.tele = { k, t: tt + .1, x: T.x, y: T.y, r: 95 };
+    else e.tele = { k, t: tt * .8, pts: [0, 1, 2].slice(0, ph2 ? 3 : 2).map(() => dgSpot()) };
+    return; }
+  const d = dist36(e, T); e.face = T.x < e.x ? -1 : 1;
+  if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0 && d < e.r + T.r + 36) { dgHit(e, T, 1.1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 24, a: Math.atan2(T.y - e.y, T.x - e.x), r: 60, t: .16, m: .16, c: "#ff6a5a" }); } return; }
+  if (d > e.r + T.r + 14) mvTo(e, T.x, T.y, dt); else if (e.cd <= 0) { e.wind = .4; e.cd = 1.2; } else e.mv = 0;
+}
+function dgBossDo(e, k, ph2) {
+  if (k.k === "charge") { e.charge = .55; e.cvx = Math.cos(k.a) * 480; e.cvy = Math.sin(k.a) * 480; e.chHit = new Set(); sfx("swing"); }
+  else if (k.k === "ring") { const n = ph2 ? 16 : 10, o = Math.random(); for (let i = 0; i < n; i++) { const a = (i + o) / n * Math.PI * 2; DG.proj.push({ x: e.x, y: e.y - 24, vx: Math.cos(a) * 175, vy: Math.sin(a) * 175, team: 1, src: e, m: .75, r: 8, c: DG.th.acc, life: 4 }); } DG.shake = .2; }
+  else if (k.k === "slam") { DG.fx.push({ k: "ring", x: k.x, y: k.y, r0: 20, r1: k.r, t: .35, m: .35, c: "#ff6a5a" }); DG.shake = .45; sfx("boom"); DG.ents.forEach(o => { if (o.team === 0 && !o.dead && Math.hypot(o.x - k.x, o.y - k.y) < k.r + o.r * .5) dgHit(e, o, 1.7); }); }
+  else if (k.k === "summon") { const f = DG.cfg.foes; k.pts.forEach(([x, y]) => dgMob(f[Math.floor(Math.random() * f.length)], x, y, .7)); }
+}
+/* laço principal */
+function dgUpdate(dt) {
+  DG.t += dt; const P = DG.pl;
+  if (DG.sayT > 0 && (DG.sayT -= dt) <= 0) $("dgSay").classList.add("hidden");
+  // movimento do jogador
+  let mx = 0, my = 0; const K = DG.keys;
+  if (K.a || K.arrowleft) mx--; if (K.d || K.arrowright) mx++; if (K.w || K.arrowup) my--; if (K.s || K.arrowdown) my++;
+  if (DG.stick) { const dx = DG.stick.x - DG.stick.x0, dy = DG.stick.y - DG.stick.y0, d = Math.hypot(dx, dy); if (d > 8) { mx += dx / Math.max(40, d); my += dy / Math.max(40, d); } }
+  const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; } P.mx = mx; P.my = my;
+  if (!P.dead) {
+    if (P.dash > 0) { P.dash -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt; P.mv = 1; }
+    else { P.x += mx * P.spd * dt; P.y += my * P.spd * dt; P.mv = ml > .1 ? 1 : 0; if (ml > .1) { P.ax = mx; P.ay = my; if (Math.abs(mx) > .15) P.face = mx < 0 ? -1 : 1; } }
+  }
+  P.cdA -= dt; P.cdS -= dt; P.cdD -= dt; DG.shield -= dt; if (DG.shake > 0) DG.shake -= dt;
+  if (DG.hold && P.cdA <= 0) dgAttack();
+  // ondas
+  const foes = DG.ents.filter(e => e.team === 1 && !e.dead);
+  if (!foes.length && DG.wq.length) { DG.wDelay -= dt; if (DG.wDelay <= 0) { dgWave(DG.wq.shift()); DG.wDelay = .8; } }
+  // inteligência
+  DG.ents.forEach(e => { if (e.dead) { e.df -= dt; return; } if (e.spawn > 0) { e.spawn -= dt; return; } if (e === P) return; e.team === 0 ? dgAllyAI(e, dt) : e.boss ? dgBossAI(e, dt) : dgMobAI(e, dt); });
+  DG.ents = DG.ents.filter(e => !e.dead || e.df > 0 || e.team === 0);
+  // empurrões, colisões e paredes
+  const live = DG.ents.filter(e => !e.dead && e.spawn <= 0);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .1, m = a.r + b.r - 4; if (d < m) { const p = (m - d) / 2, ux = dx / d, uy = dy / d; const wa = a.boss || a.charge > 0 ? 0 : a === P ? .3 : 1, wb = b.boss || b.charge > 0 ? 0 : b === P ? .3 : 1, s = wa + wb || 1; a.x -= ux * p * 2 * wa / s; a.y -= uy * p * 2 * wa / s; b.x += ux * p * 2 * wb / s; b.y += uy * p * 2 * wb / s; } }
+  live.forEach(e => {
+    if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= Math.pow(.002, dt); e.ky *= Math.pow(.002, dt); if (Math.abs(e.kx) + Math.abs(e.ky) < 5) e.kx = e.ky = 0; }
+    DG.pil.forEach(p => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || .1, m = p.r + e.r; if (d < m) { e.x = p.x + dx / d * m; e.y = p.y + dy / d * m; } });
+    const door = DG.cleared && e === P && Math.abs(e.y - DGH / 2) < 56;
+    e.x = Math.max(40 + e.r, Math.min((door ? DGW + 10 : DGW - 40) - e.r, e.x)); e.y = Math.max(84 + e.r * .3, Math.min(DGH - 26, e.y));
+    if (e.hit > 0) e.hit -= dt; if (e.inv > 0) e.inv -= dt;
+  });
+  // projéteis
+  DG.proj = DG.proj.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0 || p.x < 30 || p.x > DGW - 30 || p.y < 50 || p.y > DGH) return false;
+    if (DG.pil.some(q => Math.hypot(q.x - p.x, q.y - p.y + 18) < q.r)) return false;
+    for (const e of DG.ents) { if (e.team === p.team || e.dead || e.spawn > 0) continue; if (Math.hypot(e.x - p.x, e.y - 18 - p.y) < e.r + p.r) { dgHit(p.src, e, p.m, true); return false; } }
+    return true; });
+  // armadilhas
+  DG.traps.forEach(t => { const ph = (DG.t + t.o) % 2.4; t.on = ph > 1.8; t.warn = ph > 1.2 && !t.on; if (t.on) DG.ents.forEach(e => { if (e.team === 0 && !e.dead && e.x > t.x && e.x < t.x + 40 && e.y > t.y && e.y < t.y + 40 && !(e.tcd > DG.t)) { e.tcd = DG.t + .5; dgHit({ atk: dgFoeStats().atk * 1.2, crit: 0 }, e, 1, true); } }); });
+  // baú da relíquia
+  if (DG.chest && !DG.chest.open && dist36(P, DG.chest) < 46) dgOpenChest();
+  // fim da sala
+  const left = DG.ents.some(e => e.team === 1 && !e.dead) || DG.wq.length;
+  if (!DG.cleared && !left && DG.t > .5) {
+    DG.cleared = true; DG.team.forEach(e => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); e.x = P.x - 40; e.y = P.y; } });
+    if (DG.relicRoom) { DG.chest = { x: DGW / 2, y: DGH / 2 + 20, open: false }; dgSay(DG.cfg.cat === "ru" ? "Jasmine" : P.name, "O caminho está livre. Abra o baú!"); }
+    else if (DG.ri >= DG.cfg.rooms.length - 1) setTimeout(() => dgFinish(true), 900);
+    else dgSay(P.name, "Sala limpa! Siga pela porta da direita →");
+  }
+  if (DG.cleared && !DG.relicRoom && DG.ri < DG.cfg.rooms.length - 1 && P.x > DGW - 30) dgRoom(DG.ri + 1);
+  if (DG.loseT > 0 && (DG.loseT -= dt) <= 0) dgFinish(false);
+  // efeitos
+  DG.fx = DG.fx.filter(f => { f.t -= dt; if (f.k === "sp") { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; } return f.t > 0; });
+  DG.txt = DG.txt.filter(t => { t.t -= dt; t.y -= 30 * dt; return t.t > 0; });
+}
+function dgOpenChest() {
+  const c = DG.cfg; DG.chest.open = true; sfx("coin"); DG.paused = true;
+  let html;
+  if (c.relic && !S.rpg.relic[c.id]) {
+    const R = c.relic, it = makeItem(R.slot, 4); Object.assign(it, { n: R.n, atk: R.atk || 0, hp: R.hp || 0, def: R.def || 0, crit: R.crit || 0, relic: c.id }); S.rpg.relic[c.id] = 1; DG.relic = it;
+    html = `<h3>Tesouro único encontrado!</h3>${itemIcon(it)}<p><b class="rt4">${it.n}</b> (Mítico) · ${itemTxt(it)}</p><p class="story">${R.lore}</p><p class="muted">Este tesouro é único: depois de levado, ele não volta a aparecer.</p>`;
+  } else html = `<h3>O baú está vazio</h3><p>O tesouro desta ruína já foi levado por você. Os guardiões antigos continuam aqui, então ainda dá para treinar e juntar materiais.</p>`;
+  dgPanel(html, [["Continuar", () => { dgPanel(); dgFinish(true); }]]);
+}
+function dgFinish(win) {
+  if (DG.end) return; DG.end = true; DG.paused = true; DG.hold = false; const c = DG.cfg, T = c.tier; let html = "", rew = {};
+  if (win) {
+    if (c.onWin) { const r = c.onWin() || {}; rew = r.rew || {}; html = r.html || ""; }
+    if (!c.noRew && c.cat) {
+      const first = !S.rpg.done[c.id], ruinAgain = c.cat === "ru" && !first; const k = ruinAgain ? .5 : 1, p = PEOPLE_OF[c.isle];
+      rew.ouro = (rew.ouro || 0) + 400 * T * k; rew.madeira = (rew.madeira || 0) + 250 * T * k;
+      if (p) { const P0 = PEOPLES[p]; rew[P0.res] = (rew[P0.res] || 0) + 30 * T * k; rew[P0.coin] = (rew[P0.coin] || 0) + 10 * T; const ms = Object.keys(MATS[c.isle]); for (let i = 0; i < 2; i++) { const m = ms[Math.floor(Math.random() * ms.length)]; rew[m] = (rew[m] || 0) + 1 + Math.floor(T / 2); }
+        if (repLv(p) >= 3) for (const x in rew) rew[x] = Math.round(rew[x] * 1.25);
+        repAdd(p, c.cat === "ru" && first ? 40 : 20); }
+      if (c.cat === "dg" && first && !c.hero) { const it = makeItem(null, Math.min(3, 1 + Math.floor(T / 2))); html += `<p>Primeira vitória: <b class="rt${it.rar}">${itemName(it)}</b> (${RARITY[it.rar]})</p>`; }
+      else if (c.cat === "dg" && Math.random() < .3) { const it = makeItem(null, rollRarity(T * 6)); html += `<p>Item encontrado: <b class="rt${it.rar}">${itemName(it)}</b> (${RARITY[it.rar]})</p>`; }
+      if (DG.relic) html += `<p>Relíquia: <b class="rt4">${DG.relic.n}</b></p>`;
+      S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
+    }
+    S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, 25 * T); });
+    sfx("win");
+    html = `<h3>Vitória!</h3>${html}${Object.keys(rew).length ? `<p>Recompensas: ${rewTxt(rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
+    dgPanel(html, [["Voltar", () => dgClose()]]);
+  } else {
+    heirXp(Math.round(DG.xp / 2));
+    dgPanel(`<h3>Você recuou</h3><p>Os inimigos foram fortes demais desta vez. Você ganhou ${Math.round(DG.xp / 2)} XP pela tentativa.</p><p class="muted">Dicas: use a <b>ESQUIVA</b> para fugir das áreas vermelhas, leve heróis (a Sylwen cura o grupo) e equipe itens melhores na aba Herdeiro.</p>`, [["Tentar de novo", () => { const c0 = DG.cfg; dgClose(); setTimeout(() => dgOpen(c0), 250); }], ["Voltar", () => dgClose()]]);
+  }
+  try { save(); } catch (e) {}
+}
+function dgFrame(ts) {
+  if (!DG.on) return; const dt = Math.min(.05, (ts - (DG.lt || ts)) / 1000); DG.lt = ts;
+  if (!DG.paused && !DG.end) dgUpdate(dt);
+  try { dgDraw(); dgHud(); } catch (e) { console.error(e); }
+  requestAnimationFrame(dgFrame);
+}
+function dgSpr(e, f) {
+  const key = e.skey + ":" + f; if (SPC36.has(key)) return SPC36.get(key);
+  let s = null; try { s = e.heroId ? unitSpr("x", 0, f, e.heroId, 1) : chibiSprite(e.look, e.team === 0 ? 0 : 1, f, 2); } catch (err) { s = null; }
+  SPC36.set(key, s); return s;
+}
+function dgDraw() {
+  const c = DG.cx, cv = DG.cv; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#0b0810"; c.fillRect(0, 0, cv.width, cv.height);
+  let s = Math.min(cv.width / DGW, cv.height / DGH); const sh = DG.shake > 0 ? DG.shake * 14 : 0;
+  let ox = (cv.width - DGW * s) / 2, oy = (cv.height - DGH * s) / 2;
+  if (cv.width < DGW * s * 1.01 && cv.width / DGW < .75) { s = Math.min(cv.height * .6 / DGH, cv.width / 430); const vw = cv.width / s; DG.camX = DG.camX == null ? DG.pl.x : DG.camX + (DG.pl.x - DG.camX) * .12; ox = -Math.max(0, Math.min(DGW - vw, DG.camX - vw / 2)) * s; oy = (cv.height - DGH * s) / 2 - cv.height * .04; }
+  c.setTransform(s, 0, 0, s, ox + (Math.random() - .5) * sh, oy + (Math.random() - .5) * sh); c.imageSmoothingEnabled = false;
+  c.drawImage(DG.bg, 0, 0);
+  const T = DG.th;
+  if (DG.cleared && !DG.relicRoom && DG.ri < DG.cfg.rooms.length - 1) { const a = .5 + Math.sin(DG.t * 5) * .3; c.fillStyle = `rgba(255,220,120,${a})`; c.fillRect(DGW - 40, DGH / 2 - 56, 40, 112); c.fillStyle = "#fff"; c.font = "bold 28px monospace"; c.fillText("→", DGW - 34, DGH / 2 + 10); }
+  DG.traps.forEach(t => { c.fillStyle = t.on ? "rgba(255,80,60,.45)" : t.warn ? `rgba(255,80,60,${.15 + Math.sin(DG.t * 20) * .1})` : "rgba(0,0,0,.25)"; c.fillRect(t.x + 3, t.y + 3, 34, 34); c.fillStyle = t.on ? "#e8e8f0" : "#5a5466"; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = t.x + 8 + i * 12, y = t.y + 10 + j * 11; if (t.on) { c.beginPath(); c.moveTo(x - 4, y + 4); c.lineTo(x, y - 9); c.lineTo(x + 4, y + 4); c.fill(); } else c.fillRect(x - 2, y, 4, 3); } });
+  if (DG.chest) { const ch = DG.chest; c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(ch.x - 24, ch.y + 2, 48, 8); c.fillStyle = "#8a5428"; c.fillRect(ch.x - 22, ch.y - 24, 44, 26); c.fillStyle = ch.open ? "#3a2010" : "#a86a32"; c.fillRect(ch.x - 22, ch.y - (ch.open ? 40 : 34), 44, ch.open ? 8 : 12); c.fillStyle = "#ffd23f"; c.fillRect(ch.x - 4, ch.y - 22, 8, 8); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(ch.x - 22, ch.y - 24, 44, 26); if (!ch.open) { c.fillStyle = `rgba(255,230,120,${.3 + Math.sin(DG.t * 6) * .2})`; c.beginPath(); c.arc(ch.x, ch.y - 14, 34, 0, 7); c.fill(); } }
+  DG.ents.forEach(e => { const k = e.tele; if (!k) return; const a = .25 + Math.sin(DG.t * 18) * .1; c.fillStyle = `rgba(255,50,40,${a})`; c.strokeStyle = "rgba(255,60,50,.9)"; c.lineWidth = 2;
+    if (k.k === "charge") { c.save(); c.translate(e.x, e.y); c.rotate(k.a); c.fillRect(0, -28, 300, 56); c.strokeRect(0, -28, 300, 56); c.restore(); }
+    else if (k.k === "ring") { c.beginPath(); c.arc(e.x, e.y - 20, 50 + (1 - k.t) * 30, 0, 7); c.fill(); c.stroke(); }
+    else if (k.k === "slam") { c.beginPath(); c.ellipse(k.x, k.y, k.r, k.r * .6, 0, 0, 7); c.fill(); c.stroke(); }
+    else k.pts.forEach(([x, y]) => { c.fillStyle = `rgba(164,99,255,${a + .2})`; c.beginPath(); c.ellipse(x, y, 26, 12, 0, 0, 7); c.fill(); }); });
+  const list = DG.ents.slice().sort((a, b) => a.y - b.y);
+  list.forEach(e => dgDrawE(c, e));
+  DG.proj.forEach(p => { c.fillStyle = p.c; c.globalAlpha = .35; c.beginPath(); c.arc(p.x, p.y, p.r + 4, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = "#fff"; c.fillRect(p.x - 2, p.y - 2, 3, 3); });
+  DG.fx.forEach(f => { const a = Math.max(0, f.t / f.m); c.globalAlpha = a; c.strokeStyle = f.c; c.fillStyle = f.c;
+    if (f.k === "arc") { c.lineWidth = 7; c.beginPath(); c.arc(f.x, f.y, f.r, f.a - 1.1, f.a + 1.1); c.stroke(); c.lineWidth = 2; c.strokeStyle = "#fff"; c.beginPath(); c.arc(f.x, f.y, f.r + 4, f.a - .8, f.a + .8); c.stroke(); }
+    else if (f.k === "ring") { c.lineWidth = 5; c.beginPath(); c.ellipse(f.x, f.y, f.r0 + (f.r1 - f.r0) * (1 - a), (f.r0 + (f.r1 - f.r0) * (1 - a)) * .6, 0, 0, 7); c.stroke(); }
+    else c.fillRect(f.x - 2, f.y - 2, 5, 5);
+    c.globalAlpha = 1; });
+  c.textAlign = "center"; DG.txt.forEach(t => { c.globalAlpha = Math.min(1, t.t * 2); c.font = t.lab ? "bold 13px monospace" : `bold ${t.big ? 22 : 17}px monospace`; c.lineWidth = 4; c.strokeStyle = "#000"; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.c; c.fillText(t.s, t.x, t.y); }); c.globalAlpha = 1; c.textAlign = "start";
+  if (DG.shield > 0) { c.strokeStyle = "rgba(122,212,248,.7)"; c.lineWidth = 3; c.beginPath(); c.ellipse(DG.pl.x, DG.pl.y - 20, 30, 34, 0, 0, 7); c.stroke(); }
+}
+function dgDrawE(c, e) {
+  if (e.spawn > 0) { const a = 1 - e.spawn; c.fillStyle = `rgba(164,99,255,${.3 + a * .4})`; c.beginPath(); c.ellipse(e.x, e.y, 10 + a * 18, (10 + a * 18) * .45, 0, 0, 7); c.fill(); return; }
+  const al = e.dead ? Math.max(0, e.df / .45) : 1; if (al <= 0) return;
+  c.globalAlpha = al * (e.inv > 0 && e.kind === "pl" && Math.floor(DG.t * 24) % 2 ? .45 : 1);
+  c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(e.x, e.y + 1, e.r * 1.15, e.r * .45, 0, 0, 7); c.fill();
+  const f = e.mv && !e.dead ? Math.floor(DG.t * 8 + e.ph) % 2 : 0, sp = dgSpr(e, f);
+  if (sp) { const hgt = 56 * (e.sz || (e.big ? 1.3 : 1)), k = hgt / (sp.h || hgt); c.save(); c.translate(Math.round(e.x), Math.round(e.y - (e.mv ? Math.abs(Math.sin(DG.t * 12 + e.ph)) * 2 : 0))); if (e.dead) c.rotate(e.face * (1 - al) * 1.2); c.scale(e.face * k, k); if (e.hit > 0) c.filter = "brightness(2.8)"; c.drawImage(sp.cv, -sp.ox, -sp.oy, sp.w, sp.h); c.restore(); c.filter = "none"; }
+  else { c.fillStyle = e.team ? "#c83a3a" : "#3a8ac8"; c.fillRect(e.x - e.r, e.y - e.r * 2.4, e.r * 2, e.r * 2.4); }
+  c.globalAlpha = 1;
+  if (!e.dead && e.kind !== "pl" && !e.boss) { const w = e.big ? 40 : 30, y = e.y - 56 * (e.big ? 1.3 : 1) - 6; c.fillStyle = "#000"; c.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6); c.fillStyle = e.team ? "#e8403a" : "#4ac84a"; c.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp / e.max), 4); }
+  if (e.kind === "pl" && !e.dead) { c.fillStyle = "#ffd23f"; c.beginPath(); c.moveTo(e.x - 5, e.y - 66); c.lineTo(e.x + 5, e.y - 66); c.lineTo(e.x, e.y - 60); c.fill(); }
+}
+function dgHud() {
+  const P = DG.pl; $("dgNm").textContent = `${P.name} · nv ${S.rpg.lvl} · ${Math.max(0, Math.ceil(P.hp))}/${P.max}`; $("dgHp").style.width = Math.max(0, P.hp / P.max * 100) + "%";
+  const pt = DG.team.filter(e => e !== P).map(e => `<div>${e.name}<div class="dgBar"><i style="width:${e.dead ? 0 : Math.round(e.hp / e.max * 100)}%"></i></div></div>`).join("");
+  if (pt !== DG.pt) { DG.pt = pt; $("dgPt").innerHTML = pt; }
+  const B0 = DG.boss; $("dgBoss").classList.toggle("hidden", !B0 || B0.spawn > 0); if (B0) { $("dgBn").textContent = B0.name; $("dgBh").style.width = Math.max(0, B0.hp / B0.max * 100) + "%"; }
+  const cdv = (id, v, m) => { $(id).firstChild.style.height = Math.max(0, Math.min(1, v / m)) * 100 + "%"; };
+  cdv("dgA", P.cdA, .34); cdv("dgS", P.cdS, 7); cdv("dgD", P.cdD, .9); cdv("dgP", DG.pot > 0 ? 0 : 1, 1); $("dgPn").textContent = `POÇÃO ${DG.pot}`;
+}
+
+/* =====================================================================
+   CAPÍTULO FINAL JOGÁVEL: UNIÃO
+   ===================================================================== */
+const uniaoReady = () => TEST || (won("d10") && Object.keys(PEOPLES).every(p => repLv(p) >= 2));
+function startUniao() {
+  if (!uniaoReady()) return fail("Ainda não: vença o Capítulo V e fique Amigável com todos os povos.");
+  dgOpen({ id: "uniao", final: 1, cat: "dg", noRew: 1, n: "Capítulo Final · União", tier: 6, th: "coracao", foes: ["md", "mdA", "mdG", "podre"], allies: Object.keys(PEOPLES),
+    s: "O Rei Sem Rosto caiu, mas o eco dele ainda vive dentro do Coração rachado. Quando os três pedaços se juntam, a sombra tenta tomar a joia para si.<br><br>Desta vez você não está sozinho: uma <b>Guardiã Sereia</b>, um <b>Yeti Ancião</b>, um <b>Golem de Magma</b> e um <b>Cavaleiro Umbral</b> lutam ao seu lado.",
+    rooms: [{ w: [4, 5] }, { w: [5, 5] }, { boss: 1 }],
+    boss: { n: "Eco do Rei Sem Rosto", sz: 1.8, hp: 30, say: "Vocês juntaram os pedaços para mim. Obrigado... herdeiro.", rage: "Sem o Coração, todos vocês vão morrer um dia! Eu ofereço a eternidade!", die: "Então... o equilíbrio... era a resposta...", look: { type: "umbrario", body: "#0e0a14", trim: "#7ad4ff", cape: "#1a1030", nocrown: 1, blade: "#7ad4ff" } },
+    onWin: () => { const first = !S.flags.uniao; S.flags.uniao = 1; let html = `<p class="story">O eco do Rei Sem Rosto se desfaz em luz. Os três pedaços se encaixam e o <b>Coração de Aurenhal</b> volta a brilhar, inteiro, pela primeira vez em trezentos anos.</p>`;
+      if (first) { const it = makeItem("amuleto", 4); Object.assign(it, { n: "Coração de Aurenhal (réplica de luz)", atk: 40, hp: 400, def: 10, crit: 12, relic: "uniao" }); html += `<p>Recompensa: <b class="rt4">${it.n}</b> · ${itemTxt(it)} · <b>300 Diamantes</b></p>`; return { rew: { gems: 300, ouro: 20000 }, html }; }
+      return { rew: { ouro: 8000 }, html }; } });
+  DG.after = null;
+  const c = DG.cfg; const ow = c.onWin; c.onWin = () => { const r = ow(); DG.after = uniaoEnding; return r; };
+}
+const UNIAO_END = [
+  "Na praia de Nova Aurenhal, todos os povos se reúnem pela primeira vez: humanos, Sereias, Tritões, Frígidos, Yetis, Salamandrinos, Diabretes, Golems e Cavaleiros Umbrais.",
+  "Você ergue o <b>Coração de Aurenhal</b>. Ele poderia dar a você poder sobre o mar, o gelo, o fogo e a própria morte. Era isso que Corvin, Nerissa, Varkas, Ignaroth e o Rei Sem Rosto queriam.",
+  "Mas você escolhe outro caminho: o Coração volta para o <b>Farol da Luz</b>, protegido por todos os povos juntos. Ninguém é dono dele. Ele mantém o equilíbrio, como sempre deveria ter sido.",
+  "Corvin pede perdão ao povo. Valdric e Zarek discutem (como sempre). Hilda ri pela primeira vez. A Rainha das Sereias canta, e o mar responde.",
+  "Aurenhal não é mais um reino perdido. É uma aliança de povos livres. E o mundo continua vivo: as ilhas ainda têm festas, problemas, ruínas e histórias esperando por você.<br><br><b>FIM do Capítulo Final · União.</b> Obrigado por jogar AURENHAL!",
+];
+function uniaoEnding(i) { i = i || 0; if (i >= UNIAO_END.length) { jasClose(); openAdv("uniao"); return; } jasSay(UNIAO_END[i], `<button class="btn sm green" onclick="uniaoEnding(${i + 1})">${i < UNIAO_END.length - 1 ? "Continuar" : "Fim"}</button>`); }
+
+/* =====================================================================
+   TELA DE AVENTURAS (botão AVENTURA na lateral)
+   ===================================================================== */
+const ADV = { tab: "dg" };
+const ADV_TABS = [["herdeiro", "Herdeiro"], ["dg", "Masmorras"], ["ru", "Ruínas"], ["herois", "Heróis"], ["povos", "Povos"], ["eventos", "Eventos"], ["uniao", "União"]];
+const ISLE_NM = id => id === "home" ? "Nova Aurenhal" : (ISLES[id] ? ISLES[id].n : id);
+function openAdv(tab) {
+  if (tab) ADV.tab = tab;
+  openModal("Aventuras", () => {
+    let h = `<div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px">${ADV_TABS.map(([k, n]) => `<button class="btn sm ${ADV.tab === k ? "green" : "alt"}" onclick="openAdv('${k}')">${n}${k === "eventos" && evPending() ? " •" : ""}</button>`).join("")}</div>`;
+    const t = ADV.tab;
+    if (t === "herdeiro") {
+      const st = heirStats(), r = S.rpg;
+      h += `<div class="card"><h3>${escH(heroName())} · ${isPrincess() ? "Princesa" : "Príncipe"} da Casa Valmont</h3><div class="muted">Nível <b>${r.lvl}</b> · XP ${r.xp}/${100 * r.lvl}</div><div class="bar" style="margin:4px 0 6px"><i style="width:${r.xp / (100 * r.lvl) * 100}%"></i></div>
+        <div class="muted">Vida <b>${st.hp}</b> · Ataque <b>${st.atk}</b> · Defesa <b>${st.def}</b> · Crítico <b>${st.crit}%</b></div>
+        <div class="row" style="margin:8px 0">${SLOT_KEYS.map(sl => { const it = S.items.find(i => i.id === r.eq[sl]); return `<div class="slot ${it ? "r" + it.rar : ""}" title="${it ? it.n : ITEM_SLOTS[sl].n}" onclick="heirSlot('${sl}')">${it ? icon(ITEM_SLOTS[sl].ic) : `<span style="opacity:.35">${icon(ITEM_SLOTS[sl].ic)}</span>`}</div>`; }).join("")}</div>
+        <p class="muted" style="font-size:16px">Nas masmorras você controla ${isPrincess() ? "a princesa" : "o príncipe"} diretamente: mova, ataque, use o <b>Golpe Real</b> (dano em volta), a <b>Esquiva</b> (fica invencível por um instante) e as <b>Poções</b> (3 por masmorra). Os heróis da aba Heróis (até 2) seguem você e lutam sozinhos.</p></div>`;
+      const rel = S.items.filter(i => i.relic); if (rel.length) h += `<div class="card"><h3>Relíquias únicas</h3>${rel.map(i => `<div class="muted"><b class="rt4">${i.n}</b> · ${itemTxt(i)}</div>`).join("")}</div>`;
+    } else if (t === "dg" || t === "ru") {
+      h += `<p class="muted" style="margin-top:0">${t === "dg" ? "Masmorras inimigas: dá para voltar quantas vezes quiser para ganhar XP, recursos, moedas e itens. A primeira vitória dá um item garantido." : "Ruínas antigas, guardadas por constructos e armadilhas. Cada uma esconde um <b>tesouro único</b> que só pode ser levado uma vez. Os povos aliados abrem a entrada quando confiam em você."}</p>`;
+      DUNG.filter(d => d.cat === t).forEach(d => { const ok = dgOk(d), n = S.rpg.done[d.id] || 0, rec = [0, 1, 4, 9, 15, 21, 26][d.tier];
+        h += `<div class="card li"><div class="g"><h3>${d.n}</h3><div class="muted">${ISLE_NM(d.isle)} · Dificuldade ${"★".repeat(d.tier)} · nível sugerido ${rec}${n ? ` · vencida ${n}x` : ""}${d.relic ? (S.rpg.relic[d.id] ? " · <b>tesouro já levado</b>" : ` · tesouro: <b class="rt4">${d.relic.n}</b>`) : ""}</div><div class="muted" style="font-size:16px">${d.s}</div>${ok ? "" : `<div class="warn">🔒 ${d.lock}</div>`}</div>${ok ? `<button class="btn sm green" onclick="dgOpen(dgById('${d.id}'))">Entrar</button>` : ""}</div>`; });
+    } else if (t === "herois") {
+      h += `<p class="muted" style="margin-top:0">A história de cada herói. Complete a <b>missão pessoal</b> (o herói precisa estar no nível 3) para fechar o <b>laço</b>: +10% de vida e ataque para sempre.</p>`;
+      for (const id in LORE) { const L = LORE[id], H0 = HEROES[id]; if (!H0) continue; const has = !!S.heroes[id];
+        h += `<div class="card"><h3>${H0.n}${bondOk(id) ? ` <span class="ok" style="font:8px var(--pf)">★ LAÇO</span>` : ""}</h3><div class="muted"><b>Origem:</b> ${L.o}</div><div class="muted"><b>Personalidade:</b> ${L.p}</div><div class="muted"><b>Estilo de luta:</b> ${L.c}</div>
+          <div class="story" style="margin:6px 0">${L.f.map(x => `<div>${x}</div>`).join("")}</div>
+          <div class="muted"><b>Missão pessoal · ${L.m.n}:</b> ${L.m.s}</div>${bondOk(id) ? `<div class="muted" style="font-size:16px"><i>${L.m.end}</i></div>` : ""}
+          ${has ? `<button class="btn sm ${bondOk(id) ? "alt" : "green"}" style="margin-top:6px" onclick="heroMission('${id}')">${bondOk(id) ? "Jogar de novo" : "Começar a missão"}</button>` : `<div class="warn">🔒 Recrute ${shortName(id)} primeiro.</div>`}</div>`; }
+    } else if (t === "povos") {
+      h += `<p class="muted" style="margin-top:0">Cada povo começa <b>desconfiado</b>. Libertar a ilha, ajudar nos eventos, vencer masmorras e doar recursos aumenta a confiança. Moedas da região: ${Object.values(COINS).join(", ")}.</p>`;
+      for (const p in PEOPLES) { const P0 = PEOPLES[p], lv = repLv(p), r = repOf(p), nx = REP_LV[lv + 1], lib = TEST || isleLib(P0.isle);
+        h += `<div class="card"><h3 style="color:${P0.c}">${P0.n}</h3><div class="muted">${ISLE_NM(P0.isle)} · <b>${REP_LV[lv][1]}</b> (${r}${nx ? `/${nx[0]}` : ""})</div><div class="bar" style="margin:4px 0 6px"><i style="width:${nx ? (r - REP_LV[lv][0]) / (nx[0] - REP_LV[lv][0]) * 100 : 100}%"></i></div>`;
+        if (!lib) { h += `<div class="warn">🔒 Liberte a ${ISLE_NM(P0.isle)} para conhecer este povo.</div></div>`; continue; }
+        h += `<div class="muted" style="font-size:16px">Você tem: <b>${fmt(coinOf(P0.coin))}</b> ${COINS[P0.coin]} · ${Object.keys(MATS[P0.isle]).map(m => `${nm36(m)} <b>${S.mat[m] || 0}</b>`).join(" · ")}</div>
+          <div class="muted" style="font-size:15px">Amigáveis: abrem a ruína da ilha · Aliados: +25% de recompensas nas masmorras da ilha · Irmãos de Armas: um campeão do povo luta ao seu lado</div>
+          <button class="btn sm alt" style="margin:6px 0" onclick="donate36('${p}')">Ajudar o povo (2.000 ouro + 1.000 comida → +25)</button>`;
+        marketOf(p).forEach((it, i) => { const ok = TEST || lv >= it.lv; h += `<div class="card li" style="margin:4px 0"><div class="g"><b>${it.n}</b><div class="muted" style="font-size:16px">${it.d} · custa ${rewTxt(it.cost)}</div>${ok ? "" : `<div class="muted" style="font-size:15px">🔒 ${REP_LV[it.lv][1]}</div>`}</div>${ok ? `<button class="btn sm green" onclick="buy36('${p}',${i})">Comprar</button>` : ""}</div>`; });
+        h += `</div>`; }
+    } else if (t === "eventos") {
+      h += `<p class="muted" style="margin-top:0">Depois de libertada, cada ilha tem um acontecimento novo a cada 6 horas. Ajude com recursos ou resolva lutando.</p>`;
+      ISLE_IDS.forEach(id => { const E = evNow(id); if (!E) return; const ok = evOpen(id);
+        h += `<div class="card"><h3>${ISLE_NM(id)} · ${ok ? E.e.n : "?"}</h3>`;
+        if (!ok) { h += `<div class="warn">🔒 Liberte a ilha e espere os habitantes chegarem.</div></div>`; return; }
+        if (E.done) { h += `<div class="muted">Resolvido! Próximo acontecimento em ${timer((E.i + 1) * EV_MS)}.</div></div>`; return; }
+        h += `<div class="muted">${E.e.t}</div><div class="row" style="flex-wrap:wrap;margin-top:6px"><button class="btn sm alt" onclick="evDo('${id}','a')">${E.e.a.l} (${rewTxt(E.e.a.cost)})</button><button class="btn sm green" onclick="evDo('${id}','b')">⚔ ${E.e.b.l}</button></div></div>`; });
+    } else if (t === "uniao") {
+      const rd = uniaoReady();
+      h += `<div class="card"><h3>Capítulo Final · União</h3><p class="story">Os três pedaços do Coração estão juntos, mas o eco do Rei Sem Rosto ainda vive dentro dele. Só todos os povos unidos podem proteger a joia.</p>
+        <div class="muted">${won("d10") || TEST ? "✔" : "✘"} Vencer o Capítulo V (o Rei Sem Rosto)</div>${Object.keys(PEOPLES).map(p => `<div class="muted">${repLv(p) >= 2 || TEST ? "✔" : "✘"} ${PEOPLES[p].n}: Amigáveis ou mais (agora: ${REP_LV[repLv(p)][1]})</div>`).join("")}
+        ${S.flags.uniao ? `<p><b>Você completou a União.</b> O Coração está no Farol da Luz, protegido por todos os povos. O mundo continua: eventos, masmorras e ruínas seguem esperando por você.</p>` : ""}
+        ${rd ? `<button class="btn green" onclick="startUniao()">${S.flags.uniao ? "Jogar de novo" : "Começar o Capítulo Final"}</button>` : ""}</div>`;
+    }
+    return h;
+  });
+}
+{ const oh36 = openHeroes; openHeroes = function () { oh36.apply(this, arguments); const f = modalFn; modalFn = () => `<button class="btn sm green" style="margin:0 0 8px 6px" onclick="openAdv('herois')">📜 Histórias e missões</button>` + f(); last.modal = null; renderUI(); }; }
+
+/* botão AVENTURA na lateral */
+(function addAdvBtn() {
+  const side = $("side"); if (!side || $("bAdv")) return; const b = document.createElement("button"); b.className = "sbtn dk"; b.id = "bAdv"; b.onclick = () => openAdv(); b.style.display = "none";
+  const ref = $("bSail"); side.insertBefore(b, ref || null);
+})();
+setInterval(() => {
+  try {
+    const b = $("bAdv"); if (!b || !S) return; const on = TEST || won("m4") || castleLvl() >= 3; if (b.style.display !== (on ? "" : "none")) b.style.display = on ? "" : "none";
+    const html = `${icon("sword")}AVENTURA${evPending() ? '<span class="dot"></span>' : ""}`; if (b._h !== html) { b.innerHTML = html; b._h = html; }
+    for (const id of ISLE_IDS) { const p = PEOPLE_OF[id]; if (p && isleLib(id) && !S.flags["rep0_" + p]) { S.flags["rep0_" + p] = 1; repAdd(p, 100); } }   // a libertação tira o povo da desconfiança
+  } catch (e) {}
+}, 1000);
 
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
