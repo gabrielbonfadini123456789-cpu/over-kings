@@ -328,7 +328,7 @@ body.atk #hud-bot,body.atk #side,body.atk #quest,body.atk #placebar{display:none
    ===================================================================== */
 const TEST = false;   // true só na versão de TESTE (artefato separado): vila pronta no máximo, save separado, sem nuvem
 const SAVE_KEY = TEST ? "overkings_test" : "overkings_save", SAVE_VER = 4;   // chave fixa do jogo de verdade: nunca mudar entre versões
-const N = 28, TW = 96, TH = 66, PX = 2;   // mapa N×N; cada "pixel" da arte = 2 unidades
+const N = 28, TW = 96, TH = 66, PX = 1;   // mapa N×N; cada "pixel" da arte = 2 unidades
 const CX = 10, CY = 10;                    // castelo ocupa (10..11, 10..11)
 const CHEST = { x: 9, y: 12 };
 const MAX_BUILDERS = 2, ENERGY_MAX = 10, ENERGY_MS = 2 * 60 * 1000;
@@ -1713,7 +1713,7 @@ const EXPEDS = [
   { n: "Recife dos Naufrágios", min: 30, k: 2.6, d: "Destroços cheios de tesouros. Chance de item." },
   { n: "Ilha da Névoa", min: 60, k: 4.5, d: "Longe e misteriosa. Ótima chance de item raro e gemas." },
 ];
-const heroBusy = h => !!(S.exped && S.exped.hero === h);
+let heroBusy = h => !!(S.exped && S.exped.hero === h) || heroResting(h);
 function startExped(i, hero) {
   if (built("porto") < 1) return fail("Construa um Porto de Pesca.");
   if (S.exped) return fail("Já há uma expedição no mar.");
@@ -1989,7 +1989,7 @@ function btTap(e) {
 function endBattle(win, fled) {
   if (!BT || BT.over) return;
   BT.over = true; BT.mode = "end";
-  const m = BT.m, id = m.id, left = { lanceiro: 0, arqueiro: 0, cavaleiro: 0 }, lost = {};
+  const m = BT.m, id = m.id, left = Object.fromEntries(Object.keys(U).map(k => [k, 0])), lost = {};
   BT.units.forEach(u => { if (u.side === 0 && u.kind === "sq") left[u.type] += cnt(u); });
   for (const k in U) { lost[k] = m.duel ? 0 : BT.sent[k] - left[k]; if (!m.duel) S.army[k] += left[k]; }
   let rew = null, xp = 0, drop = null;
@@ -2001,7 +2001,7 @@ function endBattle(win, fled) {
     give(rew); addXp(xp); dq("tower"); dq("win");
   } else if (win) {
     const first = !S.missions[id];
-    rew = {}; for (const k in m.r) rew[k] = Math.round((first ? m.r[k] : Math.floor(m.r[k] * .1)) * (k === "gems" ? 1 : evMult("battle")));
+    rew = {}; for (const k in m.r) rew[k] = Math.round((first ? m.r[k] : Math.floor(m.r[k] * .3)) * (k === "gems" ? 1 : evMult("battle") * 2.5));
     if (!first) delete rew.gems;
     xp = first ? m.xp : Math.floor(m.xp / 3);
     give(rew); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;
@@ -4836,7 +4836,7 @@ function openBuilding(id) {
       h += `<div class="card li"><div class="pic">${bThumb(b.type, L)}</div><div class="g"><h3>Evoluir p/ nível ${L}</h3><div class="cost">${costHtml(c)}<span>${timeOf(b.type, L) <= 0 ? "na hora" : fmtT(timeOf(b.type, L))}</span></div>
         ${miss || (hutL ? `<div class="warn">Evolui a partir do Castelo nível ${HUT_FROM}</div>` : blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : "")}
         <button class="btn" style="margin-top:6px" ${can ? "" : "disabled"} onclick="upgrade(${id})">Evoluir</button></div></div>`;
-    } else h += `<div class="card ok"><h3>Nível máximo!</h3></div>`;
+    } else h += maxLvlHtml(b);
     h += `<div class="row"><button class="btn alt sm" onclick="startMove(${id})">Mover</button>${b.type !== "castelo" ? `<button class="btn alt sm" onclick="demolish(${id})">Demolir</button>` : ""}</div><div class="muted" style="font-size:15px">Dica: segure o dedo num prédio para arrastar.</div>`;
     return h;
   });
@@ -6137,9 +6137,10 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 38;
+const NEWS_V = 39;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 39, t: "Novidades da versão 39: grande atualização", l: ["<b>Cada ilha com a sua economia</b>: moeda, comida, madeira e pedra próprias (Pérolas de Maré, Peixe, Bambu e Coral nas Sereias; Marcas Boreais, Frutas da Neve, Pinho Nevado e Blocos de Gelo no Gelo; Brasões de Brasa, Frutas de Fogo, Madeira Petrificada e Basalto na Lava; Ecos Umbrais, Cogumelos, Madeira Sombria e Lápides nas Sombras). No topo aparecem só os recursos da ilha onde você está.", "<b>Ataques de cada vila</b>: Corvos só atacam Nova Aurenhal; cada ilha tem os seus invasores, com força do nível dela. Ninguém mais atravessa muralhas.", "<b>Construtores de cada vila</b>: cada ilha começa com 2, compra mais 2 com gemas e liberta o 5º numa masmorra da ilha. Acelere obras com diamantes na aba dos construtores (com confirmação). Os construtores agora andam até a obra.", "<b>Heróis</b>: cada um vive e protege a sua ilha (mas todos vão juntos para a campanha), lista em ordem de liberação, preço novo, e quem cai na batalha descansa (dá para acelerar com diamantes).", "<b>Equipamentos</b>: 6 espaços (novo: Botas), 7 raridades até o Divino, aprimoramento até +20, itens de cada classe, conjuntos de 6 peças, comparação antes de equipar, ficha do herói com Equipar melhor e Remover todos.", "<b>Menu lateral retrátil</b> (seta ◀ na direita) e botão <b>?</b> de ajuda em cada janela.", "Gráficos com o <b>dobro de nitidez</b> nas construções e no mapa.", "Ilha das Sereias com <b>lagos</b> onde as sereias moram. <b>Masmorras e ruínas no mapa</b> de cada ilha. Valdric aparece congelado na Ilha de Gelo. O portal fica do outro lado da ilha.", "Navio com 2 estágios para todas as vilas. Tropas que sobrevivem voltam, o exército fixo repõe sozinho e a campanha dá mais recursos.", "Correções: derreter item lendário, som duplicado, aviso do castelo nível 8, entrar em outro aparelho durante o tutorial e ID de jogador na Conta."] },
   { v: 38, t: "Novidades da versão 38: cada ilha com a sua economia", l: ["Cada ilha agora tem os <b>seus 4 recursos</b>, que aparecem no topo da tela quando você está lá:", "<b>Ilha das Sereias</b>: Escamas de Sereia, Pérolas de Maré, Corais Mágicos e Cristais Marítimos.", "<b>Ilha de Gelo</b>: Cristais de Gelo, Minerais Congelados, Gelo Eterno e Pedras Boreais.", "<b>Ilha de Lava</b>: Obsidiana, Minério de Brasa, Núcleos de Magma e Pedras Vulcânicas.", "<b>Ilha das Sombras</b>: Essência Umbral, Pedras Espectrais, Cristais Sombrios e Relíquias Antigas.", "<b>12 construções novas</b> (3 em cada ilha) produzem esses recursos: Ninho de Escamas, Recife Mágico, Gruta de Cristal Marinho, Mina Congelada, Poço de Gelo Eterno, Pedreira Boreal, Mina de Brasa, Poço de Núcleos, Pedreira Vulcânica, Jardim Espectral, Fenda Sombria e Escavação de Ruínas.", "A <b>reputação</b> com o povo de cada ilha libera as construções: a 2ª quando eles ficam <b>Neutros</b> e a 3ª quando ficam <b>Amigáveis</b>.", "O castelo de cada ilha agora <b>evolui com os recursos dela</b>.", "A câmera ficou <b>ainda mais de cima</b>."] },
   { v: 37, t: "Novidades da versão 37: Aurenhal reformulado", l: ["<b>Câmera mais de cima</b>: agora dá para ver o que fica atrás das construções.", "<b>Vila maior</b>: o mapa cresceu para o leste e para o sul, com um lago novo. Nos níveis 8, 9 e 10 o território vai muito mais longe, e as ilhas também crescem mais.", "<b>Cada ilha com o seu povo</b>: Sereias e Tritões na Ilha das Sereias, Frígidos e Yetis na Ilha de Gelo, Salamandrinos, Diabretes e Golems na Ilha de Lava, Espíritos e Cavaleiros Umbrais na Ilha das Sombras.", "<b>Inimigos novos</b>: Feiticeiros-Corvo, Piratas, Corsários da Névoa, Saqueadores Glaciais, Legião das Cinzas, Legião dos Mortos e a bruxa Nerissa com visual próprio.", "Nas ilhas ocupadas os <b>invasores patrulham</b> a ilha até você libertá-la.", "<b>15 cenas animadas da história</b>: a ponte, Corvin, o navio, as escamas, cada ilha, o Coração rachado, Valdric, os estilhaços, o Farol, a revelação do Rei Sem Rosto e a União."] },
   { v: 36, t: "Novidades da versão 36: Aventuras", l: ["Novo botão <b>AVENTURA</b> na lateral.", "<b>Masmorras</b>: você controla o príncipe ou a princesa diretamente (mover, atacar, Golpe Real, esquiva e poções). Seus heróis seguem você e lutam sozinhos, e os chefes têm ataques especiais: fuja das áreas vermelhas!", "<b>Ruínas antigas</b> com armadilhas, guardiões e um <b>tesouro único</b> em cada uma.", "<b>Histórias dos heróis</b>: origem, personalidade, falas e uma <b>missão pessoal</b> para cada um.", "<b>Povos e reputação</b>: Sereias e Tritões, Frígidos e Yetis, Salamandrinos, Diabretes e Golems, Espíritos e Cavaleiros Umbrais. Moedas novas: Marcas Boreais, Brasões de Brasa e Ecos Umbrais, com mercado de cada povo.", "<b>Eventos nas ilhas libertadas</b> a cada 6 horas.", "<b>Capítulo Final · União</b> jogável, com todos os povos lutando ao seu lado."] },
@@ -6740,6 +6741,7 @@ function crewObjs(objs) {
       m.key = key; const sx = Math.max(0, Math.min(N - 1, Math.floor(m.x))), sy = Math.max(0, Math.min(N - 1, Math.floor(m.y)));
       const p = findPath(sx, sy, [door]);
       const ox = job ? ((i % 3) - 1) * .26 : 0, oy = job ? (i % 2 ? .18 : -.12) : 0;
+      m.path = (p && p.length > 1 ? p.slice(1) : [door]).map((t, j, a) => ({ x: t.x + .5 + (j === a.length - 1 ? ox : 0), y: t.y + .5 + (j === a.length - 1 ? oy : 0) }));
       m.face = { x: tb.x + fpOf(tb.type) / 2, y: tb.y + fpOf(tb.type) / 2 };
     }
     if (m.path.length) {
@@ -9887,6 +9889,474 @@ for (const k in REGB) DRAW_NEW[k] = function (c, lvl, fr, hw, hh) { drawRegB(c, 
 function init38(s) { if (!s) return s; s.mat = s.mat || {}; s.flags = s.flags || {}; s.flags.v38 = 1; if (typeof TEST !== "undefined" && TEST) for (const i in REG) REG[i].forEach(k => { if (isMat(k)) s.mat[k] = Math.max(s.mat[k] || 0, 5000); }); if (typeof TEST !== "undefined" && TEST) { s.rep = s.rep || {}; for (const p in PEOPLES) s.rep[p] = Math.max(s.rep[p] || 0, 1500); } return s; }
 { const ng38 = newGame; newGame = function () { return init38(ng38.apply(this, arguments)); }; }
 { const mg38 = migrate; migrate = function () { return init38(mg38.apply(this, arguments)); }; }
+
+/* =====================================================================
+   v39: GRANDE ATUALIZAÇÃO
+   - economia separada por ilha (moeda, comida, madeira e pedra próprias)
+   - ataques, construtores e heróis de cada vila
+   - heróis: preço novo, ordem, morte e descanso, equipamentos (6 espaços,
+     7 raridades, +20, comparação, ficha do herói)
+   - menu lateral retrátil, botões de ajuda (?), mais nitidez (PX 1)
+   - lagos das sereias, portal do outro lado, Valdric congelado no mapa,
+     entradas de masmorras e ruínas espalhadas pelas ilhas
+   - correções da lista
+   ===================================================================== */
+const BASE4 = ["ouro", "comida", "madeira", "pedra"];
+const ISLE_RES = {
+  mares: { ouro: "Pérolas de Maré", comida: "Peixe", madeira: "Bambu", pedra: "Coral" },
+  gelo: { ouro: "Marcas Boreais", comida: "Frutas da Neve", madeira: "Pinho Nevado", pedra: "Blocos de Gelo" },
+  lava: { ouro: "Brasões de Brasa", comida: "Frutas de Fogo", madeira: "Madeira Petrificada", pedra: "Basalto" },
+  sombra: { ouro: "Ecos Umbrais", comida: "Cogumelos Luminosos", madeira: "Madeira Sombria", pedra: "Lápides" },
+};
+const RES_HOME = { ...RES };
+const COIN_ISLE = { perolas: "mares", marcas: "gelo", brasoes: "lava", ecos: "sombra" };
+SPECIAL.perolas = "Pérolas"; RES_NM.perolas = "Pérolas";
+let HOMERES = null;
+function wallet(id) { S.wallet = S.wallet || {}; const w = S.wallet[id] = S.wallet[id] || { ouro: 0, comida: 0, madeira: 0, pedra: 0 }; BASE4.forEach(k => { if (!isFinite(w[k])) w[k] = 0; }); return w; }
+function resProxy(home, w) {
+  return new Proxy(home, {
+    get(t, k) { if (k === "toJSON") return () => t; if (k === "__isle") return true; return BASE4.includes(k) ? (w[k] || 0) : t[k]; },
+    set(t, k, v) { if (BASE4.includes(k)) w[k] = v; else t[k] = v; return true; },
+    has(t, k) { return BASE4.includes(k) || k in t; },
+  });
+}
+const homeRes = () => (S.res && S.res.__isle ? HOMERES : S.res);
+function applyIsleRes() {
+  BASE4.forEach(k => RES[k] = CUR !== "home" && ISLE_RES[CUR] ? ISLE_RES[CUR][k] : RES_HOME[k]);
+  if (CUR !== "home" && ISLE_RES[CUR]) { if (!S.res.__isle) HOMERES = S.res; S.res = resProxy(HOMERES, wallet(CUR)); }
+  else if (S.res && S.res.__isle) S.res = HOMERES;
+}
+{ const tr0 = travel; travel = function (to) { if (S.res && S.res.__isle) S.res = HOMERES; const r = tr0.apply(this, arguments); applyIsleRes(); try { renderUI(); } catch (e) {} return r; }; }
+{ const sd0 = saveData; saveData = function () { const o = sd0.apply(this, arguments); if (o.res && o.res.__isle) return { ...o, res: HOMERES }; return o; }; }
+{ const rm0 = resetMap; resetMap = function () { const r = rm0.apply(this, arguments); BASE4.forEach(k => RES[k] = RES_HOME[k]); return r; }; }
+// limite de recursos da ilha: castelo da ilha + armazéns de lá
+{ const cr0 = capRes; capRes = function () { if (CUR === "home" || !ISLE_RES[CUR]) return cr0.apply(this, arguments); let c = [0, 3000, 6000, 12000, 22000, 40000][Math.min(5, mapLvl())] || 3000; S.blds.forEach(b => { if (b.type === "armazem") c += b.lvl * 1500; }); return TEST ? Math.max(c, 99999) : c; }; }
+// moedas dos povos = moeda da ilha
+coinOf = function (k) { return COIN_ISLE[k] ? (wallet(COIN_ISLE[k]).ouro || 0) : ((S.coin && S.coin[k]) || 0); };
+gain36 = function (o) { for (const k in o) { const v = Math.round(o[k] || 0); if (!v) continue; if (k === "gems") S.gems += v; else if (COIN_ISLE[k]) { const w = wallet(COIN_ISLE[k]); w.ouro = Math.max(0, (w.ouro || 0) + v); } else if (k.startsWith("m_")) S.mat[k] = Math.max(0, (S.mat[k] || 0) + v); else S.res[k] = Math.max(0, (S.res[k] || 0) + v); } };
+have36 = function (o) { for (const k in o) { const v = o[k]; if (k === "gems" ? S.gems < v : COIN_ISLE[k] ? coinOf(k) < v : k.startsWith("m_") ? (S.mat[k] || 0) < v : (S.res[k] || 0) < v) return false; } return true; };
+// ícones próprios das ilhas
+const mapIco = k => (CUR !== "home" && ISLE_RES[CUR] && BASE4.includes(k)) ? "x_" + CUR + "_" + k : k;
+{ const iu0 = iconURL; iconURL = function (k) { return iu0(mapIco(k)); }; }
+{ const ic0 = iconCv; iconCv = function (k) { return ic0(mapIco(k)); }; }
+{ const di0 = drawIcon; drawIcon = function (c, k, x, y, s) {
+  if (typeof k !== "string" || !k.startsWith("x_")) return di0.apply(this, arguments);
+  const [, isl, r] = k.split("_"), P = { mares: ["#f4f0ff", "#2ec4c0", "#5ac840", "#ff7a6a"], gelo: ["#c8e4ff", "#7ab0ff", "#3a6a4a", "#a8e8ff"], lava: ["#ff8a20", "#ff4a2a", "#4a3434", "#2a2226"], sombra: ["#c890ff", "#7dff8a", "#3a2a4a", "#8a8498"] }[isl] || ["#fff", "#fff", "#fff", "#fff"];
+  c.save(); c.translate(x, y); c.scale(s / 32, s / 32);
+  if (r === "ouro") {
+    if (isl === "mares") { poly(c, [[-13, 6], [-9, -6], [0, -9], [9, -6], [13, 6], [0, 11]], "#2ec4c0"); ell(c, 0, 0, 7, 7, "#f4f0ff"); ell(c, -2, -2, 2.5, 2.5, "#ffffff"); ell(c, 2, 2, 3, 3, "rgba(255,170,220,.45)"); }
+    else { ell(c, 0, 2, 13, 13, "#24142a"); ell(c, 0, 0, 13, 13, P[0]); ell(c, 0, 0, 9, 9, isl === "gelo" ? "#5a8ac8" : isl === "lava" ? "#c83a1a" : "#5a2a8a"); if (isl === "gelo") { seg(c, [-6, 2], [6, -3], "#5ae8b0", 2); poly(c, [[0, -6], [2, 0], [0, 6], [-2, 0]], "#e8f6ff"); } else if (isl === "lava") { poly(c, [[-5, 5], [-5, -3], [0, -7], [5, -3], [5, 5], [0, 7]], "#ffd23f"); poly(c, [[-2, 3], [0, -3], [2, 3]], "#ff4a2a"); } else { ell(c, 0, -1, 5, 6, "rgba(220,200,255,.85)"); ell(c, -2, -2, 1.2, 1.2, "#24142a"); ell(c, 2, -2, 1.2, 1.2, "#24142a"); } }
+  } else if (r === "comida") {
+    if (isl === "mares") { ell(c, -2, 0, 10, 6, "#7ab0d8"); poly(c, [[7, 0], [14, -6], [14, 6]], "#5a90c0"); ell(c, -7, -1, 1.5, 1.5, "#24142a"); seg(c, [-2, -5], [-2, 5], "#a8d0f0", 1); }
+    else if (isl === "gelo") { [[-5, 2], [4, 3], [-1, -5], [6, -4]].forEach(([a, b]) => { ell(c, a, b, 5, 5, "#5a8ae8"); ell(c, a - 1.5, b - 1.5, 1.5, 1.5, "#e8f6ff"); }); poly(c, [[-2, -12], [3, -12], [1, -8]], "#3a8a4a"); }
+    else if (isl === "lava") { ell(c, 0, 3, 10, 9, "#e04a2a"); ell(c, -3, 0, 3, 3, "#ff9a6a"); poly(c, [[-4, -6], [0, -15], [4, -6]], "#ffd23f"); poly(c, [[-2, -6], [0, -11], [2, -6]], "#ff6a1a"); }
+    else { [[-6, 4, 6], [4, 2, 8]].forEach(([a, b, r0]) => { poly(c, [[a - 2, b + 10], [a + 2, b + 10], [a + 2, b], [a - 2, b]], "#e8e0d0"); ell(c, a, b - 1, r0, r0 * .6, "#a463ff"); ell(c, a - 2, b - 3, 1.5, 1.5, "#7dff8a"); ell(c, a + 2, b - 1, 1, 1, "#7dff8a"); }); }
+  } else if (r === "madeira") {
+    if (isl === "mares") { [-7, 0, 7].forEach((a, i) => { poly(c, [[a - 2.5, 13], [a + 2.5, 13], [a + 2.5, -12 + i * 3], [a - 2.5, -12 + i * 3]], i % 2 ? "#7ac840" : "#5aa830"); [-4, 3].forEach(b => poly(c, [[a - 3, b + i], [a + 3, b + i], [a + 3, b + i + 1.5], [a - 3, b + i + 1.5]], "#3a7a20")); }); poly(c, [[6, -10], [13, -14], [9, -8]], "#5ac840"); }
+    else { c.rotate(-.35); poly(c, [[-13, -7], [9, -7], [9, 7], [-13, 7]], isl === "gelo" ? "#7a5a3a" : P[2]); poly(c, [[-13, -7], [9, -7], [9, -3], [-13, -3]], isl === "gelo" ? "#f4f8ff" : isl === "lava" ? "#6a4a4a" : "#5a3a6a"); ell(c, 9, 0, 5, 7, isl === "gelo" ? "#d8b080" : isl === "lava" ? "#3a2a2a" : "#4a2a5a"); ell(c, 9, 0, 2, 3, isl === "lava" ? "#ff6a1a" : isl === "sombra" ? "#c890ff" : "#a07040"); }
+  } else if (r === "pedra") {
+    if (isl === "mares") { poly(c, [[-13, 6], [-10, -5], [-2, -11], [8, -8], [13, 2], [7, 10], [-6, 11]], "#ff8a7a"); poly(c, [[-10, -5], [-2, -11], [8, -8], [0, -3]], "#ffc0b0"); [[-5, 2], [3, 4], [5, -3]].forEach(([a, b]) => ell(c, a, b, 1.6, 1.6, "#c84a4a")); }
+    else if (isl === "gelo") { poly(c, [[-11, -5], [5, -11], [12, -3], [12, 9], [-4, 13], [-11, 6]], "#a8e8ff"); poly(c, [[-11, -5], [5, -11], [12, -3], [-3, 2]], "#e8fbff"); poly(c, [[-3, 2], [12, -3], [12, 9], [-4, 13]], "#6ac0e8"); }
+    else if (isl === "lava") { poly(c, [[-8, -12], [8, -12], [13, 0], [8, 12], [-8, 12], [-13, 0]], "#2a2226"); poly(c, [[-8, -12], [8, -12], [11, -4], [-11, -4]], "#4a3a3a"); seg(c, [-9, 6], [9, 4], "#ff6a1a", 1.4); }
+    else { poly(c, [[-9, 12], [-9, -5], [-5, -12], [5, -12], [9, -5], [9, 12]], "#8a8498"); poly(c, [[-2, -7], [2, -7], [2, 6], [-2, 6]], "#5a5468"); poly(c, [[-6, -3], [6, -3], [6, 0], [-6, 0]], "#5a5468"); }
+  }
+  c.restore();
+}; }
+
+/* ---------- ataques separados por vila ---------- */
+const ISLE_RAID = { mares: [0, 120, 300, 650, 1100, 1700], gelo: [0, 160, 380, 780, 1300, 2000], lava: [0, 200, 460, 900, 1500, 2300], sombra: [0, 240, 540, 1050, 1700, 2600] };
+const ISLE_FOE = { mares: "os Piratas de Nerissa", gelo: "os Saqueadores Glaciais", lava: "a Legião das Cinzas", sombra: "a Legião dos Mortos" };
+let HOME_RAID_STASH = undefined;
+function isleRaidTick() {
+  if (CUR === "home" || !ISLE_RES[CUR] || raidAnim || TEST) return;
+  if (typeof isleOcc === "function" && isleOcc(CUR)) return;
+  S.iraid = S.iraid || {}; const t = now();
+  if (!S.iraid[CUR]) { S.iraid[CUR] = { at: t + RAID_EVERY * 1.3, power: ISLE_RAID[CUR][Math.min(5, mapLvl())] }; return; }
+  const R = S.iraid[CUR]; if (t < R.at || (BT && !BT.over) || document.hidden) return;
+  delete S.iraid[CUR]; HOME_RAID_STASH = S.raid || null;
+  S.raid = { at: t, power: R.power, pirate: CUR === "mares", isle: CUR };
+  try { startRaidAnim(); } catch (e) { S.raid = HOME_RAID_STASH; HOME_RAID_STASH = undefined; }
+}
+{ const tk0 = tick; tick = function () {
+  const t = now();
+  if (S && S.raid && !S.raid.isle && t >= S.raid.at && !raidAnim && (CUR !== "home" || (BT && !BT.over) || DG.on)) S.raid.at = t + 20000;   // o ataque é na vila principal: espera você voltar / terminar a batalha
+  const r = tk0.apply(this, arguments);
+  try { isleRaidTick(); } catch (e) {}
+  return r;
+}; }
+{ const sr0 = scheduleRaid; scheduleRaid = function (t) { if (CUR !== "home" && HOME_RAID_STASH !== undefined) return; return sr0.apply(this, arguments); }; }
+{ const ap0 = applyRaid; applyRaid = function (out, away) {
+  const isl = S.raid && S.raid.isle; const r = ap0.apply(this, arguments);
+  if (isl) { S.raid = HOME_RAID_STASH || null; HOME_RAID_STASH = undefined; S.iraid = S.iraid || {}; S.iraid[isl] = { at: now() + RAID_EVERY * 1.3, power: ISLE_RAID[isl][Math.min(5, isleLvl(isl))] }; save(); }
+  return r;
+}; }
+// a aparência dos invasores de cada ilha
+{ const lo39 = lookOf; lookOf = function (id) {
+  if (typeof id === "string" && id.startsWith("pir_") && raidAnim && S.raid && S.raid.isle && S.raid.isle !== "mares" && OCC_LOOK[S.raid.isle]) return OCC_LOOK[S.raid.isle][id === "pir_arqueiro" ? 1 : 0];
+  return lo39.apply(this, arguments);
+}; }
+{ const sa0 = startRaidAnim; startRaidAnim = function () {
+  const isl = S.raid && S.raid.isle, r = sa0.apply(this, arguments);
+  if (isl && raidAnim) { raidAnim.isle = isl; raidAnim.raiders.forEach(x => { x.pir = true; if (x.type === "cavaleiro") x.type = "lanceiro"; }); toast(`${ISLE_FOE[isl][0].toUpperCase() + ISLE_FOE[isl].slice(1)} atacam a ${ISLES[isl].n}!`, "sword"); }
+  return r;
+}; }
+// invasores não atravessam muralhas: param e batem no muro
+{ const ur0 = updateRaid; updateRaid = function (dt) {
+  const R = raidAnim; if (!R) return ur0.apply(this, arguments);
+  const prev = R.raiders.map(r => [r.x, r.y]);
+  ur0.apply(this, arguments);
+  if (!raidAnim) return;
+  R.raiders.forEach((r, i) => {
+    if (!r.alive || !prev[i]) return;
+    const tx = Math.floor(r.x), ty = Math.floor(r.y); if (tx === Math.floor(prev[i][0]) && ty === Math.floor(prev[i][1])) return;
+    const b = bldAt(tx, ty); if (!b || !isWallT(b.type) || b.lvl < 1 || b.brk || (b.type === "portao" && R.out && !R.out.win && R.t > 6)) return;
+    r.wallT = (r.wallT || 0) + dt;
+    if (R.out && !R.out.win && r.wallT > 2.2) { dust(tx + .5, ty + .5); r.wallT = -99; return; }   // derrubaram o muro (só passam se vencerem)
+    r.x = prev[i][0]; r.y = prev[i][1]; r.step += dt * 8;
+    if (Math.random() < dt * 3) { sfx("hit"); dust(tx + .5, ty + .5); }
+  });
+}; }
+
+/* ---------- construtores de cada vila ---------- */
+const ISLE_BUILDER_GEMS = [400, 900];
+const ISLE_CREW = { mares: ["Tritão Mestre Coral", "Sereia Mestra Brisa", "Tritão Recife", "Sereia Onda", "Tritão Secreto Maré"], gelo: ["Frígido Mestre Bjorn", "Yeti Mestre Uivo", "Frígida Sigrid", "Yeti Pingo", "Frígido Secreto Aurora"], lava: ["Salamandrino Mestre Brasa", "Diabrete Mestra Faísca", "Golem Basalto", "Salamandrina Rubi", "Diabrete Secreto Pavio"], sombra: ["Espírito Mestre Eco", "Cavaleiro Umbral Vigia", "Espírita Selene", "Alma Vela", "Espírito Secreto Véu"] };
+function isleSecretB(id) { return DUNG.some(d => d.isle === id && (S.rpg && S.rpg.done && S.rpg.done[d.id] > 0)); }
+function isleB(id) { const I = S.isles && S.isles[id]; return I ? (I.buyB || 0) : 0; }
+{ const mb0 = maxBuilders; maxBuilders = function () { if (!S || CUR === "home" || !ISLE_RES[CUR]) return mb0.apply(this, arguments); return 2 + Math.min(2, isleB(CUR)) + (isleSecretB(CUR) ? 1 : 0); }; }
+{ const cn0 = crewNames; crewNames = function () { if (CUR === "home" || !ISLE_CREW[CUR]) return cn0.apply(this, arguments); const L = ISLE_CREW[CUR]; return [L[0], L[1], ...L.slice(2, 2 + Math.min(2, isleB(CUR))), ...(isleSecretB(CUR) ? [L[4]] : [])]; }; }
+{ const os0 = openShop; openShop = function () {
+  if (CUR === "home" || !ISLE_RES[CUR]) return os0.apply(this, arguments);
+  openModal("Construtores da ilha", () => { const n = isleB(CUR), L = ISLE_CREW[CUR];
+    return `<p class="story" style="margin-top:0">Cada vila tem os <b>seus próprios construtores</b>. Aqui na ${ISLES[CUR].n} você começa com <b>2</b>, pode contratar mais <b>2</b> com gemas, e o <b>5º</b> chega quando você vencer uma <b>masmorra secreta</b> desta ilha (as entradas ficam espalhadas pelo mapa).</p>
+      <div class="card cost">${icon("gems")} Suas gemas: <b>${fmt(S.gems)}</b> · Construtores aqui: <b>${maxBuilders()}/5</b></div>` +
+      ISLE_BUILDER_GEMS.map((g, i) => `<div class="card li"><div class="pic" style="width:48px;height:48px">${icon("hammer")}</div><div class="g"><h3>${i + 3}º construtor · ${L[2 + i]}</h3><div class="muted">Mais uma obra ao mesmo tempo nesta ilha.</div></div>${i < n ? `<b class="ok" style="font:8px var(--pf)">✔ CONTRATADO</b>` : i === n ? `<button class="btn sm ${S.gems >= g ? "green" : ""}" ${S.gems >= g ? "" : "disabled"} onclick="buyIsleBuilder()">${icon("gems")} ${fmt(g)}</button>` : `<span class="muted">🔒 ${icon("gems")} ${fmt(g)}</span>`}</div>`).join("") +
+      `<div class="card li"><div class="pic" style="width:48px;height:48px">${icon("chest")}</div><div class="g"><h3>5º construtor · ${L[4]}</h3><div class="muted">${isleSecretB(CUR) ? "Libertado na masmorra secreta!" : "Preso numa masmorra desta ilha. Vença uma masmorra da ilha para libertá-lo."}</div></div>${isleSecretB(CUR) ? `<b class="ok" style="font:8px var(--pf)">✔ LIVRE</b>` : `<span class="muted">🔒</span>`}</div>`; });
+}; }
+function buyIsleBuilder(ok) {
+  const I = S.isles[CUR]; if (!I) return; const i = I.buyB || 0, g = ISLE_BUILDER_GEMS[i]; if (i >= 2) return;
+  if (S.gems < g) return fail("Gemas insuficientes.", "gems");
+  if (!ok) return askConfirm(`Contratar <b>${ISLE_CREW[CUR][2 + i]}</b> para a ${ISLES[CUR].n} por <b>${fmt(g)} gemas</b>?`, "buyIsleBuilder(true)");
+  S.gems -= g; I.buyB = i + 1; sfx("win"); toast(`${ISLE_CREW[CUR][2 + i]} chegou!`, "hammer"); changed(); openShop();
+}
+// acelerar obras com diamantes na aba dos construtores (com confirmação)
+function speedAsk(id) { const b = S.blds.find(x => x.id === id); if (!b || !b.until) return; const g = speedCost(b.until - now()); askConfirm(`Terminar agora <b>${B[b.type].n}</b> por <b>${g} gemas</b>?`, `closeModal();speedUp(${id});openCrew()`); }
+function speedAll(ok) {
+  const L = S.blds.filter(b => b.until && b.until > now()), g = L.reduce((s, b) => s + speedCost(b.until - now()), 0); if (!L.length) return;
+  if (!ok) return askConfirm(`Terminar <b>todas as ${L.length} obras</b> agora por <b>${g} gemas</b>?`, "speedAll(true)");
+  if (S.gems < g) return fail("Gemas insuficientes.", "gems");
+  S.gems -= g; L.forEach(b => b.until = now()); closeModal(); tick(); toast("Todas as obras terminadas!", "hammer"); sfx("win");
+}
+{ const oc0 = openCrew; openCrew = function () { oc0.apply(this, arguments); const f = modalFn;
+  modalFn = () => { let h = f(); const L = S.blds.filter(b => b.until && b.until > now());
+    L.forEach(b => { h = h.replace(`<div class="muted">Falta ${timer(b.until)}</div>`, `<div class="muted">Falta ${timer(b.until)}</div><button class="btn sm gem" style="margin:4px 0" onclick="speedAsk(${b.id})">${icon("gems")} Acelerar · ${speedCost(b.until - now())}</button>`); });
+    if (L.length > 1) h += `<button class="btn gem" style="margin-top:6px" onclick="speedAll()">${icon("gems")} Acelerar todas · ${L.reduce((s, b) => s + speedCost(b.until - now()), 0)}</button>`;
+    return h; }; last.modal = null; renderUI(); }; }
+
+/* ---------- heróis: ilha de cada um, preço, ordem, descanso ---------- */
+const HERO_HOME = { aldric: "home", lyra: "home", brom: "home", durgan: "mares", sylwen: "mares", grukk: "gelo", orin: "lava", vesper: "sombra", hilda: "gelo", zarek: "lava", corvin: "home" };
+const HERO_ORDER = ["aldric", "lyra", "durgan", "sylwen", "brom", "grukk", "orin", "vesper"];
+const HERO_UNLOCK_LVL = { aldric: 3, lyra: 5, brom: 8, durgan: 3, sylwen: 5, grukk: 3, orin: 3, vesper: 3, hilda: 4, zarek: 4 };
+const ISLE_CAP_LV = [0, 3000, 6000, 12000, 22000, 40000];
+{ const H2 = {}; HERO_ORDER.forEach(k => { if (HEROES[k]) H2[k] = HEROES[k]; }); for (const k in HEROES) if (!H2[k]) H2[k] = HEROES[k]; for (const k in HEROES) delete HEROES[k]; Object.assign(HEROES, H2); }
+for (const id in HEROES) { const L = HERO_UNLOCK_LVL[id]; if (!L) continue; const half = Math.round((HERO_HOME[id] === "home" ? CAP_BASE[L] : ISLE_CAP_LV[L]) / 2); HEROES[id].cost = { ouro: half, comida: half, madeira: half, pedra: half }; }
+{ const lk0 = heroLock; heroLock = function (id) { const l = lk0.apply(this, arguments); if (l) return l; const g = HERO_HOME[id]; if (g && g !== "home" && !S.heroes[id] && !(S.isles && S.isles[g])) return `Encontre na ${ISLES[g].n}`; if (g && g !== "home" && !S.heroes[id] && isleLvl(g) < HERO_UNLOCK_LVL[id]) return `Chega com o castelo da ${ISLES[g].n} no nível ${HERO_UNLOCK_LVL[id]}`; return ""; }; }
+{ const rh0 = recruitHero; recruitHero = function (id) { const g = HERO_HOME[id] || "home"; if (g !== CUR) return fail(`Vá até ${g === "home" ? "Nova Aurenhal" : "a " + ISLES[g].n} para recrutar ${shortName(id)}: ${HEROES[id].n.split(" ")[0]} protege aquela vila.`); return rh0.apply(this, arguments); }; }
+// cada herói vive (e protege) só a ilha dele
+{ const sp39 = spawnPeople; spawnPeople = function () { const r = sp39.apply(this, arguments); for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (p.hero && (HERO_HOME[p.hero] || "home") !== CUR) people.splice(i, 1); } try { poiSpawn(); } catch (e) {} return r; }; }
+function heroResting(h) { const o = S && S.heroes && S.heroes[h]; return !!(o && o.rest && o.rest > now()); }
+const restMs = h => (8 + 4 * ((S.heroes[h] && S.heroes[h].lvl) || 1)) * 60000;
+function heroRestCost(h) { const o = S.heroes[h]; return o && o.rest ? Math.max(1, Math.ceil((o.rest - now()) / 60000 / 2)) : 0; }
+function heroWake(h, ok) { const g = heroRestCost(h); if (!g) return; if (!ok) return askConfirm(`Recuperar <b>${shortName(h)}</b> agora por <b>${g} gemas</b>?`, `heroWake('${h}',true)`); if (S.gems < g) return fail("Gemas insuficientes.", "gems"); S.gems -= g; S.heroes[h].rest = 0; sfx("win"); changed(); openHero(h); }
+{ const eb39 = endBattle; endBattle = function (win) {
+  const dead = (BT && !BT.over && BT.units ? BT.units.filter(u => u.side === 0 && u.kind === "hero" && u.hp <= 0 && S.heroes[u.hero]).map(u => u.hero) : []);
+  const r = eb39.apply(this, arguments);
+  dead.forEach(h => { S.heroes[h].rest = now() + restMs(h); S.party = S.party.filter(x => x !== h); });
+  if (dead.length) { save(); setTimeout(() => toast(`${dead.map(shortName).join(" e ")} caiu na batalha e vai descansar.`, "heart"), 600); }
+  return r;
+}; }
+{ const tp0 = toggleParty; toggleParty = function (id) { if (!S.party.includes(id) && heroResting(id)) return fail(`${shortName(id)} está descansando.`); return tp0.apply(this, arguments); }; }
+
+/* ---------- equipamentos: 6 espaços, 7 raridades, +20, classes ---------- */
+ITEM_SLOTS.botas = { n: "Botas", ic: "boots" }; if (!SLOT_KEYS.includes("botas")) SLOT_KEYS.push("botas");
+ITEM_NAMES.botas = ["Botas", "Grevas", "Sapatos", "Botas Aladas"];
+RARITY.length = 0; RARITY.push("Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico", "Divino");
+const RAR_C = ["#9aa0aa", "#3cc84a", "#3a8ae8", "#a463ff", "#ffb020", "#f0443a", "#fff3c0"];
+const OLD2NEW = [0, 2, 3, 4, 5];
+const HERO_CLS = { aldric: "cav", lyra: "arq", brom: "gua", durgan: "gua", sylwen: "arq", grukk: "cav", orin: "mag", vesper: "lad", hilda: "arq", zarek: "gua", corvin: "cav" };
+const CLS = {
+  cav: { n: "Cavaleiro", g: { arma: "Espada do Rei", escudo: "Escudo Imperial", elmo: "Elmo do Comandante", armadura: "Armadura de Aço Real", botas: "Botas da Cavalaria", amuleto: "Medalhão da Coragem" } },
+  arq: { n: "Arqueiro", g: { arma: "Arco Élfico", escudo: "Aljava Encantada", elmo: "Capuz da Floresta", armadura: "Armadura de Couro Élfico", botas: "Botas da Agilidade", amuleto: "Amuleto da Precisão" } },
+  gua: { n: "Guardião", g: { arma: "Martelo dos Titãs", escudo: "Escudo da Fortaleza", elmo: "Elmo Inabalável", armadura: "Armadura da Montanha", botas: "Botas de Ferro", amuleto: "Anel da Resistência" } },
+  mag: { n: "Mago", g: { arma: "Cajado Arcano", escudo: "Grimório Selado", elmo: "Chapéu das Estrelas", armadura: "Manto do Arquimago", botas: "Sandálias do Éter", amuleto: "Orbe da Sabedoria" } },
+  lad: { n: "Ladino", g: { arma: "Adagas Gêmeas", escudo: "Capa de Fumaça", elmo: "Capuz das Sombras", armadura: "Couraça Silenciosa", botas: "Botas do Vento", amuleto: "Anel do Ladrão" } },
+};
+const CLS_SET = { cav: { n: "Conjunto do Rei Dragão", c: "#ffb020" }, arq: { n: "Conjunto do Falcão", c: "#3cc84a" }, gua: { n: "Conjunto da Montanha", c: "#8a96a6" }, mag: { n: "Conjunto Astral", c: "#7a9aff" }, lad: { n: "Conjunto da Noite", c: "#a463ff" } };
+const CLS_SET_B = [[2, "+10% de ataque", { atk: .1 }], [3, "+15% de vida", { hp: .15 }], [4, "+15% de defesa", { defP: .15 }], [5, "+10% de crítico", { crit: 10 }], [6, "Fúria: +20% de ataque e vida", { atk: .2, hp: .2 }]];
+const ADJ_R = ["Simples", "Reforçado", "Polido", "Encantado", "Lendário", "Mítico", "Divino"];
+{ const mi0 = makeItem; makeItem = function (slot, rar, set) {
+  const it = mi0.apply(this, arguments);
+  let nr = OLD2NEW[Math.max(0, Math.min(4, rar | 0))];
+  if (nr === 0 && Math.random() < .45) { nr = 1; ["atk", "hp", "def"].forEach(k => it[k] = Math.round((it[k] || 0) * 1.2)); }
+  if (nr === 5 && !set && Math.random() < .08) { nr = 6; ["atk", "hp", "def"].forEach(k => it[k] = Math.round((it[k] || 0) * 1.25)); it.crit = (it.crit || 0) + 4; }
+  it.rar = nr; it.v39 = 1;
+  if (!set) { const cls = Object.keys(CLS)[Math.floor(Math.random() * 5)]; it.cls = cls; it.n = CLS[cls].g[it.slot] + " " + ADJ_R[nr]; if (nr >= 2 && Math.random() < .5) it.cset = cls; }
+  if (it.slot === "botas") { it.hp = Math.round((it.hp || 8) * .6); it.crit = (it.crit || 0) + 2 + nr; it.def = Math.max(1, it.def || 1); }
+  return it;
+}; }
+const iCls = it => it.cls ? CLS[it.cls] : null;
+const fitsHero = (it, h) => !it.cls || it.cls === HERO_CLS[h];
+{ const eb0 = eqBonus; eqBonus = function (id) {
+  const o = eb0.apply(this, arguments);
+  eqItems(id).forEach(it => { const m = Math.floor((it.up || 0) / 5); if (m) { o.atkP += .02 * m; o.hpP += .02 * m; o.crit += m; } });
+  const n = {}; eqItems(id).forEach(it => { if (it.cset) n[it.cset] = (n[it.cset] || 0) + 1; });
+  for (const s in n) CLS_SET_B.forEach(([k, , p]) => { if (n[s] >= k) { o.atkP += p.atk || 0; o.hpP += p.hp || 0; o.crit += p.crit || 0; o.def += p.defP ? Math.round(o.def * p.defP) : 0; } });
+  return o;
+}; }
+upgradeItem = function (id) {
+  const it = S.items.find(i => i.id === id); if (!it) return;
+  if ((it.up || 0) >= 20) return fail("Este item já está no +20.");
+  if (maxLvl("ferraria") < upNeed(it)) return fail(`Precisa de Ferraria nível ${upNeed(it)}.`);
+  const c = upCost39(it); if (!canPay(c)) return fail("Recursos insuficientes.");
+  pay(c); it.up = (it.up || 0) + 1; dq("forge"); addXp(5 + it.up * 2);
+  toast(`${itemName(it)}!${it.up % 5 === 0 ? " Bônus novo liberado!" : ""}`, "hammer"); sfx(it.up % 5 === 0 ? "win" : "build"); changed();
+};
+function upCost39(it) { const u = (it.up || 0) + 1, k = (1 + it.rar * .45) * (u > 10 ? 2.2 : 1); return { ouro: Math.round(120 * u * k), pedra: Math.round(90 * u * k), ...(u > 10 ? { madeira: Math.round(80 * u * k) } : {}) }; }
+melt = (function (m0) { return function (id, ok) { const r = m0.apply(this, arguments); if (ok) { closeModal(); try { openArsenal(); } catch (e) {} } return r; }; })(melt);
+const powerOf = s => Math.round(s.atk * 3 + s.hp * .5 + s.def * 4 + s.crit * 2);
+const statsWith = (h, slot, itemId) => { const e = heroEq(h), keep = e[slot]; if (itemId == null) delete e[slot]; else e[slot] = itemId; const st = heroStats(h); if (keep == null) delete e[slot]; else e[slot] = keep; return st; };
+openEquip = function (hero, slot) {
+  if (!itemsOpen()) return fail("Os itens liberam no Castelo nível 4.");
+  openModal(`${shortName(hero)} · ${ITEM_SLOTS[slot].n}`, () => {
+    const h0 = S.heroes[hero]; h0.eq = h0.eq || {};
+    const cur = h0.eq[slot], base = heroStats(hero), list = S.items.filter(i => i.slot === slot && fitsHero(i, hero)).sort((a, b) => b.rar - a.rar || (b.up || 0) - (a.up || 0));
+    const diff = (a, b, k, suf) => { const d = b[k] - a[k]; return `<td>${a[k]}${suf || ""}</td><td>${b[k]}${suf || ""}</td><td style="color:${d > 0 ? "#2a9a3a" : d < 0 ? "#d03a3a" : "#888"}">${d > 0 ? "🟢 +" : d < 0 ? "🔴 " : ""}${d}${suf || ""}</td>`; };
+    return `<p class="muted" style="margin:0 0 8px">Só aparecem itens que <b>${shortName(hero)}</b> (${CLS[HERO_CLS[hero]] ? CLS[HERO_CLS[hero]].n : "herói"}) pode usar. Toque num item para comparar com o atual.</p>` +
+      (list.length ? list.map(it => { const o = itemOwner(it.id), st = statsWith(hero, slot, it.id), pw0 = powerOf(base), pw1 = powerOf(st);
+        return `<details class="card"><summary class="li" style="display:flex;gap:8px;align-items:center;cursor:pointer">${itemIcon(it)}<div class="g"><b class="rt${it.rar}">${itemName(it)}</b><div class="muted">${RARITY[it.rar]} · ${itemTxt(it)}${it.cset ? ` · <b style="color:${CLS_SET[it.cset].c}">${CLS_SET[it.cset].n}</b>` : ""}</div>${o && o !== hero ? `<div class="warn" style="margin:2px 0 0">⚠ Em uso por ${shortName(o)}</div>` : ""}</div><b style="color:${pw1 >= pw0 ? "#2a9a3a" : "#d03a3a"}">${pw1 >= pw0 ? "+" : ""}${pw1 - pw0}</b></summary>
+          <table class="cmp"><tr><th>Atributo</th><th>Atual</th><th>Novo</th><th>Diferença</th></tr><tr><td>Ataque</td>${diff(base, st, "atk")}</tr><tr><td>Defesa</td>${diff(base, st, "def")}</tr><tr><td>Vida</td>${diff(base, st, "hp")}</tr><tr><td>Crítico</td>${diff(base, st, "crit", "%")}</tr><tr><td><b>Poder</b></td>${diff({ p: pw0 }, { p: pw1 }, "p")}</tr></table>
+          ${cur === it.id ? `<button class="btn sm alt" onclick="unequip('${hero}','${slot}');openHero('${hero}')">Tirar</button>` : `<button class="btn sm green" onclick="equipAsk('${hero}',${it.id})">Equipar</button>`}</details>`; }).join("")
+        : `<div class="card muted">Nenhum item deste tipo para a classe de ${shortName(hero)}.${built("ferraria") ? "" : " Construa uma Ferraria (aba Militar) para forjar."}</div>`) +
+      `<button class="btn alt" onclick="openHero('${hero}')">Voltar</button>`;
+  });
+};
+function equipAsk(hero, itemId, ok) { const o = itemOwner(itemId); if (o && o !== hero && !ok) return askConfirm(`Este item está com <b>${shortName(o)}</b>. Transferir para <b>${shortName(hero)}</b>?`, `equipAsk('${hero}',${itemId},true)`); equip(hero, itemId); openHero(hero); }
+function equipBest(hero) {
+  const h = S.heroes[hero]; h.eq = h.eq || {};
+  SLOT_KEYS.forEach(sl => { const cand = S.items.filter(i => i.slot === sl && fitsHero(i, hero) && (!itemOwner(i.id) || itemOwner(i.id) === hero)); let best = h.eq[sl], bp = powerOf(statsWith(hero, sl, best == null ? null : best));
+    cand.forEach(i => { const p = powerOf(statsWith(hero, sl, i.id)); if (p > bp) { bp = p; best = i.id; } }); if (best != null) h.eq[sl] = best; });
+  sfx("build"); changed(); openHero(hero); toast("Melhores itens livres equipados!", "star");
+}
+function unequipAll(hero) { const h = S.heroes[hero]; if (h) h.eq = {}; changed(); openHero(hero); }
+function openHero(id) {
+  const H0 = HEROES[id]; if (!H0) return;
+  openModal(H0.n, () => {
+    const o = S.heroes[id], cls = CLS[HERO_CLS[id]];
+    if (!o) return `<div class="card">${H0.t}<br>${heroLock(id) ? `<div class="warn">🔒 ${heroLock(id)}</div>` : `<div class="cost" style="margin:4px 0">${costHtml(H0.cost)}</div><button class="btn" onclick="recruitHero('${id}')">Recrutar</button>`}</div><button class="btn alt" onclick="openHeroes()">Voltar</button>`;
+    const st = heroStats(id), eq = heroEq(id), best = Math.max(0, ...eqItems(id).map(i => i.rar));
+    const slot = sl => { const it = S.items.find(i => i.id === eq[sl]); return `<div class="hslot ${it ? "r" + it.rar : ""}" onclick="openEquip('${id}','${sl}')" title="${it ? itemName(it) : ITEM_SLOTS[sl].n}">${it ? icon(ITEM_SLOTS[sl].ic) : `<span style="opacity:.3">${icon(ITEM_SLOTS[sl].ic)}</span>`}${it && it.up ? `<i class="up">+${it.up}</i>` : ""}<small>${ITEM_SLOTS[sl].n}</small></div>`; };
+    const sets = {}; eqItems(id).forEach(i => { if (i.cset) sets[i.cset] = (sets[i.cset] || 0) + 1; });
+    const rest = heroResting(id);
+    return `<div class="muted" style="text-align:center">${H0.t} · Classe: <b>${cls ? cls.n : "—"}</b> · Vive em: <b>${ISLE_NM(HERO_HOME[id] || "home")}</b> · Raridade do melhor item: <b class="rt${best}">${RARITY[best]}</b></div>
+      <div class="hfig"><div class="hcol">${slot("arma")}${slot("escudo")}${slot("botas")}</div>
+        <div class="hpic ${best >= 4 ? "aura" + best : ""}">${cropImg(`hb:${id}:${JSON.stringify(gearLook(id))}`, unitSpr("x", 0, 0, id, 1.6).cv, 120)}</div>
+        <div class="hcol">${slot("elmo")}${slot("armadura")}${slot("amuleto")}</div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><b>Nível ${o.lvl}</b><b>⚔ Poder ${powerOf(st)}</b></div><div class="bar" style="margin:4px 0"><i style="width:${o.xp / (100 * o.lvl) * 100}%"></i></div>
+        <div class="muted">Vida <b>${st.hp}</b> · Ataque <b>${st.atk}</b> · Defesa <b>${st.def}</b> · Crítico <b>${st.crit}%</b> · Velocidade <b>${st.spd}</b></div>
+        <div class="muted"><b style="color:#7a3fc0">Habilidade ativa · ${H0.sk.n}:</b> ${H0.sk.d}</div><div class="muted"><b>Passiva:</b> ${H0.d}</div>
+        ${Object.keys(sets).map(s => `<div class="muted"><b style="color:${CLS_SET[s].c}">${CLS_SET[s].n} ${sets[s]}/6</b> · ${CLS_SET_B.map(([k, t]) => `<span style="opacity:${sets[s] >= k ? 1 : .45}">${k}: ${t}</span>`).join(" · ")}</div>`).join("")}</div>
+      ${rest ? `<div class="card warn">💤 Caiu na última batalha e está descansando: volta em ${timer(o.rest)} <button class="btn sm gem" onclick="heroWake('${id}')">${icon("gems")} ${heroRestCost(id)}</button></div>` : ""}
+      <div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn sm green" onclick="equipBest('${id}')">Equipar melhor</button><button class="btn sm alt" onclick="unequipAll('${id}')">Remover todos</button><button class="btn sm" onclick="openArsenal()">Aprimorar</button><button class="btn sm" onclick="openArsenal()">Inventário</button></div>
+      <div class="row" style="margin-top:6px">${heroBusy(id) ? (rest ? "" : `<span class="warn" style="margin:0">⛵ Em expedição</span>`) : `<button class="btn sm ${S.party.includes(id) ? "green" : "alt"}" onclick="toggleParty('${id}');openHero('${id}')">${S.party.includes(id) ? "✓ Na batalha" : "Levar à batalha"}</button>`}
+        ${S.leader === id ? `<span class="ok" style="font:8px var(--pf)">★ GUARDIÃO</span>` : `<button class="btn sm alt" onclick="setLeader('${id}');openHero('${id}')">Guardião</button>`}</div>
+      <button class="btn alt" style="margin-top:8px" onclick="openHeroes()">Voltar</button>`;
+  });
+}
+{ const oh39 = openHeroes; openHeroes = function () { oh39.apply(this, arguments); const f = modalFn;
+  modalFn = () => { let h = f();
+    for (const id in HEROES) { const o = S.heroes[id];
+      if (o) h = h.replace(`<h3>${HEROES[id].n}</h3>`, `<h3>${HEROES[id].n} <small class="muted">· ${ISLE_NM(HERO_HOME[id] || "home")}</small></h3>${heroResting(id) ? `<div class="warn">💤 Descansando · ${timer(o.rest)}</div>` : ""}<button class="btn sm" style="margin:2px 0 4px" onclick="openHero('${id}')">Ficha e equipamentos</button>`);
+      else h = h.replace(`<h3>${HEROES[id].n}</h3>`, `<h3>${HEROES[id].n} <small class="muted">· ${ISLE_NM(HERO_HOME[id] || "home")}</small></h3>`); }
+    return h; }; last.modal = null; renderUI(); }; }
+
+/* ---------- exército fixo automático e tropas que sobrevivem ---------- */
+armyFixTick = function (show) {
+  if (!S || !S.army || raidAnim || (BT && !BT.over) || quartelLvl() < 1) return;
+  for (const k in U) if (!isFinite(S.army[k])) S.army[k] = 0;
+  const F = fixOf(); if (!Object.keys(U).some(k => F[k] > 0)) return; F.on = true; let tot = 0;
+  for (const k in U) { if (quartelLvl() < U[k].q) continue; let need = Math.min(F[k] - S.army[k], armyCap() - armySize()); if (need <= 0) continue;
+    for (const r in U[k].cost) need = Math.min(need, Math.floor((S.res[r] || 0) / U[k].cost[r])); if (need > 0 && train(k, need, true)) tot += need; }
+  if (tot && show) toast(`Exército fixo: +${tot} tropas repostas`, "sword");
+};
+{ const fa0 = fixAdj; fixAdj = function () { const r = fa0.apply(this, arguments); const F = fixOf(); F.on = Object.keys(U).some(k => F[k] > 0); armyFixTick(true); return r; }; }
+
+/* ---------- navio: 2 estágios para todas as vilas; ilhas liberam com o navio ---------- */
+B.doca.max = 1;
+{ const rqM = ISLES.mares.req, rqG = ISLES.gelo.req;
+  ISLES.mares.req = () => TEST || !!(S.isles && S.isles.mares) || (!!S.flags.shipFixed && rqM());
+  ISLES.mares.lock = "Conserte o Navio Real em Nova Aurenhal (troque as tábuas): ele leva até a Ilha das Sereias.";
+  ISLES.gelo.req = () => TEST || !!(S.isles && S.isles.gelo) || (!!S.flags.coralHull && won("s10"));
+  ISLES.gelo.lock = "Reforce o Navio Real com Escamas de Sereia (2º estágio) depois de derrotar Nerissa.";
+}
+function shipStage() { return S.flags.coralHull ? 2 : S.flags.shipFixed ? 1 : 0; }
+function maxLvlHtml(b) {
+  if (b.type === "castelo" && CUR === "home" && b.lvl < 10) return `<div class="card warn"><h3>Próximos níveis bloqueados</h3>Os níveis ${b.lvl + 1} a 10 do castelo liberam quando você chegar à <b>Ilha de Lava</b>: lá você consegue a <b>Obsidiana</b> que o castelo precisa para crescer.</div>`;
+  if (b.type === "doca") return `<div class="card"><h3>${icon("ship")} Navio Real · estágio ${shipStage()}/2</h3><div class="muted">${shipStage() === 0 ? "Quebrado: troque as tábuas para chegar à Ilha das Sereias." : shipStage() === 1 ? "Reconstruído: navega até a Ilha das Sereias. Reforce com Escamas de Sereia para atravessar o mar congelado." : "Reforçado com Escamas de Sereia: chega à Ilha de Gelo."} O navio é o mesmo em todas as vilas.</div></div>`;
+  return `<div class="card ok"><h3>Nível máximo!</h3></div>`;
+}
+
+/* ---------- ilhas: lagos das sereias, portal, Valdric congelado, masmorras ---------- */
+const MARES_POOLS = [[24.5, 5.5], [24.5, 13.5], [5.5, 24.5], [13.5, 24.5], [24.5, 21]];
+{ const iw0 = isWaterM; isWaterM = function (id, x, y) { if (id === "mares" && (x >= 22 || y >= 22) && MARES_POOLS.some(([a, b]) => (x + .5 - a) ** 2 + (y + .5 - b) ** 2 <= 3.4)) return true; return iw0.apply(this, arguments); }; }
+const POI_SPOTS = { home: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], mares: [[26, 9], [26, 18], [9, 26], [18, 26], [25, 25]], gelo: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], lava: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], sombra: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]] };
+function poiList() {
+  const L = [], spots = POI_SPOTS[CUR] || [];
+  DUNG.filter(d => d.isle === CUR && (d.cat === "dg" || d.cat === "ru")).slice(0, spots.length).forEach((d, i) => L.push({ id: "d:" + d.id, x: spots[i][0], y: spots[i][1], d }));
+  if (CUR === "gelo" && !S.flags.valFree) L.push({ id: "val", x: 17.5, y: 6.5 });
+  return L;
+}
+function poiSpawn() {
+  const want = poiList(), ids = new Set(want.map(w => w.id));
+  for (let i = people.length - 1; i >= 0; i--) if (people[i].poi && !ids.has(people[i].poi.id)) people.splice(i, 1);
+  want.forEach(w => { if (people.some(p => p.poi && p.poi.id === w.id)) return;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) try { DECOR.delete((Math.floor(w.x) + dx) + "," + (Math.floor(w.y) + dy)); } catch (e) {}
+    POI_BY[w.id] = w; people.push({ poi: w, kind: "#poi:" + w.id, name: w.d ? w.d.n : "Valdric congelado", x: w.x + .5, y: w.y + .5, path: [], step: 0, wait: 1e12, carry: null }); });
+  // sereias moram nos lagos
+  if (CUR === "mares") people.forEach((p, i) => { if (!p.poi && !p.hero && !p.crew && !p.occ && FOLK.mares[p.kind] && FOLK.mares[p.kind].type === "sereia" && !p.pool) { const [a, b] = MARES_POOLS[i % MARES_POOLS.length]; p.pool = 1; p.x = a + (Math.random() - .5) * 1.2; p.y = b + (Math.random() - .5) * 1.2; p.path = []; p.wait = 1e12; } });
+}
+function poiSprite(w) {
+  const T = Math.floor(performance.now() / 300) % 2;
+  if (w.id === "val") return pxSprite("poi:val:" + T, 90, 120, 45, 104, c => {
+    const s = chibiSprite({ type: "mago", body: "#3a5ae0", trim: "#e8f6ff", cape: "#1a2a6a", beard: "#f4f4f8", nocrown: 1 }, 0, 0, 1.3);
+    c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h);
+    poly(c, [[-26, 8], [-30, -60], [-12, -86], [16, -84], [30, -56], [26, 8], [0, 16]], "rgba(150,220,255,.55)", OL);
+    poly(c, [[-26, 8], [-30, -60], [-12, -86], [-6, -40]], "rgba(255,255,255,.35)");
+    seg(c, [-14, -70], [-4, -40], "#ffffff", 1.4); seg(c, [12, -60], [18, -30], "#e8f8ff", 1); if (T) ell(c, 14, -74, 3, 3, "#ffffff");
+  });
+  const d = w.d, ru = d.cat === "ru", lock = !dgOk(d), done = S.rpg && S.rpg.done && S.rpg.done[d.id] > 0;
+  return pxSprite("poi:" + d.id + ":" + lock + ":" + done + ":" + T, 120, 120, 60, 96, c => {
+    const rock = { home: "#7a7a8a", mares: "#c8a870", gelo: "#a8c8e8", lava: "#3a2e2e", sombra: "#3a3448" }[CUR] || "#7a7a8a";
+    if (ru) { box(c, 34, 18, 10, "#8a8498", 0, 0, "#a8a4b8"); [[-24, -4], [24, -4], [-12, 8], [12, 8]].forEach(([x, y]) => box(c, 5, 3, 34, "#b8b4c8", x, y, "#d8d4e8")); poly(c, [[-30, -38], [30, -38], [26, -46], [-26, -46]], "#9a94a8", OL); poly(c, [[-10, -2], [10, -2], [10, -24], [0, -30], [-10, -24]], "#1a1424", OL); }
+    else { poly(c, [[-48, 8], [-40, -28], [-18, -56], [16, -60], [42, -30], [48, 8], [0, 22]], rock, OL); poly(c, [[-40, -28], [-18, -56], [16, -60], [-4, -30]], hx(rock, .2)); poly(c, [[-16, 8], [-16, -20], [0, -32], [16, -20], [16, 8]], "#0e0a12", OL);
+      seg(c, [-18, 8], [-18, -22], "#6a4a22", 3); seg(c, [18, 8], [18, -22], "#6a4a22", 3); seg(c, [-20, -22], [20, -22], "#6a4a22", 3);
+      [[-22, -12], [22, -12]].forEach(([x, y]) => { seg(c, [x, y + 14], [x, y - 2], "#5a3a1a", 2); ell(c, x, y - 5, 3, 4, T ? "#ffd23f" : "#ff8a20"); }); ell(c, 0, -8, 6, 4, lock ? "rgba(120,120,140,.6)" : "rgba(255,80,60,.55)"); }
+    // estandarte com o símbolo
+    seg(c, [36, 10], [36, -58], "#5a3a1a", 2); poly(c, [[36, -58], [58, -54], [36, -46]], lock ? "#8a8a96" : done ? "#3cc84a" : ru ? "#ffd23f" : "#f0443a", OL);
+  });
+}
+// desenha os pontos especiais no lugar das pessoas
+const POI_BY = {};
+{ const ps0 = personSpr; personSpr = function (kind) { if (typeof kind === "string" && kind.startsWith("#poi:") && POI_BY[kind.slice(5)]) return poiSprite(POI_BY[kind.slice(5)]); return ps0.apply(this, arguments); }; }
+{ const pi39 = personInfo; personInfo = function (p) {
+  if (p && p.poi) { const w = p.poi; setTimeout(() => safe("local", () => openPoi(w.id)), 10); return w.d ? w.d.n : "Valdric congelado"; }
+  if (p && p.pool) return `${p.name} · nadando no lago`;
+  return pi39.apply(this, arguments);
+}; }
+function openPoi(id) {
+  if (id === "val") return valFrozen();
+  const d = DUNG.find(x => "d:" + x.id === id); if (!d) return;
+  const ok = dgOk(d), n = (S.rpg.done && S.rpg.done[d.id]) || 0;
+  openModal(d.n, () => `<div class="card"><h3>${d.cat === "ru" ? "🏛 Ruína antiga" : "⚔ Masmorra inimiga"} · ${"★".repeat(d.tier)}</h3><p class="story" style="margin:4px 0">${d.s}</p>
+    ${d.relic ? `<div class="muted">Tesouro: ${S.rpg.relic[d.id] ? "<b>já levado</b>" : `<b class="rt4">${d.relic.n}</b>`}</div>` : ""}${n ? `<div class="muted">Vencida ${n}x</div>` : ""}
+    ${CUR !== "home" && !isleSecretB(CUR) ? `<div class="muted">🔑 Um construtor desta ilha está preso numa masmorra daqui. Vença para libertá-lo!</div>` : ""}
+    ${ok ? `<button class="btn green" style="margin-top:6px" onclick="dgOpen(dgById('${d.id}'))">Entrar</button>` : `<div class="warn">🔒 ${d.lock}</div>`}</div>`);
+}
+// portal arcano do outro lado da ilha (o navio fica em cima, o portal embaixo)
+{ const pf0 = placeFree; placeFree = function (type) {
+  if (type === "portal" && CUR === "gelo") { for (const [x, y] of [[CX, 21], [CX - 2, 21], [CX + 2, 21], [CX, 19], [CX - 3, 19], [CX + 3, 19], [CX, 17]]) if (canPlaceFp(x, y, fpOf("portal"), undefined, "portal")) { const b = { id: S.nextId++, type, x, y, lvl: 1, until: 0, stored: 0, last: now() }; S.blds.push(b); dirtyGround = true; for (const k in last) delete last[k]; changed(); return b; } }
+  return pf0.apply(this, arguments);
+}; }
+function movePortal39() {
+  if (CUR !== "gelo" || S.flags.portal39) return; const p = S.blds.find(b => b.type === "portal"); if (!p) return;
+  S.flags.portal39 = 1; if (p.y >= 17) return;
+  const old = { x: p.x, y: p.y }; p.x = -50; p.y = -50;
+  for (const [x, y] of [[CX, 21], [CX - 2, 21], [CX + 2, 21], [CX, 19], [CX - 3, 19], [CX + 3, 19], [CX, 17]]) if (canPlaceFp(x, y, fpOf("portal"), undefined, "portal")) { p.x = x; p.y = y; dirtyGround = true; save(); return; }
+  p.x = old.x; p.y = old.y;
+}
+
+/* ---------- menu lateral retrátil ---------- */
+const SIDE_CATS = [["Recompensas", ["bNews", "bChest"]], ["Gerenciamento", ["bCrew", "bHome"]], ["Combate", ["bLoot", "bArena", "bRaid"]], ["Exploração", ["bAdv", "bSail", "bGate"]], ["Comércio", ["bTrader", "bShip"]], ["Perfil", ["bAcct"]]];
+function sideBuild() {
+  const side = $("side"); if (!side || side.dataset.v39) return; side.dataset.v39 = 1;
+  const inner = document.createElement("div"); inner.className = "sidein";
+  SIDE_CATS.forEach(([n, ids]) => { const sec = document.createElement("div"); sec.className = "sidesec"; sec.innerHTML = `<div class="sidehd">${n}</div>`; const g = document.createElement("div"); g.className = "sidegrid"; ids.forEach(id => { const b = $(id); if (b) g.appendChild(b); }); sec.appendChild(g); inner.appendChild(sec); });
+  [...side.querySelectorAll(":scope > .sbtn")].forEach(b => inner.querySelector(".sidegrid").appendChild(b));
+  side.appendChild(inner);
+  const tog = document.createElement("button"); tog.id = "sideTog"; tog.innerHTML = `<span class="ar">◀</span><span class="sdot"></span>`; tog.onclick = e => { e.stopPropagation(); sideOpen(!document.body.classList.contains("sideOpen")); }; side.appendChild(tog);
+  ["pointerdown", "mousedown", "touchstart", "wheel"].forEach(ev => side.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  inner.addEventListener("click", e => { if (e.target.closest(".sbtn")) setTimeout(() => sideOpen(false), 120); });
+  document.addEventListener("pointerdown", e => { if (document.body.classList.contains("sideOpen") && !side.contains(e.target)) sideOpen(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sideOpen")) sideOpen(false); });
+  const hb = $("bHome"); if (hb && !hb.textContent.trim()) hb.innerHTML = `${icon("castle")}CASTELO`;
+}
+function sideOpen(on) { document.body.classList.toggle("sideOpen", on); try { sfx(on ? "click" : "click"); } catch (e) {} }
+function sideFix() { const side = $("side"); if (!side) return; const grids = side.querySelectorAll(".sidegrid"); SIDE_CATS.forEach(([, ids], i) => ids.forEach(id => { const b = $(id); if (b && grids[i] && b.parentNode !== grids[i]) grids[i].appendChild(b); })); side.querySelectorAll(":scope > .sbtn").forEach(b => grids[grids.length - 1] && grids[grids.length - 1].appendChild(b)); }
+setInterval(() => { try { sideBuild(); sideFix(); const side = $("side"); if (!side) return; const dot = [...side.querySelectorAll(".sbtn .dot")].some(d => d.offsetParent !== null || d.closest(".sbtn").style.display !== "none"); side.classList.toggle("hasdot", dot); side.classList.toggle("pulse", !!(S.raid && S.raid.at - now() < RAID_WARN) || chestReady()); } catch (e) {} }, 700);
+
+/* ---------- botão de ajuda (?) em cada janela ---------- */
+const HELP = {
+  "HERÓIS": "Cada herói vive numa ilha e protege só aquela vila, mas todos podem ir juntos para a Campanha e as masmorras. Toque em <b>Ficha e equipamentos</b> para ver os 6 espaços, comparar itens e usar <b>Equipar melhor</b>. Se um herói cair numa batalha, ele descansa um tempo (dá para acelerar com diamantes).",
+  "EXÉRCITO": "Treine tropas no Quartel. No <b>Exército fixo</b>, escolha quantas tropas quer ter sempre: o quartel repõe sozinho, sem precisar ligar nada. As tropas que sobrevivem às batalhas voltam para casa.",
+  "CONSTRUTORES": "Cada vila tem os seus construtores. Toque em <b>Acelerar</b> numa obra para terminar com diamantes (sempre pede confirmação), ou em <b>Acelerar todas</b>.",
+  "ARSENAL": "Itens têm 7 raridades: Comum, Incomum, Raro, Épico, Lendário, Mítico e Divino. Aprimore até <b>+20</b> na Ferraria: nos níveis +5, +10, +15 e +20 o item ganha um bônus extra. Cada item serve para uma classe de herói.",
+  "AVENTURAS": "As masmorras e ruínas agora também ficam <b>no mapa de cada ilha</b>, fora das muralhas: toque na entrada (caverna com tochas ou ruína com colunas) para entrar.",
+  "CAMPANHA": "Vença as fases para avançar na história. Os heróis que caírem descansam depois da batalha.",
+  "MISSÕES": "A missão principal fica no topo. Conquistas e pedidos da taverna dão recompensas extras.",
+  "LOJA": "Gemas compram construtores. Cada vila tem a sua própria equipe.",
+  "CONSTRUTORES DA ILHA": "Cada ilha começa com 2 construtores. Compre mais 2 com gemas; o 5º está preso numa masmorra da ilha.",
+  "_": "Cada ilha tem a sua própria moeda, comida, madeira, pedra e os seus recursos especiais, que aparecem no topo quando você está lá. Os ataques também são de cada vila.",
+};
+function helpOpen() { const t = ($("mtitle").textContent || "").trim(); const h = HELP[t] || HELP._; jasSay(h, `<button class="btn green" onclick="jasClose()">Entendi</button>`); }
+setInterval(() => { try { const mt = $("mtitle"); if (mt && !$("helpQ")) { const b = document.createElement("button"); b.id = "helpQ"; b.className = "helpq"; b.textContent = "?"; b.onclick = e => { e.stopPropagation(); helpOpen(); }; mt.parentNode.insertBefore(b, mt.nextSibling); } } catch (e) {} }, 1000);
+
+/* ---------- ID do jogador ---------- */
+function playerId() { const src = (typeof CLOUD !== "undefined" && CLOUD.uid) || S.owner || S.vid || "x"; let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); } return "AU-" + ((h >>> 0).toString(36).toUpperCase().padStart(7, "0")).slice(0, 7); }
+{ const oa0 = openAccount; openAccount = function () { oa0.apply(this, arguments); const f = modalFn; modalFn = () => `<div class="card"><h3>Seu ID de jogador</h3><div style="font:12px var(--pf);margin:4px 0">${playerId()}</div><div class="muted">Cada jogador tem um ID diferente.</div></div>` + f(); last.modal = null; renderUI(); }; }
+// tutorial em outro aparelho: vila nova que ainda está no começo não pergunta qual manter
+{ const if0 = isFresh; isFresh = function (s) { if (if0.apply(this, arguments)) return true; try { s = canon(s); return !s.owner && s.lvl <= 4 && !Object.keys(s.missions || {}).length && !(s.isles && Object.keys(s.isles).length); } catch (e) { return false; } }; }
+
+/* ---------- estilos ---------- */
+{ const st = document.createElement("style"); st.textContent = `
+#side{position:fixed!important;right:0!important;top:50%!important;left:auto!important;transform:translate(100%,-50%);transition:transform .25s ease;z-index:6;display:block!important;max-height:calc(100vh - 190px);flex-wrap:nowrap!important;gap:0!important}
+body.sideOpen #side{transform:translate(0,-50%)}
+#side .sidein{background:linear-gradient(#5a3a22,#3e2614);border:3px solid #f2c444;border-right:0;box-shadow:inset 0 0 0 2px #24142a,-4px 4px 0 rgba(0,0,0,.3);padding:6px 6px 4px;max-height:calc(100vh - 190px);overflow-y:auto;border-radius:6px 0 0 6px;image-rendering:pixelated}
+#side .sidesec{margin-bottom:4px}#side .sidehd{font:7px var(--pf);color:#f2c444;text-align:center;margin:2px 0 3px;text-shadow:1px 1px 0 #24142a}
+#side .sidegrid{display:grid;grid-template-columns:repeat(2,58px);gap:5px}
+#side .sbtn{width:58px!important;min-height:56px!important;font-size:7px!important;transition:transform .08s,box-shadow .15s}
+#side .sbtn img{width:30px!important;height:30px!important}
+#side .sbtn:hover{box-shadow:0 0 0 2px #ffd23f,0 0 10px #ffd23f}#side .sbtn:active{transform:scale(.93)}
+#sideTog{position:absolute;left:-30px;top:50%;transform:translateY(-50%);width:30px;height:58px;background:linear-gradient(#5a3a22,#3e2614);border:3px solid #f2c444;border-right:0;border-radius:8px 0 0 8px;color:#ffd23f;font:12px var(--pf);cursor:pointer;box-shadow:-3px 3px 0 rgba(0,0,0,.3)}
+#sideTog .ar{display:inline-block;transition:transform .25s}body.sideOpen #sideTog .ar{transform:rotate(180deg)}
+#sideTog .sdot{position:absolute;top:-5px;left:-5px;width:12px;height:12px;border-radius:50%;background:#f0443a;border:2px solid #24142a;display:none}
+#side.hasdot #sideTog .sdot{display:block}#side.pulse:not(.x) #sideTog{animation:spulse 1.2s infinite}
+@keyframes spulse{50%{box-shadow:-3px 3px 0 rgba(0,0,0,.3),0 0 14px #ffd23f}}
+@media (max-width:760px){#side .sidegrid{grid-template-columns:repeat(2,50px)}#side .sbtn{width:50px!important;min-height:48px!important;font-size:6px!important}#side .sbtn img{width:24px!important;height:24px!important}#side,#side .sidein{max-height:calc(100vh - 150px)}}
+.helpq{margin-left:8px;width:26px;height:26px;border-radius:50%;background:#3a8ae8;color:#fff;border:2px solid #24142a;font:11px var(--pf);cursor:pointer;box-shadow:0 2px 0 #24142a;vertical-align:middle}
+.slot.r0,.hslot.r0{box-shadow:inset 0 0 0 3px #9aa0aa}.slot.r1,.hslot.r1{box-shadow:inset 0 0 0 3px #3cc84a}.slot.r2,.hslot.r2{box-shadow:inset 0 0 0 3px #3a8ae8}.slot.r3,.hslot.r3{box-shadow:inset 0 0 0 3px #a463ff}.slot.r4,.hslot.r4{box-shadow:inset 0 0 0 3px #ffb020,0 0 8px #ffb020}.slot.r5,.hslot.r5{box-shadow:inset 0 0 0 3px #f0443a,0 0 10px #f0443a}.slot.r6,.hslot.r6{box-shadow:inset 0 0 0 3px #fff3c0,0 0 12px #ffd23f;background:linear-gradient(#fffbe8,#ffe8a0)}
+.rt0{color:#7a808a}.rt1{color:#2a9a3a}.rt2{color:#2a6ad8}.rt3{color:#8a3ae0}.rt4{color:#d88a00}.rt5{color:#d0302a}.rt6{color:#c89a00;text-shadow:0 0 6px #ffe080}
+.hfig{display:flex;justify-content:center;align-items:center;gap:10px;margin:8px 0}.hcol{display:flex;flex-direction:column;gap:6px}
+.hslot{position:relative;width:58px;height:58px;background:#3e2a1c;border:2px solid #24142a;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}.hslot img{width:30px;height:30px}.hslot small{font:6px var(--pf);color:#f2c444;margin-top:2px}.hslot .up{position:absolute;right:2px;top:2px;font:7px var(--pf);color:#7dff8a;font-style:normal}
+.hpic{width:140px;height:150px;display:flex;align-items:center;justify-content:center;background:radial-gradient(#ffe8a0,#f2c444 60%,#c88a20);border:3px solid #24142a;border-radius:8px;animation:hbob 1.6s ease-in-out infinite}
+.hpic.aura4{box-shadow:0 0 16px #ffb020}.hpic.aura5{box-shadow:0 0 20px #f0443a}.hpic.aura6{box-shadow:0 0 24px #fff3c0,0 0 40px #ffd23f}
+@keyframes hbob{50%{transform:translateY(-3px)}}
+table.cmp{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0}table.cmp td,table.cmp th{border-bottom:1px solid rgba(0,0,0,.12);padding:2px 4px;text-align:center}
+`; document.head.appendChild(st); }
+{ const di1 = drawIcon; drawIcon = function (c, k, x, y, s) { if (k !== "boots") return di1.apply(this, arguments); c.save(); c.translate(x, y); c.scale(s / 32, s / 32); poly(c, [[-8, -13], [2, -13], [2, 4], [12, 6], [13, 12], [-8, 12]], "#8a5a2a", OL); poly(c, [[-8, -13], [2, -13], [2, -9], [-8, -9]], "#ffd23f"); poly(c, [[-8, 9], [13, 9], [13, 12], [-8, 12]], "#3a2414"); c.restore(); }; }
+
+/* ---------- saves ---------- */
+function init39(s) {
+  if (!s) return s; s.flags = s.flags || {}; if (s.flags.v39) return s; s.flags.v39 = 1;
+  (s.items || []).forEach(it => { if (!it.v39) { it.rar = OLD2NEW[Math.max(0, Math.min(4, it.rar | 0))]; it.v39 = 1; } });
+  for (const k in (s.army || {})) if (!isFinite(s.army[k])) s.army[k] = 0;
+  s.wallet = s.wallet || {};
+  const r = s.res || {}, t = typeof TEST !== "undefined" && TEST;
+  ["mares", "gelo", "lava", "sombra"].forEach(id => { if (s.wallet[id]) return; const have = s.isles && s.isles[id];
+    const g = t ? 50000 : have ? 4000 : 1500, w = s.wallet[id] = {}; BASE4.forEach(k => w[k] = t ? 50000 : Math.max(g, Math.round(Math.min(r[k] || 0, 200000) * (have ? .3 : 0)))); });
+  const C = s.coin || {}; [["marcas", "gelo"], ["brasoes", "lava"], ["ecos", "sombra"]].forEach(([k, id]) => { if (C[k]) { s.wallet[id].ouro += C[k]; C[k] = 0; } });
+  return s;
+}
+{ const ng39 = newGame; newGame = function () { const s = ng39.apply(this, arguments); return init39(s); }; }
+{ const mg39 = migrate; migrate = function () { return init39(mg39.apply(this, arguments)); }; }
+setInterval(() => { try { movePortal39(); } catch (e) {} }, 2500);
 
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
