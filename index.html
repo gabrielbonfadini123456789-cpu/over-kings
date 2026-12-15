@@ -328,7 +328,7 @@ body.atk #hud-bot,body.atk #side,body.atk #quest,body.atk #placebar{display:none
    ===================================================================== */
 const TEST = false;   // true só na versão de TESTE (artefato separado): vila pronta no máximo, save separado, sem nuvem
 const SAVE_KEY = TEST ? "overkings_test" : "overkings_save", SAVE_VER = 4;   // chave fixa do jogo de verdade: nunca mudar entre versões
-const N = 22, TW = 96, TH = 48, PX = 2;   // mapa N×N; cada "pixel" da arte = 2 unidades
+const N = 28, TW = 96, TH = 66, PX = 2;   // mapa N×N; cada "pixel" da arte = 2 unidades
 const CX = 10, CY = 10;                    // castelo ocupa (10..11, 10..11)
 const CHEST = { x: 9, y: 12 };
 const MAX_BUILDERS = 2, ENERGY_MAX = 10, ENERGY_MS = 2 * 60 * 1000;
@@ -436,7 +436,7 @@ function isWaterM(id, x, y) {
   if (id === "gelo") return y <= 1 || x <= 1 || (x - 5) * (x - 5) + (y - 15) * (y - 15) <= 3.2;
   if (id === "lava") return y <= 1 || x <= 1 || (x - 16) * (x - 16) + (y - 15) * (y - 15) <= 4.2;   // mar e lago de magma
   if (id === "sombra") return y <= 1 || x <= 1 || (x - 5) * (x - 5) + (y - 15) * (y - 15) <= 3.6;   // pântano escuro
-  return y <= 1;
+  return y <= 1 || ((x >= 22 || y >= 22) && (x - 24) * (x - 24) + (y - 23) * (y - 23) * 1.4 <= 5);
 }
 function homeBlds() { return CUR === "home" || !HOME ? S.blds : HOME.blds; }
 function isleBlds(id) { return id === CUR ? S.blds : id === "home" ? HOME.blds : S.isles[id] ? S.isles[id].blds : []; }
@@ -554,13 +554,14 @@ function waterOK(x, y) {   // água rasa perto da margem, alinhada com o territ�
   return (dx <= r && dy <= r + 6) || (dy <= r && dx <= r + 6);
 }
 function genDecorFor(id) {
-  const M = new Map(), r = rng(id === "home" ? 7 : id === "mares" ? 17 : id === "gelo" ? 27 : id === "lava" ? 37 : 47);
+  const sd = id === "home" ? 7 : id === "mares" ? 17 : id === "gelo" ? 27 : id === "lava" ? 37 : 47, M = new Map(), r0 = rng(sd), r1 = rng(sd + 1000);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const old = x < 22 && y < 22, r = old ? r0 : r1;   // a parte antiga do mapa continua igual
     const v = r(), v2 = r();
     if (isWaterM(id, x, y)) continue;
     const dm = Math.max(Math.abs(x + .5 - (CX + 1)), Math.abs(y + .5 - (CY + 1)));
     if (dm < 2.6) continue;
-    const p = dm > 8.5 ? .72 : dm > 4.5 ? .3 : .07;
+    const p = !old ? .45 : dm > 8.5 ? .72 : dm > 4.5 ? .3 : .07;
     if (v < p) M.set(x + "," + y, { x, y, kind: id === "mares" ? (v2 < .12 ? "rock" : v2 < .55 ? "palm" : "bamboo") : id === "gelo" ? (v2 < .2 ? "icerock" : "snowpine") : id === "lava" ? (v2 < .45 ? "lavarock" : "ashtree") : id === "sombra" ? (v2 < .25 ? "tomb" : "deadtree") : (v2 < .12 ? "rock" : v2 < .5 ? "pine" : "tree"), v: r() });
   }
   return M;
@@ -1198,7 +1199,7 @@ function canPay(c) { for (const k in c) { if (k === "gems") { if (S.gems < c[k])
 function pay(c) { for (const k in c) { if (k === "gems") S.gems -= c[k]; else S.res[k] -= c[k]; } }
 function give(r) { for (const k in r) { if (k === "gems") S.gems += r[k]; else S.res[k] = (S.res[k] || 0) + r[k]; } }
 function speedCost(ms) { return Math.max(1, Math.ceil(ms / 60000)); }
-function terrR() { return 3.5 + Math.min(7, mapLvl()); }   // o mapa já fica todo dentro do território a partir do 7
+function terrR() { const L = mapLvl(); if (CUR !== "home") return 3.5 + L + Math.max(0, L - 3) * 1.5; return 3.5 + Math.min(7, L) + Math.max(0, L - 7) * 2; }   // o mapa já fica todo dentro do território a partir do 7
 function inTerr(x, y) { const r = terrR(); return Math.abs(x + 0.5 - (CX + 1)) <= r && Math.abs(y + 0.5 - (CY + 1)) <= r; }
 const isWater = (x, y) => isWaterM(CUR, x, y);
 function bldAt(x, y, ignore) { return S.blds.find(b => { if (b.id === ignore) return false; const f = fpOf(b.type); return x >= b.x && x < b.x + f && y >= b.y && y < b.y + f; }); }
@@ -6136,9 +6137,11 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 36;
+const NEWS_V = 38;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 38, t: "Novidades da versão 38: cada ilha com a sua economia", l: ["Cada ilha agora tem os <b>seus 4 recursos</b>, que aparecem no topo da tela quando você está lá:", "<b>Ilha das Sereias</b>: Escamas de Sereia, Pérolas de Maré, Corais Mágicos e Cristais Marítimos.", "<b>Ilha de Gelo</b>: Cristais de Gelo, Minerais Congelados, Gelo Eterno e Pedras Boreais.", "<b>Ilha de Lava</b>: Obsidiana, Minério de Brasa, Núcleos de Magma e Pedras Vulcânicas.", "<b>Ilha das Sombras</b>: Essência Umbral, Pedras Espectrais, Cristais Sombrios e Relíquias Antigas.", "<b>12 construções novas</b> (3 em cada ilha) produzem esses recursos: Ninho de Escamas, Recife Mágico, Gruta de Cristal Marinho, Mina Congelada, Poço de Gelo Eterno, Pedreira Boreal, Mina de Brasa, Poço de Núcleos, Pedreira Vulcânica, Jardim Espectral, Fenda Sombria e Escavação de Ruínas.", "A <b>reputação</b> com o povo de cada ilha libera as construções: a 2ª quando eles ficam <b>Neutros</b> e a 3ª quando ficam <b>Amigáveis</b>.", "O castelo de cada ilha agora <b>evolui com os recursos dela</b>.", "A câmera ficou <b>ainda mais de cima</b>."] },
+  { v: 37, t: "Novidades da versão 37: Aurenhal reformulado", l: ["<b>Câmera mais de cima</b>: agora dá para ver o que fica atrás das construções.", "<b>Vila maior</b>: o mapa cresceu para o leste e para o sul, com um lago novo. Nos níveis 8, 9 e 10 o território vai muito mais longe, e as ilhas também crescem mais.", "<b>Cada ilha com o seu povo</b>: Sereias e Tritões na Ilha das Sereias, Frígidos e Yetis na Ilha de Gelo, Salamandrinos, Diabretes e Golems na Ilha de Lava, Espíritos e Cavaleiros Umbrais na Ilha das Sombras.", "<b>Inimigos novos</b>: Feiticeiros-Corvo, Piratas, Corsários da Névoa, Saqueadores Glaciais, Legião das Cinzas, Legião dos Mortos e a bruxa Nerissa com visual próprio.", "Nas ilhas ocupadas os <b>invasores patrulham</b> a ilha até você libertá-la.", "<b>15 cenas animadas da história</b>: a ponte, Corvin, o navio, as escamas, cada ilha, o Coração rachado, Valdric, os estilhaços, o Farol, a revelação do Rei Sem Rosto e a União."] },
   { v: 36, t: "Novidades da versão 36: Aventuras", l: ["Novo botão <b>AVENTURA</b> na lateral.", "<b>Masmorras</b>: você controla o príncipe ou a princesa diretamente (mover, atacar, Golpe Real, esquiva e poções). Seus heróis seguem você e lutam sozinhos, e os chefes têm ataques especiais: fuja das áreas vermelhas!", "<b>Ruínas antigas</b> com armadilhas, guardiões e um <b>tesouro único</b> em cada uma.", "<b>Histórias dos heróis</b>: origem, personalidade, falas e uma <b>missão pessoal</b> para cada um.", "<b>Povos e reputação</b>: Sereias e Tritões, Frígidos e Yetis, Salamandrinos, Diabretes e Golems, Espíritos e Cavaleiros Umbrais. Moedas novas: Marcas Boreais, Brasões de Brasa e Ecos Umbrais, com mercado de cada povo.", "<b>Eventos nas ilhas libertadas</b> a cada 6 horas.", "<b>Capítulo Final · União</b> jogável, com todos os povos lutando ao seu lado."] },
   { v: 35, t: "Novidades da versão 35: AURENHAL", l: ["O jogo agora se chama <b>AURENHAL</b>. A sua ilha virou <b>Nova Aurenhal</b> e a Ilha das Marés virou <b>Ilha das Sereias</b>.", "<b>História nova</b> em todos os capítulos: o prólogo da Noite Sem Lua, a Coroa Roubada, o Pacto das Marés, do Inverno, das Chamas e das Sombras, e o Capítulo Final: União.", "<b>Navio Real em 3 estágios</b>: começa quebrado no cais. Reconstrua-o (dá para ver as tábuas sendo trocadas) e depois revista o casco com <b>Escamas de Sereia</b> para atravessar o mar congelado.", "<b>Ilhas ocupadas</b>: cada ilha nova está tomada por inimigos (Piratas, Saqueadores Glaciais, Legião das Cinzas, Legião dos Mortos). Vença a campanha da ilha para libertá-la; então o castelo é construído e os habitantes chegam.", "Quem já tinha ilhas continua com todas elas, do jeito que estavam."] },
   { v: 34, t: "Novidades da versão 34", l: ["<b>Campanha corrigida</b>: o “NaN” que impedia de enviar tropas sumiu.", "<b>Login corrigido</b>: não fica mais carregando para sempre. A mesma conta funciona em vários aparelhos: quem abriu por último joga, e o outro fica em pausa.", "<b>Obras</b>: no menu Construir, o botão <b>Evoluir construções</b> mostra tudo o que ainda dá para evoluir no seu castelo atual.", "<b>Construtor automático</b>: por 1 gema cada obra, os construtores emendam uma obra na outra sozinhos, mesmo com o jogo fechado. Vale para a vila em que você comprou.", "<b>Posto de Herói</b> (Castelo nível 3, aba Defesa): deixe um herói de guarda para defender uma área da vila.", "<b>Ilhas</b>: cada ilha nova abre depois de vencer a Campanha anterior. Quem já chegou numa ilha continua com ela.", "O Píer de Madeira foi para a aba Decoração."] },
@@ -6982,7 +6985,7 @@ function presetLayout(L) {
   PRE_ORDER.forEach(t => { if (!B[t] || PRE_WATER.has(t)) return; for (let i = 0; i < cnt(t); i++) fill(t, isDeco(t) ? [zone3.length ? zone3 : zone2, zone2, zone1] : [zone2, zone1, zone3]); });
   return out;
 }
-const LCH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LCH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefgh";
 const SITE_URL = "https://gabrielbonfadini123456789-cpu.github.io/over-kings/";
 function layEncode(list) { const g = {}; list.forEach(([t, x, y]) => g[t] = (g[t] || "") + LCH[x] + LCH[y]); return "c" + btoa(Object.keys(g).map(t => t + ":" + g[t]).join(";")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function layDecode(code) {
@@ -9138,6 +9141,752 @@ setInterval(() => {
     for (const id of ISLE_IDS) { const p = PEOPLE_OF[id]; if (p && isleLib(id) && !S.flags["rep0_" + p]) { S.flags["rep0_" + p] = 1; repAdd(p, 100); } }   // a libertação tira o povo da desconfiança
   } catch (e) {}
 }, 1000);
+
+/* =====================================================================
+   v37: REFORMULAÇÃO VISUAL — povos de cada ilha desenhados (Sereias, Tritões,
+   Frígidos, Yetis, Salamandrinos, Diabretes, Golems, Espíritos e Cavaleiros
+   Umbrais), facções inimigas com visual próprio (Corvos de Ferro, Piratas,
+   Corsários da Névoa, Saqueadores Glaciais, Legião das Cinzas, Legião dos
+   Mortos, Nerissa), invasores patrulhando as ilhas ocupadas e 15 cenas
+   animadas da história. (A câmera mais de cima e a vila maior estão nas
+   constantes N e TH, lá no começo do código.)
+   ===================================================================== */
+
+/* ---------- 1) criaturas novas no estilo chibi ---------- */
+const NEWT = { sereia: 1, tritao: 1, corvo: 1, pirata: 1, corsario: 1, saqueador: 1, legionario: 1, morto: 1, bruxa: 1 };
+function chibiX(L, team, f, u) {
+  const W = 60, H = 72, FY = 66, X = 30, INK = "#24142a";
+  const g = new Array(W * H).fill(null);
+  const P = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (c && x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = c; };
+  const Rr = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P(x + i, y + j, c); };
+  const Ln = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) P(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
+  const El = (cx, cy, rx, ry, c) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx + .5) + (y * y) / (ry * ry + .5) <= 1) P(cx + x, cy + y, c); };
+  const Tri = (a, b, c2, col) => { const x0 = Math.floor(Math.min(a[0], b[0], c2[0])), x1 = Math.ceil(Math.max(a[0], b[0], c2[0])), y0 = Math.floor(Math.min(a[1], b[1], c2[1])), y1 = Math.ceil(Math.max(a[1], b[1], c2[1]));
+    const s = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = [x + .5, y + .5], d1 = s(p, a, b), d2 = s(p, b, c2), d3 = s(p, c2, a); if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) P(x, y, col); } };
+  const k = L.type, step = f === 1 ? 1 : f === 3 ? -1 : 0, bob = f % 2 ? 1 : 0;
+  const body = L.body || "#2f72e0", trim = L.trim || "#ffd23f", hair = L.hair || "#3a2a1a", skin = L.skin || "#f6cfa8";
+  const tail = k === "sereia", robe = k === "corvo" || k === "bruxa" || k === "corsario" || !!L.robe;
+  const tw = k === "saqueador" || k === "legionario" ? 5 : 4, th = 8, legH = tail || robe ? 0 : 4, hw = 12, hh = 11, base = FY;
+  const ty = base - (tail ? 11 : legH) - th - bob, ht = ty - hh + 1, hx0 = X - hw / 2;
+  const ey = ht + Math.floor(hh / 2), exA = hx0 + hw - 7, exB = hx0 + hw - 4;
+  let shadowW = 9;
+  const headF = c0 => { const hr = (x, y, w, c) => Rr(x, y, w, 1, c); hr(hx0 + 2, ht, hw - 4, c0); hr(hx0 + 1, ht + 1, hw - 2, c0); Rr(hx0, ht + 2, hw, hh - 4, c0); hr(hx0 + 1, ht + hh - 2, hw - 2, c0); hr(hx0 + 2, ht + hh - 1, hw - 4, c0); Rr(hx0 + hw - 2, ht + 3, 1, hh - 5, hx(c0, -.14)); hr(hx0 + 3, ht + 1, 3, hx(c0, .3)); };
+  const eyesF = (c1, gl) => { Rr(exA, ey, 2, 2, c1); Rr(exB, ey, 2, 2, c1); if (gl) { P(exA, ey, gl); P(exB, ey, gl); } };
+  const lash = () => { P(exA - 1, ey - 1, INK); P(exB + 2, ey - 1, INK); };
+  const cheeks = () => { P(exA - 1, ey + 2, "#ff9a8a"); P(exB + 2, ey + 2, "#ff9a8a"); };
+  const torsoF = c0 => { Rr(X - tw, ty, tw * 2, th, c0); Rr(X - tw, ty, 1, th, hx(c0, .28)); Rr(X + tw - 1, ty, 1, th, hx(c0, -.28)); Rr(X - tw, ty, tw * 2, 1, hx(c0, .15)); };
+  const legsF = (pc, bt) => { Rr(X - 3 - step, base - legH, 2, legH, pc); Rr(X + 1 + step, base - legH, 2, legH, pc); Rr(X - 3 - step, base - 1, 3, 1, bt); Rr(X + 1 + step, base - 1, 3, 1, bt); };
+  const robeF = (c0, hem) => { for (let y = ty; y < base; y++) { const w2 = tw + Math.floor((y - ty) / 4); Rr(X - w2, y, w2 * 2, 1, c0); P(X - w2, y, hx(c0, .2)); P(X + w2 - 1, y, hx(c0, -.3)); } if (hem) Rr(X - tw - 2, base - 1, tw * 2 + 4, 1, hem); };
+  const armB = (c0, hand) => { Rr(X - tw - 2, ty + 1, 2, th - 3, hx(c0, -.22)); Rr(X - tw - 2, ty + th - 2, 2, 2, hand); };
+  const hxp = X + tw, hy = ty + th - 3;
+  const armF = (c0, hand) => { Rr(X + tw - 1, ty + 1, 2, th - 4, c0); Rr(X + tw - 1, hy, 3, 2, hand); };
+  const crown = (y, col) => { Rr(hx0 + 3, y, 7, 2, col); P(hx0 + 3, y - 1, col); P(hx0 + 6, y - 1, col); P(hx0 + 9, y - 1, col); P(hx0 + 6, y, "#f0443a"); P(hx0 + 4, y, hx(col, .5)); };
+  const weapon = (w, bc) => {
+    const shaft = "#7a4a22"; bc = bc || L.blade || "#c8ccd6";
+    if (w === "sword") { Rr(hxp, hy - 10, 2, 10, bc); Rr(hxp, hy - 10, 1, 10, hx(bc, .45)); P(hxp, hy - 11, bc); Rr(hxp - 1, hy, 4, 1, "#ffd23f"); Rr(hxp, hy + 1, 2, 2, "#6a3a1e"); }
+    else if (w === "cutlass") { Rr(hxp, hy - 8, 2, 8, bc); P(hxp + 2, hy - 8, bc); P(hxp + 2, hy - 9, bc); P(hxp + 1, hy - 10, bc); P(hxp, hy - 9, hx(bc, .45)); Rr(hxp - 1, hy, 4, 1, "#ffd23f"); P(hxp + 2, hy + 1, "#ffd23f"); Rr(hxp, hy + 1, 2, 2, "#5a3018"); }
+    else if (w === "spear" || w === "flamespear") { Rr(hxp + 1, hy - 20, 1, 27, shaft); Tri([hxp - 1, hy - 20], [hxp + 1.5, hy - 26], [hxp + 4, hy - 20], bc); if (w === "flamespear") { const o = f % 2; P(hxp + 1, hy - 28 - o, "#ffd23f"); P(hxp, hy - 27, "#ff8a20"); P(hxp + 2, hy - 27 - o, "#ff6a20"); P(hxp + 1, hy - 30 + o, "#ff8a20"); P(hxp + 1, hy - 23, "#ffe08a"); } else P(hxp + 1, hy - 23, "#ffffff"); }
+    else if (w === "trident") { Rr(hxp + 1, hy - 18, 1, 25, shaft); Rr(hxp - 1, hy - 19, 5, 1, trim); Rr(hxp - 1, hy - 23, 1, 4, trim); Rr(hxp + 1, hy - 24, 1, 5, trim); Rr(hxp + 3, hy - 23, 1, 4, trim); }
+    else if (w === "staff") { const oc = L.orb || "#a463ff"; Rr(hxp + 1, ht + 1, 1, base - ht - 2, shaft); El(hxp + 1, ht - 2, 2, 2, oc); P(hxp, ht - 3, "#ffffff"); P(hxp + 3, ht - 5 + (f % 2), oc); P(hxp - 2, ht - 4, hx(oc, .4)); }
+    else if (w === "axe" || w === "iceaxe") { const b2 = w === "iceaxe" ? "#a8e8ff" : bc; Rr(hxp + 1, hy - 12, 1, 16, w === "iceaxe" ? "#5a6a7a" : shaft); Rr(hxp + 2, hy - 13, 3, 6, b2); Rr(hxp + 5, hy - 14, 1, 8, b2); Rr(hxp + 2, hy - 13, 3, 1, "#ffffff"); Rr(hxp - 1, hy - 12, 2, 4, b2); if (w === "iceaxe") { P(hxp + 3, hy - 7, "#e8f6ff"); P(hxp + 5, hy - 6, "#e8f6ff"); } }
+    else if (w === "pistol") { Rr(hxp + 1, hy - 2, 7, 2, "#3a3030"); P(hxp + 8, hy - 2, "#c8c8c8"); Rr(hxp + 1, hy, 2, 3, "#6a4a2a"); P(hxp + 2, hy - 3, "#ffd23f"); if (f % 2) { P(hxp + 10, hy - 3, "#e8f0f8"); P(hxp + 11, hy - 4, "#c8d8e8"); } }
+    else if (w === "bow") { [[1, -10], [2, -9], [3, -8]].forEach(([dx, dy]) => P(hxp + dx, hy + dy, "#9a5a26")); Rr(hxp + 3, hy - 7, 1, 11, "#9a5a26"); [[2, 4], [1, 5]].forEach(([dx, dy]) => P(hxp + dx, hy + dy, "#9a5a26")); Ln(hxp + 1, hy - 10, hxp + 1, hy + 5, "#ffffff"); Ln(hxp - 3, hy - 2, hxp + 5, hy - 2, bc); }
+    else if (w === "fire" || w === "orb") { const oc = w === "fire" ? "#ff8a20" : L.orb || "#a8f0ff"; El(hxp + 2, hy - 2, 2, 2, oc); P(hxp + 2, hy - 2, w === "fire" ? "#ffd23f" : "#ffffff"); P(hxp + 3, hy - 5 - (f % 2), oc); }
+  };
+  if (k === "tritao") {
+    if (L.cape) for (let y = ty + 1; y < base - 1; y++) Rr(X - tw - 1 - Math.floor((y - ty) / 3), y, tw + 3, 1, L.cape);
+    armB(skin, skin); legsF(hx(skin, -.25), hx(skin, -.45));
+    torsoF(skin); for (let y = ty + 2; y < ty + th - 2; y += 2) for (let x = X - tw + 1 + ((y >> 1) % 2); x < X + tw - 1; x += 2) P(x, y, hx(skin, -.18));
+    Rr(X - tw, ty + th - 2, tw * 2, 2, body); P(X, ty + th - 2, trim); P(X - 2, ty + th - 1, hx(body, .3));
+    Rr(X - tw - 2, ty - 1, 4, 2, trim); Rr(X + tw - 2, ty - 1, 4, 2, trim); P(X - tw - 1, ty - 1, hx(trim, .4));
+    headF(skin); eyesF("#1a2a3a", "#ffffff"); P(exA + 2, ey + 3, hx(skin, -.45)); P(exA + 3, ey + 3, hx(skin, -.45));
+    for (let i = 0; i < 4; i++) Tri([hx0 + 1 + i * 3, ht + 1], [hx0 + 1 + i * 3, ht - 4 - (i % 2)], [hx0 + 3 + i * 3, ht + 1], i % 2 ? trim : hx(trim, -.2));
+    Tri([hx0 + 1, ey - 1], [hx0 - 4, ey - 3], [hx0 + 1, ey + 3], hx(skin, -.22));
+    if (L.beard) { Rr(exA - 1, ey + 2, 7, 3, L.beard); Rr(exA, ey + 5, 5, 2, L.beard); Rr(exA + 1, ey + 7, 3, 1, L.beard); }
+    if (L.fem) lash();
+    armF(skin, skin); weapon(L.weapon || "trident", "#c8d0dc");
+  } else if (k === "sereia") {
+    Rr(hx0 - 1, ht + 2, 4, hh + 9, hair); Rr(hx0 - 2, ht + 6, 2, hh + 6, hx(hair, -.15)); P(hx0 - 2, ht + hh + 12, hx(hair, -.15));
+    armB(skin, skin);
+    const t0 = ty + th, t1 = base - 2, tc = body;
+    for (let y = t0; y < t1; y++) { const p = (y - t0) / Math.max(1, t1 - t0), w2 = Math.max(1, Math.round(tw - p * 2.6)), sx = X - w2 + Math.round(Math.sin(p * 3 + step) * 1.6 * p); Rr(sx, y, w2 * 2, 1, y % 2 ? tc : hx(tc, -.12)); P(sx, y, hx(tc, .3)); if (y % 3 === 0 && w2 > 1) P(sx + w2, y, hx(tc, .35)); }
+    const fx = X + Math.round(step * 1.8); Tri([fx - 1, base - 4], [fx - 8, base - 1 + bob], [fx - 2, base], hx(tc, .18)); Tri([fx, base - 4], [fx + 7, base - 2 - bob], [fx + 1, base], hx(tc, .18)); Rr(fx - 1, base - 4, 2, 2, tc);
+    torsoF(skin); Rr(X - tw + 1, ty + 2, 3, 2, trim); Rr(X + 1, ty + 2, 3, 2, trim); P(X - tw + 2, ty + 2, hx(trim, .45)); P(X + 2, ty + 2, hx(trim, .45)); Rr(X - tw, ty + th - 1, tw * 2, 1, hx(tc, .25));
+    headF(skin); eyesF("#1a3a5a", "#ffffff"); lash(); cheeks(); P(exA + 2, ey + 3, "#c0645a");
+    Rr(hx0, ht - 1, hw - 1, 3, hair); Rr(hx0 - 1, ht + 1, 3, 5, hair); Rr(hx0 + 2, ht - 1, 4, 1, hx(hair, .3)); P(hx0 + hw - 3, ht + 2, hair); P(hx0 + hw - 5, ht + 2, hair);
+    P(hx0 + 3, ht, "#ff7aa8"); P(hx0 + 2, ht + 1, "#ff7aa8"); P(hx0 + 4, ht + 1, "#ff7aa8"); P(hx0 + 3, ht + 1, "#ffd23f"); P(hx0 + 3, ht + 2, "#ff7aa8");
+    armF(skin, skin); weapon(L.weapon || "none"); shadowW = 7;
+  } else if (k === "corvo") {
+    const wingC = L.wing || "#14101c", flap = f % 2 ? 2 : 0, mask = "#e8e0d0";
+    Tri([X - 2, ty + 1], [X - 21, ty - 12 + flap], [X - 6, ty + 10], wingC); Tri([X - 2, ty + 3], [X - 23, ty - 3 + flap], [X - 8, ty + 13], hx(wingC, .14));
+    for (let i = 0; i < 4; i++) Ln(X - 7 - i * 4, ty + 5 + i, X - 10 - i * 4, ty + 10 + i, hx(wingC, .3));
+    if (L.cape) for (let y = ty + 1; y < base - 1; y++) Rr(X - tw - 1 - Math.floor((y - ty) / 3), y, tw + 3, 1, L.cape);
+    armB(body, "#d8c8b8"); robeF(body, trim); Rr(X - 1, ty + 1, 2, th + 5, trim);
+    Rr(X - tw - 1, ty - 1, tw * 2 + 2, 2, wingC); for (let i = 0; i < 5; i++) P(X - tw - 1 + i * 2, ty + 1, wingC);
+    const hood = hx(body, -.12); headF(hood); Tri([hx0 + 1, ht + 2], [hx0 - 4, ht - 4], [hx0 + 6, ht], hood);
+    Rr(hx0 + 4, ht + 3, hw - 4, hh - 4, mask); Rr(hx0 + 4, ht + 3, hw - 4, 1, hx(mask, -.2)); Rr(hx0 + 4, ht + hh - 2, hw - 4, 1, hx(mask, -.2));
+    Tri([hx0 + hw - 1, ey + 1], [hx0 + hw + 7, ey + 3], [hx0 + hw - 1, ey + 5], "#c8b8a0"); Ln(hx0 + hw - 1, ey + 3, hx0 + hw + 5, ey + 3, "#8a7a60");
+    Rr(exA, ey, 2, 1, INK); Rr(exB, ey, 2, 1, INK); P(exA + 1, ey, L.eye || "#ff3a2a"); P(exB + 1, ey, L.eye || "#ff3a2a");
+    if (L.lord) crown(ht - 3, "#ffd23f");
+    armF(body, "#d8c8b8"); weapon(L.weapon || "staff"); shadowW = 11;
+  } else if (k === "pirata") {
+    armB("#f4f0e8", skin); legsF(L.pants || "#2a2a3a", "#2a1a10"); Rr(X - 4 - step, base - 2, 4, 2, "#2a1a10"); Rr(X + step, base - 2, 4, 2, "#2a1a10");
+    torsoF("#f4f0e8"); for (let y = ty + 1; y < ty + th - 2; y += 2) Rr(X - tw, y, tw * 2, 1, body);
+    if (L.vest) { Rr(X - tw, ty, 2, th - 1, L.vest); Rr(X + tw - 2, ty, 2, th - 1, L.vest); }
+    Rr(X - tw, ty + th - 2, tw * 2, 1, "#3a2414"); P(X, ty + th - 2, "#ffd23f");
+    headF(skin); eyesF(INK, "#ffffff"); Rr(exB - 1, ey - 1, 3, 3, INK); Ln(exB, ey - 1, hx0 + 1, ht + 3, INK);
+    for (let i = 0; i < 4; i++) P(exA - 1 + i * 2, ey + 4, hx(skin, -.3)); P(exA + 2, ey + 3, "#a05048");
+    const hc = L.hat || "#1a1420"; Rr(hx0 - 2, ht + 1, hw + 4, 2, hc); Rr(hx0 + 1, ht - 2, hw - 2, 3, hc); Tri([hx0 - 3, ht + 2], [hx0 - 3, ht - 3], [hx0 + 3, ht + 1], hc); Tri([hx0 + hw + 2, ht + 2], [hx0 + hw + 2, ht - 3], [hx0 + hw - 3, ht + 1], hc);
+    Rr(hx0 - 2, ht + 2, hw + 4, 1, trim); P(hx0 + 5, ht - 1, "#ffffff"); P(hx0 + 4, ht, "#ffffff"); P(hx0 + 6, ht, "#ffffff");
+    armF("#f4f0e8", skin); weapon(L.weapon || "cutlass", "#d8dce4");
+  } else if (k === "corsario") {
+    const coat = body;
+    for (let i = 0; i < 7; i++) P(X - 11 + i * 4 + (f % 2), base - (i % 3), "#c8e0f0");
+    armB(coat, skin); robeF(coat, hx(coat, -.35)); Rr(X - 1, ty + th - 1, 2, base - ty - th, hx(coat, -.4));
+    Rr(X - 2 - step, base - 2, 2, 2, "#2a2a30"); Rr(X + 1 + step, base - 2, 2, 2, "#2a2a30");
+    torsoF(coat); Rr(X - 1, ty, 2, th, "#d8d8e0"); P(X - 2, ty + 2, trim); P(X - 2, ty + 4, trim); P(X - 2, ty + 6, trim);
+    headF(skin); Rr(exA, ey, 2, 1, "#7ae8ff"); Rr(exB, ey, 2, 1, "#7ae8ff"); P(exA, ey + 1, "#3a8ab0"); P(exB, ey + 1, "#3a8ab0"); Rr(exA - 1, ey + 3, 6, 2, hx(skin, -.2));
+    const hc = L.hat || "#3a4a5a"; Rr(hx0 - 2, ht + 1, hw + 4, 2, hc); Rr(hx0 + 1, ht - 2, hw - 2, 3, hc); Tri([hx0 - 3, ht + 2], [hx0 - 3, ht - 3], [hx0 + 3, ht + 1], hc); Tri([hx0 + hw + 2, ht + 2], [hx0 + hw + 2, ht - 3], [hx0 + hw - 3, ht + 1], hc);
+    Ln(hx0 + 2, ht - 2, hx0 - 3, ht - 8, "#c8f0ff"); Ln(hx0 + 3, ht - 2, hx0 - 2, ht - 7, "#7ad4e8");
+    for (let i = 0; i < 5; i++) P(hx0 - 4 + i * 5, ht + 4 + ((i + f) % 3) * 4, "#dceaf4");
+    armF(coat, skin); weapon(L.weapon || "pistol"); shadowW = 10;
+  } else if (k === "saqueador") {
+    const pl = hx(body, .35);
+    armB(body, "#d8ecf8"); legsF(hx(body, -.2), "#e8f6ff");
+    torsoF(body); Rr(X - tw, ty + 3, tw * 2, 1, pl); Rr(X - tw, ty + 6, tw * 2, 1, pl); P(X - 2, ty + 2, "#e8f6ff"); P(X + 2, ty + 5, "#e8f6ff");
+    Rr(X - tw - 2, ty - 1, tw * 2 + 4, 2, "#e8e4dc"); for (let i = 0; i < 6; i++) P(X - tw - 1 + i * 2, ty, "#c8c0b0");
+    headF(body); Rr(hx0 + 2, ht, hw - 4, 1, "#e8f6ff"); Rr(hx0 + 3, ey, hw - 3, 2, INK); P(exA, ey, "#bff4ff"); P(exB, ey, "#bff4ff");
+    Tri([hx0 + 1, ht + 3], [hx0 - 5, ht - 6], [hx0 + 4, ht + 1], "#f4f0e8"); Tri([hx0 + hw - 2, ht + 3], [hx0 + hw + 4, ht - 6], [hx0 + hw - 5, ht + 1], "#f4f0e8"); P(hx0 - 4, ht - 5, "#c8e8ff"); P(hx0 + hw + 3, ht - 5, "#c8e8ff");
+    for (let i = 0; i < 3; i++) P(hx0 + 3 + i * 3, ht + hh, "#bff4ff");
+    armF(body, "#d8ecf8"); weapon(L.weapon || "iceaxe"); shadowW = 11;
+  } else if (k === "legionario") {
+    const ob = body, glow = trim;
+    if (L.robe) { armB(ob, ob); robeF(ob, glow); Rr(X - 1, ty + 1, 2, base - ty - 2, glow); }
+    else { armB(ob, ob); legsF(hx(ob, .08), "#120c0c"); }
+    if (!L.robe) { torsoF(ob); Ln(X - 3, ty + 1, X - 1, ty + 4, glow); Ln(X - 1, ty + 4, X - 2, ty + 7, glow); Ln(X + 2, ty + 2, X + 3, ty + 5, glow); }
+    else { Rr(X - tw, ty, tw * 2, th, ob); Ln(X - 3, ty + 2, X - 2, ty + 5, glow); }
+    Rr(X - tw - 2, ty - 1, 4, 3, hx(ob, .18)); Rr(X + tw - 2, ty - 1, 4, 3, hx(ob, .18)); P(X - tw - 1, ty, glow); P(X + tw, ty, glow);
+    headF(ob); Rr(hx0 + 4, ey, hw - 4, 1, glow); P(exB + 1, ey, "#ffd23f"); Ln(hx0 + 2, ht + 3, hx0 + 4, ht + 7, glow);
+    for (let i = 0; i < 5; i++) Rr(hx0 + 2 + i * 2, ht - 2 - (i % 2) - ((i + f) % 3 === 0 ? 1 : 0), 2, 3, i % 2 ? "#ffd23f" : glow);
+    armF(ob, ob); weapon(L.weapon || (L.robe ? "fire" : "flamespear"), "#3a2a2a"); shadowW = 11;
+  } else if (k === "morto") {
+    const ar = body;
+    if (L.cape) for (let y = ty + 1; y < base - 1; y++) { const sw = Math.floor((y - ty) / 3); for (let i = 0; i < tw + 3; i++) if ((i * 7 + y * 3) % 5) P(X - tw - 1 - sw + i, y, L.cape); }
+    armB(ar, skin); legsF(hx(skin, -.25), "#3a3028");
+    torsoF(ar); Rr(X - 1, ty + 2, 2, 3, skin); P(X - 3, ty + 4, INK); P(X + 2, ty + 2, INK); P(X - 2, ty + 6, hx(ar, -.4));
+    headF(skin); Rr(exA, ey, 2, 2, INK); Rr(exB, ey, 2, 2, INK); P(exA, ey, "#7dff8a"); P(exB, ey, "#7dff8a"); Rr(exA - 1, ey + 3, 5, 1, INK); P(exA, ey + 3, "#e8e0c8"); P(exA + 2, ey + 3, "#e8e0c8");
+    Rr(hx0 + 1, ht - 1, hw - 4, 3, "#5a5048"); P(hx0 + 4, ht - 1, skin); Rr(hx0 - 1, ht + 2, 3, 2, "#5a5048");
+    armF(ar, skin); weapon(L.weapon || "sword", "#8a7a6a");
+  } else if (k === "bruxa") {
+    Rr(hx0 - 2, ht + 1, 5, hh + 13, hair); Rr(hx0 - 3, ht + 7, 2, hh + 8, hx(hair, -.2));
+    armB(body, skin); robeF(body, trim);
+    for (let i = 0; i < 5; i++) { const tx = X - 7 + i * 3.5; for (let y = 0; y < 6; y++) P(tx + Math.round(Math.sin((y + f * 2 + i) * 1.2) * 1.2), base - 2 + y, y > 3 ? hx("#a463ff", .2) : "#7a3ab0"); }
+    Rr(X - 1, ty + 1, 2, th + 4, trim); for (let i = 0; i < 4; i++) P(X - 3 + i * 2, ty + 1, i % 2 ? "#ffffff" : "#ff9ac8");
+    headF(skin); eyesF("#1a3a4a", "#ffffff"); lash(); P(exA + 2, ey + 3, "#8a2a6a"); P(exA + 3, ey + 3, "#8a2a6a");
+    Rr(hx0, ht - 1, hw - 1, 3, hair); Rr(hx0 - 1, ht + 1, 3, 6, hair); Rr(hx0 + 2, ht - 1, 4, 1, hx(hair, .3));
+    for (let i = 0; i < 5; i++) Rr(hx0 + 1 + i * 2, ht - 3 - (i % 2) * 2, 1, 3 + (i % 2) * 2, i % 2 ? "#ff7a6a" : "#ffb08a");
+    armF(body, skin); weapon(L.weapon || "staff"); shadowW = 11;
+  }
+  // espelha o inimigo, contorno e sombra (igual aos outros bonecos)
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+  const im = c.createImageData(W, H), d = im.data, solid = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const col = g[y * W + (team ? W - 1 - x : x)]; if (!col) continue; const n = parseInt(col.slice(1), 16), i = (y * W + x) * 4; d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255; d[i + 3] = 255; solid[y * W + x] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (solid[i]) continue; if ((x > 0 && solid[i - 1]) || (x < W - 1 && solid[i + 1]) || (y > 0 && solid[i - W]) || (y < H - 1 && solid[i + W])) { d[i * 4] = 36; d[i * 4 + 1] = 20; d[i * 4 + 2] = 42; d[i * 4 + 3] = 255; } }
+  c.putImageData(im, 0, 0);
+  const out = document.createElement("canvas"); out.width = W; out.height = H; const o = out.getContext("2d");
+  o.fillStyle = "rgba(0,0,0,.28)"; o.fillRect(X - shadowW, FY, shadowW * 2, 2); o.fillRect(X - shadowW + 2, FY + 2, shadowW * 2 - 4, 1);
+  o.drawImage(cv, 0, 0);
+  return { cv: out, w: W * u, h: H * u, ox: X * u, oy: (FY + 1) * u };
+}
+{ const cs0 = chibiSprite; chibiSprite = function (L, team, f, u) { return L && NEWT[L.type] ? chibiX(L, team, f, u) : cs0.apply(this, arguments); }; }
+
+/* ---------- 2) quem é quem: povos das ilhas, invasores e inimigos de cada facção ---------- */
+const FOLK = {
+  mares: {
+    homem: { type: "tritao", body: "#1e8aa0", trim: "#ff7a6a", skin: "#5ac0a8", weapon: "none" },
+    mulher: { type: "sereia", body: "#2ec4c0", trim: "#ff7aa8", skin: "#f6cfa8", hair: "#e8743a", fem: 1 },
+    velho: { type: "tritao", body: "#2a5a9a", trim: "#ffd23f", skin: "#7ab8a8", beard: "#eef4f4", weapon: "trident" },
+    velha: { type: "sereia", body: "#7a6ad0", trim: "#ffd23f", skin: "#e8c8a8", hair: "#f0f0f0", fem: 1 },
+    menino: { type: "tritao", body: "#2ec4c0", trim: "#ffd23f", skin: "#6ad0b0", weapon: "none", size: .78 },
+    menina: { type: "sereia", body: "#ff7aa8", trim: "#ffffff", skin: "#f6cfa8", hair: "#ffd23f", fem: 1, size: .78 },
+  },
+  gelo: {
+    homem: { type: "frigido", body: "#3a6aa8", trim: "#e8f6ff", skin: "#a8dcf0", hair: "#ffffff", nocrown: 1, weapon: "none" },
+    mulher: { type: "frigido", body: "#5a8ac8", trim: "#ffffff", skin: "#b8e4f4", hair: "#e8f6ff", fem: 1, nocrown: 1, weapon: "none" },
+    velho: { type: "yeti", body: "#f0f4f8", trim: "#7ab8e8", skin: "#7aa8d8", nocrown: 1, weapon: "none" },
+    velha: { type: "frigido", body: "#2a5a9a", trim: "#e8f6ff", skin: "#98cce4", hair: "#ffffff", fem: 1, robe: 1, nocrown: 1, weapon: "none" },
+    menino: { type: "yeti", body: "#ffffff", trim: "#9ad0f0", skin: "#9ac0e0", nocrown: 1, weapon: "none", size: .7 },
+    menina: { type: "frigido", body: "#7ab0e8", trim: "#ffffff", skin: "#b8e4f4", hair: "#ffffff", fem: 1, nocrown: 1, weapon: "none", size: .78 },
+  },
+  lava: {
+    homem: { type: "salamandra", body: "#a8402a", trim: "#ffb020", skin: "#e8742a", nocrown: 1, weapon: "none" },
+    mulher: { type: "salamandra", body: "#c85a2a", trim: "#ffd23f", skin: "#f0a040", fem: 1, nocrown: 1, weapon: "none" },
+    velho: { type: "golem", body: "#5a4848", trim: "#ff8a20", nocrown: 1, weapon: "none" },
+    velha: { type: "salamandra", body: "#7a3a2a", trim: "#ffd23f", skin: "#d8782a", fem: 1, robe: 1, nocrown: 1, weapon: "none" },
+    menino: { type: "diabrete", body: "#8a1f2a", trim: "#ffd23f", skin: "#e04a3a", nocrown: 1, weapon: "none" },
+    menina: { type: "diabrete", body: "#b82a5a", trim: "#ffd23f", skin: "#f05a5a", fem: 1, nocrown: 1, weapon: "none" },
+  },
+  sombra: {
+    homem: { type: "espectro", body: "#9ae0e8", trim: "#c8f8ff", skin: "#d8f4f8", nocrown: 1, weapon: "none" },
+    mulher: { type: "espectro", body: "#c8b8f8", trim: "#ffffff", skin: "#e8e0ff", fem: 1, nocrown: 1, weapon: "orb", orb: "#fff6c0" },
+    velho: { type: "umbrario", body: "#2e2640", trim: "#7dff8a", blade: "#7dff8a", nocrown: 1 },
+    velha: { type: "espectro", body: "#b8d8c8", trim: "#ffffff", skin: "#e8f8f0", nocrown: 1, weapon: "none" },
+    menino: { type: "espectro", body: "#a8f0ff", trim: "#ffffff", skin: "#e8ffff", nocrown: 1, weapon: "none", size: .7 },
+    menina: { type: "espectro", body: "#f0c8ff", trim: "#ffffff", skin: "#fff0ff", fem: 1, nocrown: 1, weapon: "none", size: .7 },
+  },
+};
+Object.assign(NAMES_T, {
+  mares: { homem: ["Tritão Kai", "Tritão Nalu", "Tritão Tavi", "Tritão Coral"], mulher: ["Sereia Iara", "Sereia Marina", "Sereia Leilani", "Sereia Areia"], velho: ["Tritão Ancião Mareu", "Tritão Ancião Recife"], velha: ["Sereia Anciã Pérola", "Sereia Anciã Maré"], menino: ["Tritãozinho Siri", "Tritãozinho Tico"], menina: ["Sereiazinha Concha", "Sereiazinha Lua"] },
+  gelo: { homem: ["Frígido Bjorn", "Frígido Erik", "Frígido Torvi", "Frígido Halvar"], mulher: ["Frígida Sigrid", "Frígida Freya", "Frígida Neva", "Frígida Astrid"], velho: ["Yeti Ancião Uivo", "Yeti Grão-Peludo"], velha: ["Frígida Anciã Inga", "Frígida Anciã Nevasca"], menino: ["Filhote de Yeti Floco", "Filhote de Yeti Pingo"], menina: ["Frígida Neve", "Frígida Kira"] },
+  lava: { homem: ["Salamandrino Brasa", "Salamandrino Tição", "Salamandrino Vulk", "Salamandrino Carvão"], mulher: ["Salamandrina Chama", "Salamandrina Ígnea", "Salamandrina Rubi", "Salamandrina Cinza"], velho: ["Golem Pedregulho", "Golem Basalto"], velha: ["Salamandrina Anciã Lava", "Salamandrina Anciã Fagulha"], menino: ["Diabrete Faísca", "Diabrete Pavio"], menina: ["Diabrete Centelha", "Diabrete Labareda"] },
+  sombra: { homem: ["Espírito Breu", "Espírito Vesperal", "Espírito Lamento", "Espírito Eco"], mulher: ["Espírita Selene", "Espírita Penumbra", "Espírita Vigília", "Espírita Aurora"], velho: ["Cavaleiro Umbral Vigia", "Cavaleiro Umbral Sentinela"], velha: ["Alma Anciã Névoa", "Alma Anciã Memória"], menino: ["Almazinha Uivo", "Almazinha Vela"], menina: ["Almazinha Nyx", "Almazinha Luz"] },
+});
+const OCC_LOOK = {
+  mares: [{ type: "pirata", body: "#c0241c", trim: "#ffd23f", skin: "#e8b890" }, { type: "corsario", body: "#3a5a6a", trim: "#c8f0ff", skin: "#b8c8d0" }],
+  gelo: [{ type: "saqueador", body: "#4a6a98", trim: "#e8f6ff" }, { type: "saqueador", body: "#3a5a88", trim: "#e8f6ff", weapon: "spear", blade: "#a8e8ff" }],
+  lava: [{ type: "legionario", body: "#2a2226", trim: "#ff8a20" }, { type: "legionario", body: "#3a2226", trim: "#ffb020", robe: 1 }],
+  sombra: [{ type: "morto", body: "#5a5048", skin: "#8a9a7a", cape: "#2a2238" }, { type: "esqueleto", body: "#4a4058", trim: "#8a8098", skin: "#ece6d6", nocrown: 1 }],
+};
+const OCC_NM = { mares: ["Pirata de Nerissa", "Corsário da Névoa"], gelo: ["Saqueador Glacial", "Besteiro Glacial"], lava: ["Legionário das Cinzas", "Piromante da Legião"], sombra: ["Soldado da Legião dos Mortos", "Esqueleto da Legião"] };
+{ const lo0 = lookOf; lookOf = function (id) {
+  if (typeof id === "string") {
+    if (id.startsWith("f_")) { const p = id.split("_"); return FOLK[p[1]] && FOLK[p[1]][p[2]] ? FOLK[p[1]][p[2]] : null; }
+    if (id.startsWith("o_")) { const p = id.split("_"); return OCC_LOOK[p[1]] ? OCC_LOOK[p[1]][+p[2] || 0] : null; }
+    if (id === "pir_lanceiro") return { type: "pirata", body: "#c0241c", trim: "#ffd23f", skin: "#e8b890" };
+    if (id === "pir_arqueiro") return { type: "corsario", body: "#3a5a6a", trim: "#c8f0ff", skin: "#b8c8d0" };
+    if (id === "pir_cavaleiro") return { type: "pirata", body: "#1f3a6a", trim: "#ffd23f", skin: "#d8a070", vest: "#5a3018", weapon: "axe", size: 1.15 };
+  }
+  return lo0.apply(this, arguments);
+}; }
+// Corvos de Ferro: os arqueiros inimigos de Corvin são os feiticeiros-corvo
+{ const sl0 = soldierLook; soldierLook = function (type, team) { if (team && type === "arqueiro") return { type: "corvo", body: "#2a1a38", trim: "#a463ff", orb: "#c890ff", nocrown: 1 }; return sl0.apply(this, arguments); }; }
+// facções das ilhas
+try {
+  Object.assign(RACES.gelo.units.lanceiro.look, { type: "saqueador", body: "#4a6a98", trim: "#e8f6ff", weapon: "iceaxe" });
+  Object.assign(RACES.gelo.units.arqueiro.look, { type: "saqueador", body: "#3a5a88", trim: "#e8f6ff", weapon: "spear", blade: "#a8e8ff" });
+  Object.assign(RACES.lava.units.lanceiro.look, { type: "legionario", body: "#2a2226", trim: "#ff8a20", weapon: "flamespear" });
+  Object.assign(RACES.lava.units.arqueiro.look, { type: "legionario", body: "#3a2226", trim: "#ffb020", robe: 1, weapon: "fire" });
+  Object.assign(RACES.lava.units.cavaleiro.look, { type: "golem", body: "#2a2020", trim: "#ff4a1a" });
+  Object.assign(RACES.sombra.units.lanceiro.look, { type: "morto", body: "#5a5048", skin: "#8a9a7a", cape: "#2a2238", weapon: "sword" });
+  Object.assign(BOSSES.m10.look, { type: "corvo", body: "#1a0e26", trim: "#ffd23f", cape: "#3a1030", lord: 1, orb: "#c890ff", size: 1.25 });
+  Object.assign(BOSSES.s4.look, { type: "pirata", body: "#c0241c", trim: "#ffd23f", skin: "#e0a878", hat: "#2a1010", vest: "#3a1a10", size: 1.2 });
+  Object.assign(BOSSES.s7.look, { type: "corsario", body: "#1f3a4a", trim: "#2ec4c0", skin: "#9ab8c0", hat: "#0f2030", weapon: "cutlass", blade: "#7ae8ff", size: 1.25 });
+  Object.assign(BOSSES.s10.look, { type: "bruxa", body: "#1a6a7a", trim: "#ffd23f", skin: "#bfe8f0", hair: "#0f4a5a", orb: "#e8fcff", size: 1.3 });
+  if (typeof CHAMP !== "undefined") CHAMP.sereias.look = { type: "sereia", body: "#2ec4c0", trim: "#ffd23f", skin: "#f6cfa8", hair: "#2e7ac4", fem: 1, weapon: "trident" };
+} catch (e) {}
+
+/* ---------- 3) aldeões das ilhas e invasores nas ilhas ocupadas ---------- */
+{ const ps0 = personSpr; personSpr = function (kind, f, carry, tool) {
+  if (typeof kind === "string" && kind[0] === "@") return unitSpr("x", kind.startsWith("@o_") ? 1 : 0, f, kind.slice(1), 1);
+  if (CUR !== "home" && FOLK[CUR] && FOLK[CUR][kind]) return unitSpr("x", 0, f, "f_" + CUR + "_" + kind, 1);
+  return ps0.apply(this, arguments);
+}; }
+{ const pi0 = personInfo; personInfo = function (p) { if (p && p.occ) return `${p.name} · patrulhando a ilha ocupada`; return pi0.apply(this, arguments); }; }
+{ const it0 = inTerr; inTerr = function (x, y) { if (CUR !== "home" && ISLES[CUR] && typeof isleOcc === "function" && S && S.flags && isleOcc(CUR)) return true; return it0.apply(this, arguments); }; }
+{ const sp0 = spawnPeople; spawnPeople = function () {
+  if (CUR !== "home" && ISLES[CUR] && !TEST && isleOcc(CUR)) {
+    const camps = S.blds.filter(b => b.type === "acamp"); let n = people.filter(p => p.occ).length;
+    for (let i = n; i < 9 && camps.length; i++) { const b = camps[i % camps.length], d = doorsOf(b), s = d.length ? d[i % d.length] : { x: b.x + 2, y: b.y + 1 }; people.push({ occ: 1, x: s.x + .5, y: s.y + .5, path: [], kind: "@o_" + CUR + "_" + (i % 2), name: OCC_NM[CUR][i % 2], step: 0, wait: Math.random() * 2, carry: null }); }
+    return;
+  }
+  return sp0.apply(this, arguments);
+}; }
+setInterval(() => { try {   // depois da libertação os invasores fogem
+  if (!S || CUR === "home" || !people.some(p => p.occ) || isleOcc(CUR)) return;
+  for (let i = people.length - 1; i >= 0; i--) if (people[i].occ) { const p = people[i], c = iso(p.x, p.y); dust(p.x, p.y); sparkle(c.x, c.y - 20); people.splice(i, 1); }
+} catch (e) {} }, 700);
+
+/* =====================================================================
+   4) CENAS ANIMADAS DA HISTÓRIA (320×180, pixel art)
+   ===================================================================== */
+const STC = { on: false };
+const SCS = new Map();
+function scSpr(L, team, f) { const key = JSON.stringify(L) + "|" + team + "|" + f; let s = SCS.get(key); if (!s) { s = chibiSprite(L, team || 0, f || 0, 1); SCS.set(key, s); } return s; }
+function scDraw(c, L, x, y, team, f, sc, a) { const s = scSpr(L, team, f), k = sc || 1; c.globalAlpha = a == null ? 1 : Math.max(0, Math.min(1, a)); c.drawImage(s.cv, Math.round(x - s.ox * k), Math.round(y - s.oy * k), Math.round(s.w * k), Math.round(s.h * k)); c.globalAlpha = 1; }
+const walkF = (T, on) => on ? Math.floor(T * 7) % 4 : 0;
+function scSky(c, a, b, d) { const g = c.createLinearGradient(0, 0, 0, 125); g.addColorStop(0, a); g.addColorStop(.6, b); g.addColorStop(1, d); c.fillStyle = g; c.fillRect(0, 0, 320, 180); }
+function scStars(c, T, n) { for (let i = 0; i < (n || 40); i++) { c.fillStyle = (i + Math.floor(T * 2)) % 7 ? "#ffffff" : "#ffe08a"; c.fillRect((i * 73) % 320, (i * 37) % 80, 1, 1); } }
+function scSea(c, y0, c1, c2, T) { c.fillStyle = c1; c.fillRect(0, y0, 320, 180 - y0); for (let y = y0 + 3; y < 180; y += 5) for (let x = 0; x < 320; x += 22) { const o = (x + y * 3 + T * (12 + y * .12)) % 22; c.fillStyle = c2; c.fillRect(Math.round(x + o), y, 6, 1); } }
+function scHills(c, y, col, amp, ph) { c.fillStyle = col; c.beginPath(); c.moveTo(0, 180); for (let x = 0; x <= 320; x += 8) c.lineTo(x, y + Math.sin(x * .03 + ph) * amp + Math.sin(x * .011 + ph * 2) * amp * .6); c.lineTo(320, 180); c.fill(); }
+function scPeaks(c, base, col, snow, list) { list.forEach(([x, w, h]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w, base); c.lineTo(x, base - h); c.lineTo(x + w, base); c.fill(); if (snow) { c.fillStyle = snow; c.beginPath(); c.moveTo(x - w * .3, base - h * .7); c.lineTo(x, base - h); c.lineTo(x + w * .3, base - h * .7); c.lineTo(x + w * .1, base - h * .64); c.lineTo(x - w * .1, base - h * .72); c.fill(); } }); }
+function scFire(c, x, y, w, T, k) { for (let f = 0; f < w; f++) { const fh = 4 + Math.sin(T * 12 + f * 1.9 + (k || 0)) * 2 + (f % 3) * 2; c.fillStyle = f % 2 ? "#ff6a1a" : "#ffd23f"; c.fillRect(x + f * 2, y - fh, 2, fh); } }
+function scSmoke(c, x, y, T, k) { c.fillStyle = "rgba(40,34,48,.5)"; for (let p = 0; p < 5; p++) { const t2 = (T * .5 + p * .2 + (k || 0) * .13) % 1; c.beginPath(); c.arc(x + Math.sin(T + p) * 4, y - t2 * 50, 3 + t2 * 9, 0, 7); c.fill(); } }
+function scShip(c, x, y, o) {
+  o = o || {}; const T = performance.now() / 1000, by = Math.round(Math.sin(T * 2) * 1.5); y += by;
+  c.fillStyle = o.dark ? "#2a1e24" : "#7a4a24"; c.beginPath(); c.moveTo(x - 34, y - 6); c.lineTo(x + 30, y - 6); c.lineTo(x + 42, y - 16); c.lineTo(x + 30, y + 8); c.lineTo(x - 28, y + 8); c.lineTo(x - 40, y - 14); c.closePath(); c.fill();
+  c.fillStyle = o.dark ? "#3a2a30" : "#9a6a3a"; c.fillRect(x - 32, y - 4, 62, 2); c.fillRect(x - 30, y + 1, 58, 1);
+  if (o.scales) { const p = o.scales; for (let i = 0; i < 14 * p; i++) for (let j = 0; j < 3; j++) { const sx = x - 28 + i * 4 + (j % 2) * 2, sy = y - 3 + j * 3; c.fillStyle = (i + j + Math.floor(T * 4)) % 5 ? "#2ec4c0" : "#c8fff8"; c.fillRect(sx, sy, 3, 2); } if (o.glow) { c.fillStyle = `rgba(122,255,240,${.15 + Math.sin(T * 4) * .08})`; c.beginPath(); c.ellipse(x, y, 50, 14, 0, 0, 7); c.fill(); } }
+  c.fillStyle = "#5a3018"; c.fillRect(x - 2, y - 46, 3, 40); c.fillRect(x - 22, y - 34, 2, 28);
+  if (o.sails !== false) { c.fillStyle = o.dark ? "#1a1418" : "#f4f0e8"; c.fillRect(x - 13, y - 42, 25, 13); c.fillRect(x - 11, y - 27, 21, 11); c.fillRect(x - 30, y - 30, 18, 12); if (!o.dark) { c.fillStyle = "#c0241c"; c.fillRect(x - 13, y - 37, 25, 2); c.fillRect(x - 11, y - 22, 21, 2); } else { c.fillStyle = "#e8e0d0"; c.fillRect(x - 3, y - 39, 5, 4); c.fillRect(x - 2, y - 35, 3, 2); } }
+  c.fillStyle = o.dark ? "#1a1418" : "#2f72e0"; c.fillRect(x + 1, y - 50, 9, 5); if (!o.dark) { c.fillStyle = "#ffd23f"; c.fillRect(x + 4, y - 49, 3, 3); }
+}
+function scGem(c, x, y, r, T, st) {   // st: 0 rachado (faltam 2), 1 com um estilhaço, 2 inteiro
+  const gl = .3 + Math.sin(T * 3) * .1;
+  c.fillStyle = `rgba(90,180,255,${gl})`; c.beginPath(); c.arc(x, y, r * 2.2, 0, 7); c.fill();
+  c.fillStyle = "#2a6ae0"; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.2); c.lineTo(x - r, y); c.closePath(); c.fill();
+  c.fillStyle = "#7ac8ff"; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * .5, y - r * .1); c.lineTo(x, y + r * .2); c.lineTo(x - r * .5, y - r * .1); c.closePath(); c.fill();
+  c.fillStyle = "#ffffff"; c.fillRect(x - 2, y - r * .7, 2, 2);
+  if (st < 2) { c.strokeStyle = "#0a1a3a"; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 1, y - r + 2); c.lineTo(x + 2, y - 2); c.lineTo(x - 1, y + 3); c.lineTo(x + 1, y + r); c.stroke();
+    c.fillStyle = "#0a1a3a"; c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + r * .45, y - r * .3); c.lineTo(x + r * .45, y + r * .35); c.fill();
+    if (st < 1) { c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r * .45, y - r * .3); c.lineTo(x - r * .45, y + r * .35); c.fill(); }
+    c.fillStyle = `rgba(255,120,60,${.5 + Math.sin(T * 5) * .3})`; c.fillRect(x + r * .6, y - 1, 2, 2); if (st < 1) { c.fillStyle = `rgba(160,230,255,${.5 + Math.sin(T * 5 + 1) * .3})`; c.fillRect(x - r * .7, y - 1, 2, 2); } }
+  else { c.fillStyle = "#e8f6ff"; c.fillRect(x - r - 3, y - 2, 3, 4); c.fillStyle = "#ff8a20"; c.fillRect(x + r, y - 2, 3, 4);
+    for (let i = 0; i < 8; i++) { const a = T * .6 + i * Math.PI / 4; c.fillStyle = `rgba(255,240,180,${.35 + .2 * Math.sin(T * 3 + i)})`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a - .06) * 90, y + Math.sin(a - .06) * 90); c.lineTo(x + Math.cos(a + .06) * 90, y + Math.sin(a + .06) * 90); c.fill(); } }
+}
+function scShard(c, x, y, col, T) { c.fillStyle = col; c.globalAlpha = .35; c.beginPath(); c.arc(x, y, 9 + Math.sin(T * 5) * 2, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 4, y); c.lineTo(x, y + 7); c.lineTo(x - 4, y); c.closePath(); c.fill(); c.fillStyle = "#ffffff"; c.fillRect(x - 1, y - 4, 1, 3); }
+const HEIR = () => (typeof heirLook === "function" ? heirLook() : { type: "cavaleiro", body: "#b8282e", trim: "#f2c444", cape: "#701418" });
+const LK = {
+  corvoA: { type: "corvo", body: "#2a1a38", trim: "#a463ff", weapon: "bow", nocrown: 1 },
+  corvin: { type: "corvo", body: "#1a0e26", trim: "#ffd23f", cape: "#3a1030", lord: 1, orb: "#c890ff" },
+  soldado: { type: "lanceiro", body: "#2f72e0", trim: "#ffd23f", nocrown: 1 },
+  nerissa: { type: "bruxa", body: "#1a6a7a", trim: "#ffd23f", skin: "#bfe8f0", hair: "#0f4a5a", orb: "#e8fcff" },
+  valdric: { type: "mago", body: "#3a5ae0", trim: "#e8f6ff", cape: "#1a2a6a", beard: "#f4f4f8", nocrown: 1 },
+  varkas: { type: "gigante", body: "#3a6aa8", trim: "#e8f6ff", skin: "#7aa8d8", hair: "#e8f6ff", cape: "#1a3a6a", nocrown: 1 },
+  dragao: { type: "dragao", body: "#c83a1a", trim: "#ffb020", fire: 1 },
+  semrosto: { type: "semrosto", body: "#1a1028", trim: "#a463ff", skin: "#0a0612" },
+  morthal: { type: "lich", body: "#3a2a5a", trim: "#7dff8a", skin: "#ece6d6" },
+  pirata: { type: "pirata", body: "#c0241c", trim: "#ffd23f", skin: "#e8b890" },
+  esqueleto: { type: "esqueleto", body: "#4a4058", trim: "#8a8098", skin: "#ece6d6", nocrown: 1 },
+  morto: { type: "morto", body: "#5a5048", skin: "#8a9a7a", cape: "#2a2238" },
+};
+const SCENES = {
+  ponte: { pages: [
+      { t: "Na <b>Ponte de Pedra-Fria</b>, arqueiros com máscaras de corvo bloqueiam a única passagem para o vale." },
+      { t: "Eles veem o brasão da Casa Valmont na sua capa e baixam os arcos, assustados: — É ele... <b>o herdeiro de Aurenhal está vivo!</b>" },
+      { t: "Um deles abre as asas negras e voa para o norte. Agora <b>Lorde Corvin</b> sabe que você existe. A guerra pela coroa começou." }],
+    draw(c, T, st, p, pt) {
+      scSky(c, "#2a1a48", "#a04a5a", "#f0a060"); c.fillStyle = "#ffd890"; c.beginPath(); c.arc(250, 70, 13, 0, 7); c.fill();
+      scPeaks(c, 92, "#4a3a5a", "#c8b8d8", [[40, 50, 40], [120, 60, 52], [210, 55, 36], [300, 50, 46]]);
+      scHills(c, 88, "#3a2e48", 4, 1);
+      c.fillStyle = "#2a4a8a"; c.fillRect(0, 104, 320, 76); for (let y = 108; y < 180; y += 4) for (let x = 0; x < 320; x += 18) { c.fillStyle = "#4a7ac0"; c.fillRect((x + T * 20 + y * 5) % 330 - 5, y, 5, 1); }
+      c.fillStyle = "#3a6a2a"; c.fillRect(0, 96, 58, 84); c.fillRect(262, 96, 58, 84); c.fillStyle = "#2a5a20"; c.fillRect(0, 96, 58, 2); c.fillRect(262, 96, 58, 2);
+      c.fillStyle = "#7a7a8a"; c.fillRect(50, 96, 220, 9); c.fillStyle = "#5a5a6a"; for (let x = 52; x < 270; x += 10) c.fillRect(x, 99, 1, 6); c.fillRect(50, 104, 220, 1);
+      [[92, 0], [160, 0], [228, 0]].forEach(([x]) => { c.fillStyle = "#6a6a7a"; c.fillRect(x - 5, 105, 10, 30); c.fillStyle = "#1a2a4a"; c.beginPath(); c.ellipse(x + 34, 112, 24, 9, 0, 0, Math.PI); c.fill(); });
+      for (let x = 54; x < 270; x += 14) { c.fillStyle = "#8a8a9a"; c.fillRect(x, 91, 3, 5); }
+      const hx2 = Math.min(98, -10 + st * 42), mv = hx2 < 98;
+      scDraw(c, LK.soldado, hx2 - 32, 97, 0, walkF(T, mv)); scDraw(c, LK.soldado, hx2 - 18, 99, 0, walkF(T + .3, mv)); scDraw(c, HEIR(), hx2, 98, 0, walkF(T, mv));
+      [[186, 97], [208, 98], [230, 97]].forEach(([x, y], i) => {
+        const fly = p >= 2 && i === 2, yy = fly ? y - Math.min(90, pt * 34) : y, xx = fly ? x + pt * 22 : x;
+        scDraw(c, LK.corvoA, xx, yy, 1, fly ? Math.floor(T * 8) % 2 : 0);
+        if (p >= 1 && !fly && Math.floor(T * 3) % 2) { c.fillStyle = "#ffd23f"; c.fillRect(x - 1, y - 40, 3, 7); c.fillRect(x - 1, y - 31, 3, 2); }
+      });
+    } },
+  corvin: { pages: [
+      { t: "O Senhor dos Corvos cai de joelhos diante do trono que roubou do próprio irmão." },
+      { t: "— Você venceu... mas chegou tarde. O <b>Coração de Aurenhal</b> não está aqui. Eu o troquei com <b>Nerissa, a Bruxa das Marés</b>, por uma frota de navios piratas." },
+      { t: "A <b>coroa</b> volta para a Casa Valmont. Mas sem o Coração o equilíbrio do mundo continua em perigo. Precisamos atravessar o oceano... e o único navio que temos está quebrado no cais de Nova Aurenhal." }],
+    draw(c, T, st, p, pt) {
+      c.fillStyle = "#24142e"; c.fillRect(0, 0, 320, 180); c.fillStyle = "#2e1c38"; for (let y = 0; y < 100; y += 10) for (let x = (y / 10 % 2) * 12; x < 320; x += 24) c.fillRect(x, y, 22, 8);
+      c.fillStyle = "#3a2a3a"; c.fillRect(0, 100, 320, 80); c.fillStyle = "#8a1a2a"; c.beginPath(); c.moveTo(146, 100); c.lineTo(174, 100); c.lineTo(214, 180); c.lineTo(106, 180); c.fill(); c.fillStyle = "#ffd23f"; c.fillRect(146, 100, 28, 1);
+      [36, 92, 228, 284].forEach(x => { c.fillStyle = "#4a3a50"; c.fillRect(x - 7, 8, 14, 96); c.fillStyle = "#5a4a62"; c.fillRect(x - 7, 8, 3, 96); c.fillStyle = "#6a1a2a"; c.fillRect(x - 6, 20, 12, 26); c.fillStyle = "#1a0a14"; c.fillRect(x - 2, 28, 4, 6); c.beginPath(); c.moveTo(x - 6, 46); c.lineTo(x - 3, 50); c.lineTo(x, 46); c.lineTo(x + 3, 50); c.lineTo(x + 6, 46); c.fillStyle = "#6a1a2a"; c.fill(); scFire(c, x - 3, 64, 3, T, x); });
+      c.fillStyle = "#5a2a4a"; c.fillRect(148, 58, 24, 40); c.fillStyle = "#ffd23f"; c.fillRect(148, 58, 24, 2); c.fillRect(146, 84, 28, 3); c.fillRect(150, 52, 3, 6); c.fillRect(167, 52, 3, 6); c.fillRect(158, 48, 4, 10);
+      const fade = p >= 1 ? Math.max(.3, 1 - pt * .1) : 1;
+      c.fillStyle = `rgba(160,90,255,${.25 * fade})`; c.beginPath(); c.arc(194, 104, 18, 0, 7); c.fill();
+      scDraw(c, LK.corvin, 194, 108, 1, 0, 1.05);
+      scDraw(c, HEIR(), 122, 108, 0, 0, 1.05);
+      if (p >= 2) { const cy = Math.max(66, 40 + pt * 14); c.fillStyle = `rgba(255,230,120,${.35 + Math.sin(T * 6) * .15})`; c.beginPath(); c.arc(122, cy, 12, 0, 7); c.fill(); c.fillStyle = "#ffd23f"; c.fillRect(115, cy, 14, 4); c.fillRect(115, cy - 3, 2, 3); c.fillRect(121, cy - 4, 2, 4); c.fillRect(127, cy - 3, 2, 3); c.fillStyle = "#f0443a"; c.fillRect(121, cy + 1, 2, 2); }
+    } },
+  navio: { pages: [
+      { t: "Tábuas novas, casco reforçado, mastros erguidos e velas costuradas pelo povo de Nova Aurenhal." },
+      { t: "Pela primeira vez desde a Noite Sem Lua, o <b>Navio Real</b> da Casa Valmont está pronto para o mar. Destino: a <b>Ilha das Sereias</b>." }],
+    draw(c, T, st) {
+      scSky(c, "#3a5aa0", "#f0a080", "#ffe0a0"); c.fillStyle = "#fff0b0"; c.beginPath(); c.arc(240, 92, 16, 0, 7); c.fill();
+      for (let i = 0; i < 3; i++) { const x = ((i * 120 + T * 6) % 380) - 40; c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(x, 22 + i * 12, 30, 5); c.fillRect(x + 6, 18 + i * 12, 16, 4); }
+      scSea(c, 98, "#3a6ab0", "#7aa8e0", T);
+      c.fillStyle = "#4cb840"; c.beginPath(); c.moveTo(0, 100); c.lineTo(0, 80); c.quadraticCurveTo(40, 70, 70, 86); c.lineTo(84, 100); c.fill(); c.fillStyle = "#f0d890"; c.fillRect(0, 98, 86, 3);
+      c.fillStyle = "#2a8a3a"; [[14, 78], [30, 74], [48, 78]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x, y - 14); c.lineTo(x + 6, y); c.fill(); });
+      c.fillStyle = "#7a4a24"; c.fillRect(70, 98, 30, 3); c.fillRect(74, 100, 2, 6); c.fillRect(94, 100, 2, 6);
+      scShip(c, Math.min(220, 110 + st * 16), 104, {});
+      for (let i = 0; i < 4; i++) { const x = (i * 80 + T * 25) % 340 - 10, y = 30 + i * 9 + Math.sin(T * 3 + i) * 3, w = Math.sin(T * 10 + i) > 0 ? 2 : 0; c.fillStyle = "#ffffff"; c.fillRect(x - 3, y - w, 3, 1); c.fillRect(x, y, 2, 1); c.fillRect(x + 2, y - w, 3, 1); }
+    } },
+  escamas: { pages: [
+      { t: "As Sereias e os Tritões ensinam o segredo: cada <b>Escama de Sereia</b> guarda o frio das profundezas e um calor mágico que nunca se apaga." },
+      { t: "Escama por escama, o casco ganha um revestimento que <b>resiste ao frio extremo</b> e <b>derrete o gelo</b> à sua frente. Agora o navio pode atravessar o oceano congelado." }],
+    draw(c, T, st) {
+      scSky(c, "#0e2a4a", "#1e6a8a", "#5ac0c8"); scStars(c, T, 25);
+      scSea(c, 96, "#1a6a8a", "#3ac4c8", T);
+      c.fillStyle = "#7a4a24"; c.fillRect(0, 100, 110, 4); for (let x = 6; x < 110; x += 16) c.fillRect(x, 103, 3, 14);
+      scShip(c, 180, 104, { scales: Math.min(1, st / 5), glow: st > 5 });
+      for (let i = 0; i < 6; i++) { const a = T * 1.5 + i; scDraw(c, i % 2 ? FOLK.mares.mulher : FOLK.mares.homem, 60 + i * 10, 140 + Math.sin(a) * 2, 0, 0, .8); }
+      for (let i = 0; i < 14; i++) { const x = 140 + ((i * 37 + T * 30) % 90), y = 70 + ((i * 23) % 40); c.fillStyle = (i + Math.floor(T * 6)) % 3 ? "#c8fff8" : "#ffffff"; c.fillRect(x, y, 1, 1); }
+    } },
+  sereias: { pages: [
+      { t: "A <b>Ilha das Sereias</b> aparece no horizonte... mas há fumaça subindo da costa." },
+      { t: "Navios de bandeira negra cercam a ilha. Os <b>Piratas</b> e os <b>Corsários da Névoa</b> de Nerissa ocuparam as comunidades e os recifes." },
+      { t: "Na água, <b>Sereias</b> e <b>Tritões</b> observam o seu navio de longe. Eles já foram enganados por gente da superfície. Vai ser preciso provar que você veio para libertar, não para conquistar." }],
+    draw(c, T, st, p, pt) {
+      scSky(c, "#3a7ad0", "#8ac8e8", "#d8c8a0");
+      scSea(c, 96, "#1ea8d0", "#5ad8e8", T);
+      c.fillStyle = "#f0d890"; c.beginPath(); c.moveTo(180, 100); c.quadraticCurveTo(250, 62, 320, 70); c.lineTo(320, 100); c.fill(); c.fillStyle = "#4cc850"; c.beginPath(); c.moveTo(196, 96); c.quadraticCurveTo(255, 66, 320, 74); c.lineTo(320, 92); c.fill();
+      [[220, 84], [262, 74], [300, 76]].forEach(([x, y], i) => { c.fillStyle = "#8a5a2a"; c.fillRect(x, y - 16, 2, 16); c.fillStyle = "#2a9a3a"; for (let a = 0; a < 4; a++) { c.fillRect(x - 7 + a * 4, y - 17 - (a % 2), 5, 2); } });
+      [[236, 86], [284, 80]].forEach(([x, y], i) => { c.fillStyle = "#c8a060"; c.fillRect(x, y - 8, 12, 8); c.fillStyle = "#e0c070"; c.beginPath(); c.moveTo(x - 2, y - 8); c.lineTo(x + 6, y - 15); c.lineTo(x + 14, y - 8); c.fill(); scFire(c, x, y - 8, 6, T, i); scSmoke(c, x + 6, y - 14, T, i); });
+      scShip(c, 140, 100, { dark: true }); scShip(c, 292, 108, { dark: true });
+      scShip(c, Math.min(46, -40 + st * 30), 104, {});
+      if (p >= 2) [[90, 116], [114, 120], [176, 118]].forEach(([x, y], i) => { const peek = Math.sin(T * 1.5 + i * 2), yy = y + (peek > 0 ? 0 : 6); scDraw(c, i === 1 ? FOLK.mares.homem : FOLK.mares.mulher, x, yy + 10, 1, 0, .9); c.fillStyle = "#1ea8d0"; c.fillRect(x - 12, y + 4, 24, 14); c.fillStyle = "#c8f4ff"; c.fillRect(x - 8, y + 4, 16, 1); });
+    } },
+  coracao: { pages: [
+      { t: "Derrotada, <b>Nerissa</b> afunda no escuro da <b>Fortaleza Submersa</b>." },
+      { t: "O <b>Coração de Aurenhal</b> volta às suas mãos... mas rachado. Faltam dois pedaços: o <b>Estilhaço do Inverno</b> e o <b>Estilhaço das Chamas</b>." },
+      { t: "Então uma voz fria ecoa pela fortaleza: <i>“Obrigado por trazê-la de volta, herdeiro.”</i>" },
+      { t: "Quando você se vira, não há ninguém. Jasmine fica pálida: alguém estava esperando por isso há muito tempo." }],
+    draw(c, T, st, p, pt) {
+      const g = c.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, "#1a4a7a"); g.addColorStop(1, "#06142a"); c.fillStyle = g; c.fillRect(0, 0, 320, 180);
+      for (let i = 0; i < 5; i++) { c.fillStyle = `rgba(160,220,255,${.06 + .03 * Math.sin(T + i)})`; c.beginPath(); c.moveTo(40 + i * 60, 0); c.lineTo(70 + i * 60, 0); c.lineTo(20 + i * 60, 180); c.lineTo(0 + i * 60, 180); c.fill(); }
+      [[30, 40], [290, 52]].forEach(([x, h]) => { c.fillStyle = "#1a3a5a"; c.fillRect(x - 10, 120 - h, 20, h); c.fillStyle = "#24507a"; c.fillRect(x - 10, 120 - h, 3, h); c.fillRect(x - 13, 120 - h, 26, 4); });
+      c.fillStyle = "#0e2a3e"; c.fillRect(0, 118, 320, 62); for (let i = 0; i < 12; i++) { const x = i * 28 + 8; c.fillStyle = i % 2 ? "#c8406a" : "#e8743a"; c.fillRect(x, 108, 3, 10); c.fillRect(x - 3, 111, 3, 2); c.fillRect(x + 3, 113, 3, 2); }
+      for (let i = 0; i < 18; i++) { const x = (i * 41) % 320 + Math.sin(T * 2 + i) * 3, y = 180 - ((T * 18 + i * 23) % 190); c.strokeStyle = "rgba(200,240,255,.6)"; c.beginPath(); c.arc(x, y, 1.5 + (i % 3) * .5, 0, 7); c.stroke(); }
+      if (p === 0) scDraw(c, LK.nerissa, 232, 108 + Math.min(30, pt * 7), 1, 0, 1.1, 1 - pt / 4.5);
+      scDraw(c, HEIR(), 100, 112, 0, 0);
+      scGem(c, 160, 70 + Math.sin(T * 1.6) * 3, 11, T, 0);
+      if (p >= 2) { const a = Math.min(.75, (p === 2 ? pt : 3) * .3); c.fillStyle = `rgba(20,4,30,${a})`; c.fillRect(0, 0, 320, 180); c.fillStyle = `rgba(200,140,255,${Math.min(1, a * 1.6)})`; c.fillRect(132, 26, 12, 3); c.fillRect(176, 26, 12, 3); c.fillStyle = `rgba(255,255,255,${Math.min(1, a * 1.6)})`; c.fillRect(137, 26, 3, 3); c.fillRect(181, 26, 3, 3); }
+    } },
+  gelo: { pages: [
+      { t: "Ao norte, o oceano está congelado. Nenhum navio comum passaria daqui." },
+      { t: "As <b>Escamas de Sereia</b> brilham: o casco resiste ao frio, e o calor mágico das escamas racha o gelo à frente do navio." },
+      { t: "Do outro lado está a <b>Ilha de Gelo</b>, lar dos <b>Frígidos</b> e dos <b>Yetis</b>... tomada pelos <b>Saqueadores Glaciais</b> de Varkas." }],
+    draw(c, T, st, p) {
+      scSky(c, "#081428", "#122a4a", "#2a4a7a"); scStars(c, T, 35);
+      for (let b = 0; b < 3; b++) { c.fillStyle = b === 1 ? "rgba(160,90,255,.18)" : "rgba(90,255,170,.16)"; c.beginPath(); c.moveTo(0, 30 + b * 12); for (let x = 0; x <= 320; x += 10) c.lineTo(x, 30 + b * 12 + Math.sin(x * .03 + T * .7 + b) * 10); for (let x = 320; x >= 0; x -= 10) c.lineTo(x, 46 + b * 12 + Math.sin(x * .03 + T * .7 + b + 1) * 8); c.fill(); }
+      if (p >= 2) scPeaks(c, 96, "#c8dcef", "#ffffff", [[250, 40, 34], [296, 34, 44], [210, 26, 22]]);
+      c.fillStyle = "#d8ecf8"; c.fillRect(0, 96, 320, 84); c.fillStyle = "#b8d8ee"; for (let i = 0; i < 30; i++) c.fillRect((i * 53) % 320, 100 + (i * 17) % 70, 14, 1);
+      const sx = Math.min(170, 30 + st * 14);
+      c.fillStyle = "#1a5a8a"; c.beginPath(); c.moveTo(0, 104); c.lineTo(sx + 30, 100); c.lineTo(sx + 36, 112); c.lineTo(0, 118); c.fill();
+      c.strokeStyle = "#5a8ab8"; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const a = -1 + i * .28, l = 10 + ((T * 20 + i * 7) % 26); c.beginPath(); c.moveTo(sx + 40, 106); c.lineTo(sx + 40 + Math.cos(a) * l, 106 + Math.sin(a) * l * .5); c.stroke(); }
+      for (let i = 0; i < 5; i++) { const t2 = (T * .8 + i * .2) % 1; c.fillStyle = `rgba(255,255,255,${.6 - t2 * .6})`; c.beginPath(); c.arc(sx + 36 + i * 2, 96 - t2 * 30, 3 + t2 * 6, 0, 7); c.fill(); }
+      scShip(c, sx, 104, { scales: 1, glow: true });
+      for (let i = 0; i < 40; i++) { c.fillStyle = "#ffffff"; c.fillRect((i * 67 + T * 10) % 320, (i * 29 + T * 22) % 180, 1, 1); }
+    } },
+  valdric: { pages: [
+      { t: "As <b>Escamas de Sereia</b> brilham contra o gelo eterno de Varkas." },
+      { t: "O gelo racha... e derrete. Depois de anos congelado, o arquimago <b>Valdric</b> respira de novo." }],
+    draw(c, T, st, p, pt) {
+      const g = c.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, "#0e2440"); g.addColorStop(1, "#3a6a9a"); c.fillStyle = g; c.fillRect(0, 0, 320, 180);
+      for (let i = 0; i < 20; i++) { c.fillStyle = "#a8d8f0"; c.beginPath(); c.moveTo(i * 17, 0); c.lineTo(i * 17 + 8, 0); c.lineTo(i * 17 + 4, 10 + (i * 7) % 16); c.fill(); }
+      c.fillStyle = "#c8e4f4"; c.fillRect(0, 112, 320, 68);
+      scDraw(c, HEIR(), 90, 118, 0, 0);
+      const melt = p >= 1 ? Math.min(1, pt / 3.5) : 0, bh = Math.round(58 * (1 - melt));
+      scDraw(c, LK.valdric, 180, 118, 1, 0, 1.05);
+      if (bh > 2) { c.fillStyle = "rgba(160,220,255,.55)"; c.fillRect(160, 118 - bh, 40, bh); c.fillStyle = "rgba(255,255,255,.7)"; c.fillRect(162, 118 - bh, 3, bh); c.fillRect(160, 118 - bh, 40, 2); c.strokeStyle = "#e8f8ff"; if (p >= 1) { c.beginPath(); c.moveTo(168, 118 - bh); c.lineTo(176, 100); c.lineTo(171, 90); c.moveTo(190, 118 - bh + 4); c.lineTo(184, 104); c.stroke(); } }
+      for (let i = 0; i < 6; i++) { const a = T * 2 + i * Math.PI / 3; c.fillStyle = (i + Math.floor(T * 5)) % 2 ? "#2ec4c0" : "#c8fff8"; c.fillRect(180 + Math.cos(a) * 34, 92 + Math.sin(a) * 14, 4, 3); }
+      if (p >= 1) for (let i = 0; i < 10; i++) { const t2 = (T + i * .3) % 1; c.fillStyle = "#a8e0ff"; c.fillRect(162 + i * 4, 118 - bh + t2 * 20, 1, 2); }
+    } },
+  inverno: { pages: [
+      { t: "<b>Varkas</b>, o Senhor dos Gigantes de Gelo, cai na neve. A tempestade para de repente." },
+      { t: "Do trono de gelo surge um cristal azul-claro: o <b>Estilhaço do Inverno</b>. Ele brilha junto com o Coração, mas Valdric pede para guardar os pedaços separados por enquanto." },
+      { t: "Os <b>Frígidos</b> e os <b>Yetis</b> saem das montanhas. Pela primeira vez em anos, ninguém precisa se esconder." }],
+    draw(c, T, st, p, pt) {
+      scSky(c, "#5a7a9a", "#a8c8e0", "#e8f4fc");
+      scPeaks(c, 100, "#a8c4dc", "#ffffff", [[50, 60, 60], [160, 70, 74], [270, 60, 56]]);
+      c.fillStyle = "#eef6fb"; c.fillRect(0, 98, 320, 82);
+      c.fillStyle = "#b8e0f8"; c.fillRect(146, 70, 28, 30); c.fillRect(142, 64, 6, 36); c.fillRect(172, 64, 6, 36); c.fillStyle = "#ffffff"; c.fillRect(146, 70, 28, 2);
+      if (p === 0) scDraw(c, LK.varkas, 210 + pt * 4, 118 + Math.min(10, pt * 3), 1, 0, 1.3, 1 - pt / 5);
+      scDraw(c, HEIR(), 100, 116, 0, 0); scDraw(c, LK.valdric, 76, 114, 0, 0);
+      if (p >= 1) scShard(c, 160, Math.max(46, 80 - pt * 10), "#bff0ff", T);
+      if (p >= 2) [[220, "velho"], [246, "homem"], [268, "mulher"], [290, "menino"]].forEach(([x, kd], i) => scDraw(c, FOLK.gelo[kd], Math.max(x, 330 - pt * 40 + i * 20), 118, 1, walkF(T + i, true)));
+      for (let i = 0; i < 30; i++) { c.fillStyle = "#ffffff"; c.fillRect((i * 67 + T * 8) % 320, (i * 29 + T * 14) % 100, 1, 1); }
+    } },
+  portal: { pages: [
+      { t: "— Nenhum navio atravessa um mar de magma. Mas a minha magia abre caminho: o <b>Portal Arcano</b>!", who: "val" },
+      { t: "Do outro lado está a <b>Ilha de Lava</b>: rios de magma, montanhas de obsidiana... e as bandeiras da <b>Legião das Cinzas</b> por toda parte." },
+      { t: "— Os Salamandrinos, os Diabretes e os Golems de Magma vivem aqui. A Legião e o dragão <b>Ignaroth</b> tomaram tudo deles. Vamos libertá-los.", who: "val" }],
+    draw(c, T, st, p, pt) {
+      if (p === 0) {
+        scSky(c, "#1a3a6a", "#5a8ac0", "#c8e4f4"); c.fillStyle = "#e8f4fc"; c.fillRect(0, 100, 320, 80);
+        scDraw(c, LK.valdric, 110, 118, 0, 0); scDraw(c, HEIR(), 84, 118, 0, 0);
+        for (let r = 0; r < 6; r++) { c.strokeStyle = r % 2 ? "#a463ff" : "#7ad4ff"; c.lineWidth = 2; c.beginPath(); c.ellipse(210, 82, 20 + r * 4 + Math.sin(T * 4 + r) * 2, 34 + r * 4, 0, T * (r % 2 ? 1 : -1), T * (r % 2 ? 1 : -1) + 5); c.stroke(); }
+        c.fillStyle = `rgba(255,120,40,${.4 + .2 * Math.sin(T * 5)})`; c.beginPath(); c.ellipse(210, 82, 16, 28, 0, 0, 7); c.fill();
+        return;
+      }
+      scSky(c, "#1a0806", "#5a1a10", "#c8401a");
+      scPeaks(c, 100, "#2a1a1a", null, [[80, 60, 50], [200, 80, 70], [300, 50, 40]]);
+      c.fillStyle = "#ff6a1a"; c.beginPath(); c.moveTo(192, 31); c.lineTo(208, 31); c.lineTo(214, 100); c.lineTo(186, 100); c.fill(); c.fillStyle = "#ffd23f"; c.fillRect(197, 31, 6, 70);
+      for (let i = 0; i < 6; i++) scSmoke(c, 200 + i * 2, 30, T, i);
+      c.fillStyle = "#2a1410"; c.fillRect(0, 100, 320, 80); c.fillStyle = "#ff6a1a"; c.beginPath(); c.moveTo(0, 130); c.quadraticCurveTo(160, 112, 320, 138); c.lineTo(320, 146); c.quadraticCurveTo(160, 122, 0, 140); c.fill(); c.fillStyle = "#ffd23f"; c.fillRect(0, 133, 320, 1);
+      [[40, 100], [270, 100]].forEach(([x, y]) => { c.fillStyle = "#3a2a26"; c.fillRect(x, y - 30, 2, 30); c.fillStyle = "#1a1010"; c.fillRect(x + 2, y - 30, 14, 10); c.fillStyle = "#ff8a20"; c.fillRect(x + 7, y - 27, 4, 4); });
+      [[230, 116], [252, 118]].forEach(([x, y], i) => scDraw(c, OCC_LOOK.lava[i], x, y, 1, 0));
+      scDraw(c, HEIR(), 90, 118, 0, 0); scDraw(c, LK.valdric, 66, 116, 0, 0);
+      for (let i = 0; i < 30; i++) { const t2 = (T * .4 + i * .37) % 1; c.fillStyle = i % 3 ? "#ff8a2a" : "#ffd23f"; c.fillRect((i * 53) % 320, 180 - t2 * 170, 1, 2); }
+    } },
+  chamas: { pages: [
+      { t: "<b>Ignaroth</b>, o Dragão de Brasa, despenca no rio de magma. As erupções param." },
+      { t: "Das brasas sobe um cristal vermelho: o <b>Estilhaço das Chamas</b>. Agora você tem os dois pedaços que faltavam no Coração." },
+      { t: "— Não junte os pedaços ainda, herdeiro. Sinto uma presença na Ilha das Sombras que espera exatamente por isso.", who: "val" }],
+    draw(c, T, st, p, pt) {
+      scSky(c, "#2a0a08", "#6a1a10", "#d0501a");
+      scPeaks(c, 104, "#2a1616", null, [[60, 70, 54], [240, 80, 66]]);
+      c.fillStyle = "#ff6a1a"; c.fillRect(0, 104, 320, 76); for (let i = 0; i < 40; i++) { c.fillStyle = (i + Math.floor(T * 4)) % 3 ? "#ffd23f" : "#c83a1a"; c.fillRect((i * 47 + T * 15) % 320, 108 + (i * 13) % 70, 6, 1); }
+      c.fillStyle = "#2a1a16"; c.fillRect(40, 104, 90, 14); c.fillRect(0, 112, 60, 68);
+      if (p === 0) { scDraw(c, LK.dragao, 220, 108 + pt * 8, 1, Math.floor(T * 6) % 2, 1.6, 1 - pt / 4.5); for (let i = 0; i < 12; i++) { const a = i * .5 + T; c.fillStyle = "#ffd23f"; c.fillRect(220 + Math.cos(a) * (10 + pt * 10), 120 - Math.abs(Math.sin(a)) * (pt * 14), 2, 2); } }
+      scDraw(c, HEIR(), 90, 112, 0, 0); scDraw(c, LK.valdric, 64, 112, 0, 0); scDraw(c, { type: "salamandra", body: "#2a5a8a", trim: "#ffd23f", skin: "#e8742a", cape: "#ff8a20", weapon: "trident", nocrown: 1 }, 116, 113, 0, 0);
+      if (p >= 1) scShard(c, 210, Math.max(50, 100 - pt * 14), "#ff8a20", T);
+      if (p >= 2) { scShard(c, 180, 54, "#bff0ff", T); scGem(c, 195, 30, 8, T, 0); }
+    } },
+  sombras: { pages: [
+      { t: "A <b>Ilha das Sombras</b> está coberta por uma névoa roxa e preta. Ruínas, torres e templos de uma civilização esquecida surgem no escuro." },
+      { t: "A <b>Legião dos Mortos</b> marcha sem parar entre as criptas. No alto do penhasco, o <b>Farol da Luz</b> está apagado." },
+      { t: "— Nem todas as almas daqui são inimigas. Algumas ainda lembram quem foram... e pedem ajuda.", who: "val" }],
+    draw(c, T, st, p, pt) {
+      scSky(c, "#0a0612", "#24143a", "#4a2a5a");
+      [[30, 50], [70, 70], [120, 44], [200, 60], [250, 38]].forEach(([x, h], i) => { c.fillStyle = "#1a1226"; c.fillRect(x, 100 - h, 16, h); c.fillRect(x - 3, 100 - h, 22, 4); if (i % 2) { c.beginPath(); c.moveTo(x - 2, 100 - h); c.lineTo(x + 8, 100 - h - 12); c.lineTo(x + 18, 100 - h); c.fill(); } c.fillStyle = `rgba(200,140,255,${.4 + .3 * Math.sin(T * 2 + i)})`; c.fillRect(x + 6, 100 - h + 10, 3, 4); });
+      c.fillStyle = "#14101e"; c.beginPath(); c.moveTo(270, 100); c.lineTo(286, 40); c.lineTo(320, 40); c.lineTo(320, 100); c.fill(); c.fillStyle = "#2a2238"; c.fillRect(294, 14, 10, 28); c.fillStyle = "#3a3448"; c.fillRect(292, 10, 14, 6);
+      c.fillStyle = "#1a1424"; c.fillRect(0, 100, 320, 80);
+      const off = (T * 12) % 40; for (let i = 0; i < 7; i++) scDraw(c, i % 2 ? LK.esqueleto : LK.morto, 330 - i * 34 - off, 116, 1, walkF(T + i * .4, true), .9);
+      for (let b = 0; b < 4; b++) { c.fillStyle = `rgba(120,70,170,${.12 + .05 * Math.sin(T + b)})`; c.beginPath(); c.ellipse((b * 110 + T * 8) % 420 - 50, 96 + b * 8, 90, 14, 0, 0, 7); c.fill(); }
+      if (p >= 2) for (let i = 0; i < 4; i++) scDraw(c, FOLK.sombra[["homem", "mulher", "velha", "menina"][i]], 60 + i * 22, 140 + Math.sin(T * 2 + i) * 2, 0, 0, .9, .75);
+    } },
+  farol: { pages: [
+      { t: "<b>Morthal</b>, o lich que guardava o caminho, se desfaz em pó." },
+      { t: "Com a ajuda de Valdric e dos espíritos conscientes, o <b>Farol da Luz</b> volta a brilhar." },
+      { t: "A luz atravessa a névoa: as almas aprisionadas sobem como pequenas estrelas, finalmente livres." }],
+    draw(c, T, st, p, pt) {
+      const lit = p >= 1 ? Math.min(1, pt / 2) : 0;
+      scSky(c, lit > .5 ? "#1a2a5a" : "#0a0612", lit > .5 ? "#5a4a8a" : "#24143a", lit > .5 ? "#e8b8a0" : "#3a2a4a");
+      c.fillStyle = "#14101e"; c.beginPath(); c.moveTo(180, 110); c.lineTo(200, 60); c.lineTo(320, 60); c.lineTo(320, 110); c.fill();
+      c.fillStyle = "#e8e0d0"; c.fillRect(236, 20, 16, 42); c.fillStyle = "#c0241c"; c.fillRect(236, 30, 16, 4); c.fillRect(236, 44, 16, 4); c.fillStyle = "#3a3448"; c.fillRect(232, 12, 24, 8); c.fillRect(240, 6, 8, 6);
+      if (lit > 0) { const a = T * 1.2; c.fillStyle = `rgba(255,240,170,${.35 * lit})`; c.beginPath(); c.moveTo(244, 16); c.lineTo(244 + Math.cos(a) * 260, 16 + Math.sin(a) * 40 - 20); c.lineTo(244 + Math.cos(a + .25) * 260, 16 + Math.sin(a + .25) * 40); c.fill(); c.fillStyle = `rgba(255,250,200,${lit})`; c.beginPath(); c.arc(244, 16, 6 + Math.sin(T * 6), 0, 7); c.fill(); }
+      c.fillStyle = "#1a1424"; c.fillRect(0, 110, 320, 70);
+      for (let b = 0; b < 4; b++) { c.fillStyle = `rgba(120,70,170,${(.25 - lit * .22)})`; c.beginPath(); c.ellipse((b * 110 + T * 8) % 420 - 50, 90 + b * 10, 100, 18, 0, 0, 7); c.fill(); }
+      if (p === 0) scDraw(c, LK.morthal, 150, 118, 1, 0, 1.2, 1 - pt / 3);
+      scDraw(c, HEIR(), 90, 118, 0, 0); scDraw(c, LK.valdric, 64, 116, 0, 0);
+      if (p >= 2) for (let i = 0; i < 26; i++) { const t2 = (pt * .18 + i * .11) % 1, x = (i * 37) % 320; c.fillStyle = `rgba(255,255,255,${1 - t2})`; c.fillRect(x + Math.sin(T * 2 + i) * 4, 130 - t2 * 130, 2, 2); }
+    } },
+  revelacao: { pages: [
+      { t: "No diário de um cavaleiro caído, a verdade finalmente aparece." },
+      { t: "O <b>Rei Sem Rosto</b> foi um rei de Aurenhal que tentou usar o Coração para controlar a vida, a morte e o destino. O ritual destruiu o reino dele e o transformou numa sombra entre a vida e a morte." },
+      { t: "Foi ele quem sussurrou para <b>Corvin</b>, <b>Nerissa</b>, <b>Varkas</b> e <b>Ignaroth</b>. Todos eram peças do mesmo plano: juntar o Coração e os estilhaços... para ele." }],
+    draw(c, T, st, p, pt) {
+      c.fillStyle = "#08040e"; c.fillRect(0, 0, 320, 180);
+      for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(120,60,180,${.2 + .1 * Math.sin(T + i)})`; c.fillRect((i * 53 + T * 6) % 320, (i * 31) % 180, 2, 2); }
+      const show = p >= 1 ? Math.min(1, pt / 2 + (p >= 2 ? 1 : 0)) : 0;
+      if (show > 0) scDraw(c, LK.semrosto, 160, 70, 1, 0, 2, show);
+      if (p >= 2) { const V = [[LK.corvin, 56], [LK.nerissa, 122], [LK.varkas, 198], [LK.dragao, 264]], a = Math.min(1, pt / 1.5);
+        V.forEach(([L, x], i) => { c.strokeStyle = `rgba(200,140,255,${a})`; c.lineWidth = 1; c.beginPath(); c.moveTo(160 + (i - 1.5) * 10, 50); c.quadraticCurveTo((160 + x) / 2, 60 + Math.sin(T * 2 + i) * 6, x, 82); c.stroke(); scDraw(c, L, x, 118, 0, 0, L.type === "dragao" ? .9 : 1, a); }); }
+      if (p === 0) { c.fillStyle = "#d8c8a0"; c.fillRect(120, 60, 80, 54); c.fillStyle = "#b8a880"; c.fillRect(159, 60, 2, 54); c.fillStyle = "#5a4a3a"; for (let i = 0; i < 7; i++) { c.fillRect(126, 68 + i * 6, 28, 1); c.fillRect(166, 68 + i * 6, 28, 1); } }
+    } },
+  uniao: { pages: (typeof UNIAO_END !== "undefined" ? UNIAO_END : ["União."]).map(t => ({ t })),
+    draw(c, T, st, p, pt) {
+      scSky(c, "#3a6ad0", "#f0a080", "#ffe8b0");
+      scSea(c, 92, "#2a9ae4", "#7ad4f8", T);
+      c.fillStyle = "#f0d890"; c.fillRect(0, 106, 320, 74); c.fillStyle = "#e0c070"; for (let i = 0; i < 40; i++) c.fillRect((i * 47) % 320, 110 + (i * 13) % 60, 2, 1);
+      const merge = p >= 1 ? Math.min(1, pt / 2.5) : 0;
+      if (p >= 1 && merge < 1) { scShard(c, 160 - 50 * (1 - merge), 46, "#bff0ff", T); scShard(c, 160 + 50 * (1 - merge), 46, "#ff8a20", T); scGem(c, 160, 46, 12, T, 0); }
+      else scGem(c, 160, 46, 12, T, p >= 1 ? 2 : 0);
+      const row = [[FOLK.mares.homem, 34], [FOLK.mares.mulher, 58], [FOLK.gelo.homem, 84], [FOLK.gelo.velho, 110], [HEIR(), 160], [FOLK.lava.homem, 210], [FOLK.lava.menino, 234], [FOLK.lava.velho, 258], [FOLK.sombra.velho, 290]];
+      row.forEach(([L, x], i) => scDraw(c, L, x, 122 + (i % 2), x > 160 ? 1 : 0, 0, L.type === "yeti" || L.type === "golem" ? 1.1 : 1));
+      scDraw(c, LK.valdric, 136, 120, 0, 0); scDraw(c, { type: "salamandra", body: "#2a5a8a", trim: "#ffd23f", skin: "#e8742a", cape: "#ff8a20", weapon: "trident", nocrown: 1 }, 184, 121, 1, 0);
+      if (p >= 4) for (let i = 0; i < 30; i++) { const t2 = (T * .3 + i * .07) % 1; c.fillStyle = ["#ffd23f", "#ff7aa8", "#7ad4f8", "#7dff8a"][i % 4]; c.fillRect((i * 41) % 320, t2 * 120, 2, 3); }
+    } },
+};
+function stcCss() { if ($("stcCss")) return; const st = document.createElement("style"); st.id = "stcCss"; st.textContent = `#stc{position:fixed;inset:0;z-index:970;background:#000;transition:opacity .5s}#stc.out{opacity:0;pointer-events:none}#stcCv{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 18%;image-rendering:pixelated}@media (min-aspect-ratio:3/2){#stcCv{object-fit:cover;object-position:50% 30%}}`; document.head.appendChild(st); }
+function playScene(id, done) {
+  const SC = SCENES[id]; if (!SC || STC.on || (typeof DG !== "undefined" && DG.on)) { if (done) setTimeout(() => safe("cena", done), 50); return; }
+  try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {} try { if (TOUR.on) tourEnd(); } catch (e) {}
+  stcCss(); S.flags["cn_" + id] = 1; try { save(); } catch (e) {}
+  const el = document.createElement("div"); el.id = "stc"; el.innerHTML = `<canvas id="stcCv" width="320" height="180"></canvas><button class="cskip" onclick="stcEnd()">Pular ▶▶</button>`; document.body.appendChild(el);
+  Object.assign(STC, { on: true, id, sc: SC, done: done || null, t0: performance.now(), pt0: performance.now(), p: 0 });
+  stcPage(0); requestAnimationFrame(stcLoop);
+}
+function stcPage(i) {
+  if (!STC.on) return; const L = STC.sc.pages; if (i >= L.length) return stcEnd();
+  STC.p = i; STC.pt0 = performance.now(); const P = L[i], last = i === L.length - 1;
+  jasSay(P.t, `<button class="btn sm ${last ? "green" : ""}" onclick="stcPage(${i + 1})">${last ? "Continuar" : "Continuar ▶"}</button>`, { cine: true, who: P.who || "jas", tapNext: () => stcPage(i + 1) });
+}
+function stcEnd() {
+  if (!STC.on) return; STC.on = false; jasClose();
+  const el = $("stc"); if (el) { el.classList.add("out"); setTimeout(() => el.remove(), 500); }
+  const d = STC.done; STC.done = null; if (d) setTimeout(() => safe("cena", d), 450);
+}
+function stcLoop() {
+  if (!STC.on) return; const cv = $("stcCv"); if (!cv) return; const c = cv.getContext("2d"), T = performance.now() / 1000, st = (performance.now() - STC.t0) / 1000, pt = (performance.now() - STC.pt0) / 1000;
+  c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, 0, 0);
+  try { STC.sc.draw(c, T, st, STC.p, pt); } catch (e) { console.error(e); }
+  if (st < .6) { c.fillStyle = `rgba(0,0,0,${1 - st / .6})`; c.fillRect(0, 0, 320, 180); }
+  requestAnimationFrame(stcLoop);
+}
+{ const ui0 = uiIdle; uiIdle = function () { return !STC.on && !(typeof DG !== "undefined" && DG.on) && ui0.apply(this, arguments); }; }
+
+/* ---------- quando cada cena acontece ---------- */
+const CINE_AFTER = { m3: "ponte", m10: "corvin", s10: "coracao", g10: "inverno", l10: "chamas", d4: "farol", d7: "revelacao" };
+const STQ = [];
+{ const eb0 = endBattle; endBattle = function (win) {
+  const m = typeof BT !== "undefined" && BT ? BT.m : null, id = m && m.id;
+  const sc = win && id && !m.tower && !m.arena && !m.duel && !(S.missions[id] > 0) && CINE_AFTER[id];
+  if (!sc) return eb0.apply(this, arguments);
+  const st = STORY_AFTER[id], af = m.after; delete STORY_AFTER[id]; m.after = null;
+  try { eb0.apply(this, arguments); } finally { if (st !== undefined) STORY_AFTER[id] = st; m.after = af; }
+  STQ.push({ id: sc, after: st ? () => openStory(st) : af ? () => openModal(m.n, () => `<p class="story">${af}</p><button class="btn" onclick="closeModal()">Continuar</button>`) : null });
+}; }
+{ const cb0 = closeBattle; closeBattle = function () { cb0.apply(this, arguments); if (STQ.length) { const j = STQ.shift(); try { closeCampaign(); } catch (e) {} setTimeout(() => playScene(j.id, j.after), 250); } }; }
+{ const sm0 = shipMsg; shipMsg = function (k) { const sc = k === "fix" ? "navio" : "escamas"; if (!S.flags["cn_" + sc]) return playScene(sc, () => sm0(k)); return sm0(k); }; }
+{ const at0 = arriveTour; arriveTour = function (id) { const sc = { mares: "sereias", gelo: "gelo", lava: "portal", sombra: "sombras" }[id]; if (sc && !S.flags["cn_" + sc] && CUR === id) return playScene(sc, () => at0(id)); return at0(id); }; }
+{ const fv0 = freeValdric; freeValdric = function () {
+  if (!S.flags.valFree && CUR === "gelo" && canPay(VAL_FREE) && !S.flags.cn_valdric) { jasClose(); return playScene("valdric", () => fv0()); }
+  return fv0.apply(this, arguments);
+}; }
+if (typeof uniaoEnding === "function") uniaoEnding = function () { playScene("uniao", () => { try { openAdv("uniao"); } catch (e) {} }); };
+
+/* ---------- saves: cenas de coisas que já aconteceram não tocam de novo ---------- */
+function init37(s) {
+  if (!s || !s.flags) return s; const f = s.flags; if (f.v37) return s; f.v37 = 1;
+  const w = id => s.missions && s.missions[id] > 0, I = s.isles || {};
+  const seen = { ponte: w("m3"), corvin: w("m10"), coracao: w("s10"), inverno: w("g10"), chamas: w("l10"), farol: w("d4"), revelacao: w("d7"), navio: f.shipFixed, escamas: f.coralHull, sereias: !!I.mares, gelo: !!I.gelo, portal: !!I.lava, sombras: !!I.sombra, valdric: f.valFree, uniao: f.uniao };
+  for (const k in seen) if (seen[k]) f["cn_" + k] = 1;
+  return s;
+}
+{ const ng37 = newGame; newGame = function () { const s = ng37.apply(this, arguments); if (s && s.flags) s.flags.v37 = 1; return s; }; }
+{ const mg37 = migrate; migrate = function () { return init37(mg37.apply(this, arguments)); }; }
+
+/* =====================================================================
+   v38: ECONOMIA PRÓPRIA DE CADA ILHA — cada ilha tem os seus 4 recursos
+   regionais (do jeito do roteiro), construções próprias que produzem cada um,
+   liberadas pela reputação com o povo da ilha, e o castelo da ilha evolui
+   com eles. Os recursos da ilha aparecem no topo da tela quando você está lá.
+   ===================================================================== */
+const REG = {
+  mares: ["corais", "perolas", "m_coral", "m_cmar"],
+  gelo: ["cristais", "m_minc", "m_geloe", "m_pbor"],
+  lava: ["obsidiana", "m_mbrasa", "m_nmag", "m_pvulc"],
+  sombra: ["essencia", "m_pesp", "m_csomb", "m_reliq"],
+};
+const MAT_NM = {}; for (const i in MATS) Object.assign(MAT_NM, MATS[i]); MAT_NM.m_coral = "Corais Mágicos"; MAT_NM.m_cmar = "Cristais Marítimos";
+const isMat = k => typeof k === "string" && k.startsWith("m_");
+const matOf = k => (S.mat && S.mat[k]) || 0;
+// [tipo, recurso, nome, descrição, estilo do desenho, cores, reputação mínima (0 desconfiados, 1 neutros, 2 amigáveis)]
+const REGB = {
+  ninhoescamas: { isle: "mares", prod: "corais", rate: .8, n: "Ninho de Escamas", d: "As sereias trocam as escamas na água morna do ninho. Produz Escamas de Sereia, que protegem do frio e derretem o gelo.", st: "pool", c: ["#1ea8d0", "#2ec4c0", "#c8fff8"], rep: 0 },
+  recifemagico: { isle: "mares", prod: "m_coral", rate: .4, n: "Recife Mágico", d: "Os tritões cultivam corais que brilham no escuro. Produz Corais Mágicos.", st: "reef", c: ["#ff5a9a", "#ff9a4a", "#c86aff"], rep: 1 },
+  grutamarinha: { isle: "mares", prod: "m_cmar", rate: .3, n: "Gruta de Cristal Marinho", d: "Uma gruta na rocha da praia onde crescem cristais do mar. Produz Cristais Marítimos.", st: "mine", c: ["#6a8a9a", "#2ec4c0", "#bff8ff"], rep: 2 },
+  minacongelada: { isle: "gelo", prod: "m_minc", rate: .4, n: "Mina Congelada", d: "Os yetis carregam o minério congelado para fora da montanha. Produz Minerais Congelados.", st: "mine", c: ["#8aa8c8", "#5a7aa0", "#e8f6ff"], rep: 0 },
+  pocogelo: { isle: "gelo", prod: "m_geloe", rate: .3, n: "Poço de Gelo Eterno", d: "Gelo que nunca derrete, tirado das profundezas pelos frígidos. Produz Gelo Eterno.", st: "pool", c: ["#3a6aa8", "#a8e8ff", "#ffffff"], rep: 1 },
+  pedreiraboreal: { isle: "gelo", prod: "m_pbor", rate: .3, n: "Pedreira Boreal", d: "Pedras que guardam a luz da aurora boreal. Produz Pedras Boreais.", st: "quarry", c: ["#7a9aa8", "#5ae8b0", "#c8fff0"], rep: 2 },
+  minabrasa: { isle: "lava", prod: "m_mbrasa", rate: .4, n: "Mina de Brasa", d: "Os diabretes cavam túneis atrás do minério que brilha como brasa. Produz Minério de Brasa.", st: "mine", c: ["#4a3434", "#ff6a1a", "#ffd23f"], rep: 0 },
+  fornonucleo: { isle: "lava", prod: "m_nmag", rate: .3, n: "Poço de Núcleos", d: "Os golems pacíficos tiram núcleos de magma do fundo do poço de lava. Produz Núcleos de Magma.", st: "pool", c: ["#c83a1a", "#ff8a20", "#ffe08a"], rep: 1 },
+  pedreiravulc: { isle: "lava", prod: "m_pvulc", rate: .3, n: "Pedreira Vulcânica", d: "Os salamandrinos cortam a pedra porosa do vulcão. Produz Pedras Vulcânicas.", st: "quarry", c: ["#5a3a3a", "#ff6a1a", "#ffb020"], rep: 2 },
+  cemiterioesp: { isle: "sombra", prod: "m_pesp", rate: .4, n: "Jardim Espectral", d: "Lápides antigas onde os espíritos deixam pedras pálidas. Produz Pedras Espectrais.", st: "quarry", c: ["#6a6478", "#c8f8ff", "#ffffff"], rep: 0 },
+  pocosombrio: { isle: "sombra", prod: "m_csomb", rate: .3, n: "Fenda Sombria", d: "Uma fenda no chão onde a névoa vira cristal. Produz Cristais Sombrios.", st: "mine", c: ["#2a2238", "#a463ff", "#e8d0ff"], rep: 1 },
+  escavacao: { isle: "sombra", prod: "m_reliq", rate: .2, n: "Escavação de Ruínas", d: "Os Cavaleiros Umbrais guiam as escavações das ruínas esquecidas. Produz Relíquias Antigas.", st: "dig", c: ["#8a7a5a", "#ffd23f", "#fff3a8"], rep: 2 },
+};
+const REP_NM = ["", "Neutros", "Amigáveis"];
+for (const k in REGB) {
+  const R = REGB[k], P = PEOPLES[PEOPLE_OF[R.isle]];
+  B[k] = { n: R.n, d: R.d + (R.rep ? ` <i>(Libera quando ${P.n} estiverem <b>${REP_NM[R.rep]}</b>.)</i>` : ""), prod: R.prod, rate: R.rate, cost: { ouro: 300 + R.rep * 200, madeira: 200 + R.rep * 150, pedra: 150 + R.rep * 150 }, t: 40, max: 5, h: R.st === "dig" ? 80 : 90 };
+  LIMIT[k] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  ISLE_OWN.add(k);
+  ISLES[R.isle].limit[k] = R.rep === 0 ? [1, 1, 2, 2, 3] : R.rep === 1 ? [0, 1, 1, 2, 2] : [0, 0, 1, 1, 2];
+  JOB[k] = "pick";
+}
+CATS.find(c => c.id === "recursos").list.push(...Object.keys(REGB));
+// a reputação com o povo libera as construções
+{ const lo0 = limitOf; limitOf = function (type) { const R = REGB[type]; if (R && (CUR !== R.isle || repLv(PEOPLE_OF[R.isle]) < R.rep)) return 0; return lo0.apply(this, arguments); }; }
+// o castelo de cada ilha evolui com os recursos dela
+{ const UPM = { 2: [12], 3: [35, 20], 4: [80, 50, 30], 5: [180, 120, 80] };
+  for (const id in REG) { const I = ISLES[id]; if (!I || !I.up) continue; const m = REG[id].filter(isMat); if (id === "mares") m.unshift("corais");
+    for (const L in UPM) if (I.up[L]) UPM[L].forEach((v, i) => { if (m[i]) I.up[L].cost[m[i]] = (I.up[L].cost[m[i]] || 0) + (m[i] === "corais" ? v * 4 : v); }); } }
+// pagar e ganhar materiais (guardados em S.mat)
+{ const cp0 = canPay; canPay = function (c) { const a = {}, m = {}; for (const k in c) (isMat(k) ? m : a)[k] = c[k]; for (const k in m) if (matOf(k) < m[k]) return false; return cp0(a); }; }
+{ const p0 = pay; pay = function (c) { const a = {}; for (const k in c) { if (isMat(k)) S.mat[k] = matOf(k) - c[k]; else a[k] = c[k]; } return p0(a); }; }
+{ const g0 = give; give = function (r) { const a = {}; for (const k in r) { if (isMat(k)) S.mat[k] = matOf(k) + r[k]; else a[k] = r[k]; } return g0(a); }; }
+{ const ch0 = costHtml; costHtml = function (c, check = true) { const a = {}, m = {}; for (const k in c) (isMat(k) ? m : a)[k] = c[k]; return ch0(a, check) + Object.keys(m).map(k => `<span class="${check && matOf(k) < m[k] ? "no" : ""}">${icon(k)}${fmt(m[k])}</span>`).join(""); }; }
+{ const c0 = collect; collect = function (id) {
+  const b0 = S.blds.find(x => x.id === id); if (!b0) return; const res = B[b0.type].prod;
+  if (!isMat(res)) return c0.apply(this, arguments);
+  const t = now(), L = S.blds.filter(b => B[b.type].prod === res && b.lvl >= 1 && !b.until && !isBroken(b));
+  L.forEach(b => accrue(b, t)); let got = 0, n = 0;
+  [b0, ...L.filter(b => b !== b0)].forEach(b => { const g = Math.floor(b.stored); if (g <= 0) return; b.stored -= g; got += g; n++; const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + g, res); });
+  if (got <= 0) return toast("Nada para coletar ainda.");
+  S.mat[res] = matOf(res) + got; S.flags.collected = true; addXp(Math.max(1, Math.ceil(got / 3)));
+  toast(`+${fmt(got)} ${MAT_NM[res]}`, res); sfx("coin"); changed();
+}; }
+// recursos da ilha no topo da tela
+{ const ru0 = renderUI; renderUI = function () {
+  ru0.apply(this, arguments);
+  try { const el = $("res"); if (!el) return;
+    if (CUR === "home" || !REG[CUR]) { el.classList.remove("eight"); return; }
+    const cap = capRes(), ks = [...Object.keys(RES), ...REG[CUR]];
+    const html = `<i class="m38"></i>` + ks.map(k => { const mt = isMat(k), v = mt ? matOf(k) : (S.res[k] || 0); return `<div class="pill rp rp-${k} ${!mt && !SPECIAL[k] && v >= cap ? "full" : ""}" title="${MAT_NM[k] || RES[k] || SPECIAL[k] || k}"><span class="ico">${icon(k)}</span><div>${fmt(v)}${mt || SPECIAL[k] ? "" : `<span class="cap"><i style="width:${Math.min(100, v / cap * 100)}%"></i></span>`}</div></div>`; }).join("");
+    if (!el.querySelector(".m38") || last.res38 !== html) { el.innerHTML = html; last.res38 = html; last.res = null; }
+    el.classList.remove("five", "six"); el.classList.add("eight");
+  } catch (e) {}
+}; }
+{ const st = document.createElement("style"); st.textContent = `.r2.eight{grid-template-columns:repeat(4,minmax(0,1fr))}.r2.eight .m38{display:none}.r2.eight .rp{font-size:9px}.r2.eight .rp .ico{width:20px;height:20px}#hud-top .r2.eight{grid-template-columns:repeat(8,minmax(0,1fr))}`; document.head.appendChild(st); }
+// ícones dos materiais novos
+{ const di0 = drawIcon; drawIcon = function (c, k, x, y, s) {
+  const I = {
+    m_coral: () => { for (const [x0, col] of [[-6, "#c86aff"], [1, "#ff5a9a"], [7, "#7ae8ff"]]) { poly(c, [[x0 - 2, 13], [x0 + 2, 13], [x0 + 2, -4], [x0 - 2, -4]], col); poly(c, [[x0 - 1, -2], [x0 - 7, -10], [x0 - 5, -12], [x0 + 1, -5]], col); ell(c, x0, -6, 3, 3, col); } ell(c, 0, -1, 13, 13, "rgba(200,140,255,.18)"); poly(c, [[-13, 11], [13, 11], [13, 14], [-13, 14]], "#f4dc90"); },
+    m_cmar: () => { poly(c, [[-9, 12], [-11, -1], [-4, -13], [3, -1], [1, 12]], "#2ec4c0"); poly(c, [[-4, -13], [3, -1], [1, 12], [-2, 12]], "#1a8a9a"); poly(c, [[3, 12], [6, 1], [11, -5], [13, 3], [11, 12]], "#7ae8e8"); ell(c, -4, -2, 2, 2, "#ffffff"); poly(c, [[-13, 12], [13, 12], [13, 14], [-13, 14]], "#5a7a8a"); },
+    m_minc: () => { poly(c, [[-13, 8], [-10, -6], [0, -11], [11, -6], [13, 7], [2, 12]], "#5a7aa0"); poly(c, [[-10, -6], [0, -11], [11, -6], [0, -2]], "#8aa8c8"); [[-5, 2], [4, 4], [0, -5]].forEach(([a, b]) => poly(c, [[a - 3, b], [a, b - 4], [a + 3, b], [a, b + 3]], "#e8f6ff")); },
+    m_geloe: () => { poly(c, [[0, -13], [11, -6], [11, 7], [0, 13], [-11, 7], [-11, -6]], "#a8e8ff"); poly(c, [[0, -13], [11, -6], [0, 0], [-11, -6]], "#e8fbff"); poly(c, [[0, 0], [11, -6], [11, 7], [0, 13]], "#6ac0e8"); seg(c, [-4, -6], [2, 4], "#ffffff", 1.2); },
+    m_pbor: () => { poly(c, [[-12, 8], [-9, -6], [2, -11], [12, -3], [11, 9], [0, 12]], "#5a7a88"); poly(c, [[-9, -6], [2, -11], [12, -3], [0, 0]], "#7a9aa8"); seg(c, [-10, 3], [10, -2], "#5ae8b0", 2); seg(c, [-8, 7], [9, 3], "#c890ff", 1.4); },
+    m_mbrasa: () => { poly(c, [[-13, 8], [-10, -6], [0, -11], [11, -6], [13, 7], [2, 12]], "#3a2a2a"); poly(c, [[-10, -6], [0, -11], [11, -6], [0, -2]], "#5a4040"); seg(c, [-8, 4], [-1, -3], "#ff6a1a", 2); seg(c, [-1, -3], [7, 3], "#ffd23f", 1.6); seg(c, [2, 8], [9, -4], "#ff8a20", 1.4); },
+    m_nmag: () => { ell(c, 0, 1, 13, 13, "rgba(255,120,30,.35)"); ell(c, 0, 1, 9, 9, "#c83a1a"); ell(c, 0, 1, 6, 6, "#ff8a20"); ell(c, -1, -1, 3, 3, "#ffe08a"); seg(c, [-8, 4], [-3, 0], "#2a1010", 1.2); seg(c, [3, -7], [5, 2], "#2a1010", 1.2); },
+    m_pvulc: () => { poly(c, [[-12, 8], [-10, -6], [0, -12], [11, -5], [12, 8], [0, 12]], "#6a3a3a"); poly(c, [[-10, -6], [0, -12], [11, -5], [0, -1]], "#8a4a40"); [[-5, 3], [3, 6], [6, -3], [-2, -5], [-7, -2]].forEach(([a, b]) => ell(c, a, b, 1.6, 1.4, "#2a1414")); seg(c, [-11, 10], [11, 10], "#ff6a1a", 1.2); },
+    m_pesp: () => { poly(c, [[-9, 12], [-9, -6], [-5, -12], [5, -12], [9, -6], [9, 12]], "#c8c8d8"); poly(c, [[-9, -6], [-5, -12], [5, -12], [9, -6]], "#e8e8f8"); ell(c, -3, -2, 1.5, 1.5, "#24142a"); ell(c, 3, -2, 1.5, 1.5, "#24142a"); ell(c, 0, 0, 13, 13, "rgba(200,248,255,.18)"); },
+    m_csomb: () => { poly(c, [[-8, 12], [-10, -2], [-3, -14], [4, -2], [2, 12]], "#3a2050"); poly(c, [[-3, -14], [4, -2], [2, 12], [-1, 12]], "#2a1438"); poly(c, [[3, 12], [6, 0], [10, -6], [13, 2], [11, 12]], "#a463ff"); poly(c, [[-6, 0], [-4, -8], [-2, -1]], "#e8d0ff"); },
+    m_reliq: () => { ell(c, 0, 2, 11, 11, "#b87a10"); ell(c, 0, 1, 10, 10, "#ffd23f"); ell(c, 0, 1, 6, 6, "#a463ff"); ell(c, -2, -1, 2, 2, "#e8d0ff"); poly(c, [[-3, -12], [3, -12], [2, -8], [-2, -8]], "#b87a10"); },
+  }[k];
+  if (!I) return di0.apply(this, arguments);
+  c.save(); c.translate(x, y); c.scale(s / 32, s / 32); I(); c.restore();
+}; }
+{ const nm0 = nm36; nm36 = function (k) { return MAT_NM[k] || nm0(k); }; }
+
+/* ---------- desenho das 12 construções novas (4 estilos, cores de cada ilha) ---------- */
+function drawRegB(c, lvl, fr, hw, hh, R) {
+  const [c0, c1, c2] = R.c, T = (typeof time !== "undefined" ? time : performance.now() / 1000);
+  if (R.st === "mine") {   // rocha com entrada de mina, trilho e cristais
+    poly(c, [[-hw * .9, 2], [-hw * .7, -20], [-hw * .25, -38], [hw * .25, -42], [hw * .7, -22], [hw * .9, 2], [0, hh * .7]], c0, OL);
+    poly(c, [[hw * .7, -22], [hw * .9, 2], [0, hh * .7], [hw * .1, -6]], hx(c0, -.25));
+    poly(c, [[-hw * .7, -20], [-hw * .25, -38], [hw * .25, -42], [-hw * .05, -26]], hx(c0, .2));
+    const ex = hw * .05, ey = hh * .3; poly(c, [[ex - 12, ey], [ex - 12, ey - 18], [ex, ey - 24], [ex + 12, ey - 18], [ex + 12, ey]], "#120c10", OL);
+    seg(c, [ex - 13, ey], [ex - 13, ey - 19], "#7a4a22", 2.5); seg(c, [ex + 13, ey], [ex + 13, ey - 19], "#7a4a22", 2.5); seg(c, [ex - 14, ey - 19], [ex + 14, ey - 19], "#7a4a22", 2.5);
+    ell(c, ex, ey - 8, 4, 3, c1 + "99");
+    seg(c, [ex - 5, ey + 2], [ex - 14, ey + 12], "#5a5a6a", 1.2); seg(c, [ex + 5, ey + 2], [ex - 4, ey + 12], "#5a5a6a", 1.2);
+    poly(c, [[ex - 14, ey + 10], [ex - 4, ey + 10], [ex - 5, ey + 16], [ex - 13, ey + 16]], "#6a4a2a", OL); ell(c, ex - 9, ey + 9, 4, 2, c1);
+    const n = 2 + lvl; for (let i = 0; i < n; i++) { const a = [[hw * .45, -10], [-hw * .55, -6], [hw * .1, -34], [-hw * .4, -26], [hw * .6, -2], [-hw * .7, -2], [hw * .35, -28]][i]; crystal(c, a[0], a[1], 10 + (i % 3) * 5 + lvl, 3.5, c1); }
+    if (lvl >= 3) ell(c, -hw * .1, -40, 3, 3, c2);
+    if (lvl >= 5) flag(c, hw * .3, -46, 14, c1);
+  } else if (R.st === "pool") {   // poço/lagoa mágica com borda de pedra e brilho
+    poly(c, [[-hw * .85, 0], [0, -hh * .85], [hw * .85, 0], [0, hh * .85]], hx(c0, -.35), OL);
+    box(c, hw * .62, hh * .62, 6, "#7a7a8a", 0, 0, "#9a9aaa", "brick");
+    poly(c, [[-hw * .5, -6], [0, -hh * .5 - 6], [hw * .5, -6], [0, hh * .5 - 6]], c0);
+    for (let i = 0; i < 4; i++) { const a = T * 1.5 + i * 1.6; ell(c, Math.cos(a) * hw * .25, -6 + Math.sin(a) * hh * .22, 3, 1.5, c1); }
+    ell(c, 0, -6, hw * .18, hh * .14, c2 + "aa");
+    const k = 1 + Math.floor(lvl / 2); for (let i = 0; i < k; i++) { const x = (i - (k - 1) / 2) * 12, y = -12 - (i % 2) * 4 + Math.sin(T * 2 + i) * 2; ell(c, x, y, 2.4, 2.4, c2); }
+    [[-hw * .62, 0], [hw * .62, 0], [0, hh * .62]].forEach(([x, y]) => { poly(c, [[x - 3, y], [x + 3, y], [x + 3, y - 18], [x - 3, y - 18]], "#6a6a7a", OL); ell(c, x, y - 21, 3.5, 3.5, c1, OL); });
+    if (lvl >= 3) crystal(c, 0, -hh * .62, 16 + lvl, 4, c1);
+    if (lvl >= 5) flag(c, -hw * .62, -32, 13, c1);
+  } else if (R.st === "reef") {   // recife de corais mágicos na água rasa
+    poly(c, [[-hw * .9, 0], [0, -hh * .9], [hw * .9, 0], [0, hh * .9]], "#2ab4d8", OL);
+    poly(c, [[-hw * .7, 0], [0, -hh * .7], [hw * .7, 0], [0, hh * .7]], "#5ad8e8");
+    const n = 4 + lvl; for (let i = 0; i < n; i++) { const a = i * 2.39, r = .25 + (i % 3) * .2, x = Math.cos(a) * hw * r, y = Math.sin(a) * hh * r, col = R.c[i % 3], h = 10 + (i % 4) * 4 + lvl;
+      seg(c, [x, y], [x, y - h], col, 3); seg(c, [x, y - h * .5], [x - 5, y - h * .8], col, 2); seg(c, [x, y - h * .6], [x + 5, y - h * .9], col, 2); ell(c, x, y - h, 2.5, 2.5, col); ell(c, x, y - h, 6, 6, col + "33"); }
+    poly(c, [[hw * .35, hh * .45], [hw * .65, hh * .3], [hw * .75, hh * .38], [hw * .45, hh * .55]], "#7a4a22", OL);
+    if (lvl >= 3) ell(c, -hw * .3, hh * .2, 4, 3, "#f4f0e8", OL);
+    if (lvl >= 5) flag(c, hw * .6, hh * .2 - 12, 14, "#ff5a9a");
+  } else if (R.st === "quarry") {   // pedreira com blocos especiais e guindaste
+    poly(c, [[-hw * .85, 0], [0, -hh * .85], [hw * .85, 0], [0, hh * .85]], hx(c0, -.3), OL);
+    poly(c, [[-hw * .5, -2], [0, -hh * .55], [hw * .5, -2], [0, hh * .45]], hx(c0, -.5));
+    const n = 3 + lvl; for (let i = 0; i < n; i++) { const x = -hw * .5 + (i % 4) * hw * .3, y = -hh * .2 + Math.floor(i / 4) * hh * .35 + (i % 2) * 4; box(c, 7, 4, 8 + (i % 3) * 3, c0, x, y, hx(c0, .25)); if (i % 2) seg(c, [x - 5, y - 6], [x + 5, y - 9], c1, 1.4); }
+    seg(c, [hw * .6, hh * .1], [hw * .6, -46], "#6a4a2a", 2.5); seg(c, [hw * .6, -46], [hw * .05, -40], "#6a4a2a", 2); seg(c, [hw * .1, -40], [hw * .1, -24 + Math.sin(T * 1.5) * 3], "#3a3a3a", .8);
+    box(c, 5, 3, 5, c0, hw * .1, -18 + Math.sin(T * 1.5) * 3, c1);
+    if (lvl >= 3) crystal(c, -hw * .65, hh * .1, 14, 3.5, c1);
+    if (lvl >= 5) flag(c, hw * .6, -46, 13, c1);
+  } else {   // escavação de ruínas: colunas quebradas, buraco e baú antigo
+    poly(c, [[-hw * .85, 0], [0, -hh * .85], [hw * .85, 0], [0, hh * .85]], "#5a5048", OL);
+    poly(c, [[-hw * .4, 0], [0, -hh * .4], [hw * .4, 0], [0, hh * .4]], "#2a2228");
+    [[-hw * .55, -hh * .1, 30], [hw * .5, -hh * .2, 20], [-hw * .1, -hh * .55, 36]].forEach(([x, y, h], i) => { box(c, 5, 3, h - (i === 1 ? 0 : lvl), "#8a8498", x, y, "#a8a4b8"); });
+    box(c, 7, 4, 6, "#7a4a22", hw * .1, hh * .1, c1); ell(c, hw * .1, hh * .1 - 8, 2, 2, c2);
+    seg(c, [-hw * .2, hh * .55], [hw * .25, hh * .35], "#7a4a22", 2); poly(c, [[hw * .2, hh * .3], [hw * .32, hh * .3], [hw * .3, hh * .4]], "#c8c8d8", OL);
+    if (lvl >= 2) for (let i = 0; i < 3; i++) ell(c, -hw * .1 + i * 8, -10 - Math.abs(Math.sin(T * 2 + i)) * 6, 1.5, 1.5, "#fff3a8");
+    if (lvl >= 4) flag(c, -hw * .55, -30, 13, "#a463ff");
+  }
+}
+for (const k in REGB) DRAW_NEW[k] = function (c, lvl, fr, hw, hh) { drawRegB(c, lvl, fr, hw, hh, REGB[k]); };
+
+/* ---------- saves e versão de teste ---------- */
+function init38(s) { if (!s) return s; s.mat = s.mat || {}; s.flags = s.flags || {}; s.flags.v38 = 1; if (typeof TEST !== "undefined" && TEST) for (const i in REG) REG[i].forEach(k => { if (isMat(k)) s.mat[k] = Math.max(s.mat[k] || 0, 5000); }); if (typeof TEST !== "undefined" && TEST) { s.rep = s.rep || {}; for (const p in PEOPLES) s.rep[p] = Math.max(s.rep[p] || 0, 1500); } return s; }
+{ const ng38 = newGame; newGame = function () { return init38(ng38.apply(this, arguments)); }; }
+{ const mg38 = migrate; migrate = function () { return init38(mg38.apply(this, arguments)); }; }
 
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
