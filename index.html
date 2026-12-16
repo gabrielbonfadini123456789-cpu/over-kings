@@ -6137,9 +6137,10 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 40;
+const NEWS_V = 41;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
+  { v: 41, t: "Novidades da versão 41: o reino de cara nova", l: ["<b>Janelas novas</b> no centro da tela, com moldura dourada, brasão, título grande, botão azul de ajuda e X vermelho.", "<b>Heróis redesenhados</b>: cada um ganhou um retrato novo desenhado pixel a pixel. A tela de Heróis agora mostra cartas com nível e estrelas, abas (Defesa, Ataque, Suporte, Especial) e um painel com vida, ataque, defesa e botões grandes.", "<b>Batalha nova</b>: botões grandes coloridos para Atacar, Habilidade, Defender e Fugir, com o retrato de quem está jogando.", "<b>Masmorra</b> com botões redondos e ícones (Atacar, Golpe, Esquivar e Poção).", "<b>Cenas ilustradas</b> no Navio Real, no Portal, na Arena, na Ferraria e nas Aventuras, e miniaturas de cada ilha na hora de zarpar.", "<b>Clima nas ilhas</b>: neve no Gelo, brasas na Lava, névoa e vaga-lumes nas Sombras, pétalas nas Sereias e as estações em Nova Aurenhal.", "<b>Mercador</b>: agora traz uma <b>oferta rara</b> de item que some quando ele vai embora. A barraca fica longe do cais e o papagaio pousa no toldo.", "Barra de baixo, missão e recursos com o visual novo."] },
   { v: 40, t: "Novidades da versão 40: o reino redesenhado", l: ["<b>Personagens, aldeões e animais com o dobro de pixels</b>, com luz e sombra novas.", "<b>Botões agrupados</b> na direita: Prêmios, Reino, Batalha, Explorar e Comércio. Toque num grupo para abrir. A <b>Conta</b> agora fica nas Opções (engrenagem).", "<b>Cada ilha com o seu ambiente</b>: oásis com corais, conchas e vitórias-régias na Ilha das Sereias (as sereias agora nadam), lagos congelados com buraco de pesca no Gelo, poças de lava com obsidiana na Lava, pântanos com cogumelos brilhantes nas Sombras e um lago com juncos em Nova Aurenhal.", "<b>Mercador andante</b>: no lugar do barco parado, de vez em quando aparece uma barraca com o mercador da ilha (um pirata com papagaio em Nova Aurenhal, um tritão, um yeti, um diabrete ou um espírito). Toque nele para comprar.", "<b>Energia</b>: toque na barra de energia para encher, comprar +5/+10 com diamantes ou usar uma poção de Pérolas.", "<b>Ícone próprio para cada arma e peça</b> de cada classe (espadas, arcos, martelos, cajados, adagas, escudos, elmos, armaduras, botas e amuletos).", "Itens raros ficaram <b>mais difíceis</b> de conseguir.", "Janelas, cartões e botões com visual novo."] },
   { v: 39, t: "Novidades da versão 39: grande atualização", l: ["<b>Cada ilha com a sua economia</b>: moeda, comida, madeira e pedra próprias (Pérolas de Maré, Peixe, Bambu e Coral nas Sereias; Marcas Boreais, Frutas da Neve, Pinho Nevado e Blocos de Gelo no Gelo; Brasões de Brasa, Frutas de Fogo, Madeira Petrificada e Basalto na Lava; Ecos Umbrais, Cogumelos, Madeira Sombria e Lápides nas Sombras). No topo aparecem só os recursos da ilha onde você está.", "<b>Ataques de cada vila</b>: Corvos só atacam Nova Aurenhal; cada ilha tem os seus invasores, com força do nível dela. Ninguém mais atravessa muralhas.", "<b>Construtores de cada vila</b>: cada ilha começa com 2, compra mais 2 com gemas e liberta o 5º numa masmorra da ilha. Acelere obras com diamantes na aba dos construtores (com confirmação). Os construtores agora andam até a obra.", "<b>Heróis</b>: cada um vive e protege a sua ilha (mas todos vão juntos para a campanha), lista em ordem de liberação, preço novo, e quem cai na batalha descansa (dá para acelerar com diamantes).", "<b>Equipamentos</b>: 6 espaços (novo: Botas), 7 raridades até o Divino, aprimoramento até +20, itens de cada classe, conjuntos de 6 peças, comparação antes de equipar, ficha do herói com Equipar melhor e Remover todos.", "<b>Menu lateral retrátil</b> (seta ◀ na direita) e botão <b>?</b> de ajuda em cada janela.", "Gráficos com o <b>dobro de nitidez</b> nas construções e no mapa.", "Ilha das Sereias com <b>lagos</b> onde as sereias moram. <b>Masmorras e ruínas no mapa</b> de cada ilha. Valdric aparece congelado na Ilha de Gelo. O portal fica do outro lado da ilha.", "Navio com 2 estágios para todas as vilas. Tropas que sobrevivem voltam, o exército fixo repõe sozinho e a campanha dá mais recursos.", "Correções: derreter item lendário, som duplicado, aviso do castelo nível 8, entrar em outro aparelho durante o tutorial e ID de jogador na Conta."] },
   { v: 38, t: "Novidades da versão 38: cada ilha com a sua economia", l: ["Cada ilha agora tem os <b>seus 4 recursos</b>, que aparecem no topo da tela quando você está lá:", "<b>Ilha das Sereias</b>: Escamas de Sereia, Pérolas de Maré, Corais Mágicos e Cristais Marítimos.", "<b>Ilha de Gelo</b>: Cristais de Gelo, Minerais Congelados, Gelo Eterno e Pedras Boreais.", "<b>Ilha de Lava</b>: Obsidiana, Minério de Brasa, Núcleos de Magma e Pedras Vulcânicas.", "<b>Ilha das Sombras</b>: Essência Umbral, Pedras Espectrais, Cristais Sombrios e Relíquias Antigas.", "<b>12 construções novas</b> (3 em cada ilha) produzem esses recursos: Ninho de Escamas, Recife Mágico, Gruta de Cristal Marinho, Mina Congelada, Poço de Gelo Eterno, Pedreira Boreal, Mina de Brasa, Poço de Núcleos, Pedreira Vulcânica, Jardim Espectral, Fenda Sombria e Escavação de Ruínas.", "A <b>reputação</b> com o povo de cada ilha libera as construções: a 2ª quando eles ficam <b>Neutros</b> e a 3ª quando ficam <b>Amigáveis</b>.", "O castelo de cada ilha agora <b>evolui com os recursos dela</b>.", "A câmera ficou <b>ainda mais de cima</b>."] },
@@ -10544,7 +10545,7 @@ function mercSpot() {
     ell(c, -26, 12, 8, 4, "#5a3018"); poly(c, [[-34, 12], [-18, 12], [-20, -10], [-32, -10]], "#8a5a2a", OL); seg(c, [-33, 2], [-19, 2], "#3a2414", 2); seg(c, [-33, -6], [-19, -6], "#3a2414", 2);   // barril
     seg(c, [20, -54], [20, -40], "#3a2a2a", 1); ell(c, 20, -38, 3, 4, T ? "#ffd23f" : "#ffb020", OL);   // lampião
     const s = chibiSprite(MERC_LOOK[isl], 0, T, 1.6); c.drawImage(s.cv, -s.ox, -s.oy + 4, s.w, s.h);
-    if (isl === "home") { const py = -s.oy * .62 + (T ? -2 : 0); ell(c, 9, py, 4, 5, "#3cc84a", OL); ell(c, 10, py - 5, 3, 3, "#f0443a", OL); poly(c, [[12, py - 5], [16, py - 4], [12, py - 3]], "#ffd23f"); }
+    if (isl === "home") { const px = 54, py = -60 + (T ? -1 : 0); poly(c, [[px - 3, py + 4], [px - 1, py + 14], [px + 2, py + 4]], "#2a6ae0", OL); ell(c, px, py, 5, 6, "#3cc84a", OL); ell(c, px + 1, py - 7, 4, 4, "#f0443a", OL); poly(c, [[px + 4, py - 8], [px + 8, py - 6], [px + 4, py - 5]], "#ffd23f", OL); ell(c, px + 2, py - 8, 1, 1, "#24142a"); poly(c, [[px - 4, py - 2], [px - 1, py + 3], [px - 5, py + 4]], "#ffd23f"); seg(c, [px - 2, py + 6], [px - 2, py + 8], "#ffb020", 1); seg(c, [px + 2, py + 6], [px + 2, py + 8], "#ffb020", 1); }
     poly(c, [[-12, -s.oy - 18], [12, -s.oy - 18], [12, -s.oy - 6], [3, -s.oy - 6], [0, -s.oy - 2], [-3, -s.oy - 6], [-12, -s.oy - 6]], "#ffeab5", OL); ell(c, 0, -s.oy - 12, 3.5, 3.5, "#ffd23f", OL);   // balão com moeda
   });
 }; }
@@ -10653,6 +10654,407 @@ function drawGear(c, cls, slot) {
 .rbtn.big .c{background:radial-gradient(circle at 50% 30%,#fff3a8,#ffd23f 55%,#f28c28)!important}
 #quest{border-radius:10px}
 #pEnergy{transition:filter .15s}#pEnergy:hover{filter:brightness(1.2)}
+`; document.head.appendChild(st); }
+
+/* =====================================================================
+   v41: REDESENHO NO ESTILO DAS IMAGENS DE REFERÊNCIA
+   - janelas centralizadas com moldura dourada, brasão, título grande,
+     "?" azul e X vermelho; abas e cartões de pergaminho
+   - HUD com brasão do nível, pílulas douradas e barra de botões de madeira
+   - heróis com retratos novos desenhados à mão (pixel a pixel) e tela de
+     Heróis em cartas com painel de detalhes
+   - batalha por turnos com botões grandes coloridos, masmorra com botões
+     redondos e ícones, cenas ilustradas no Navio, Portal, Arena,
+     Aventuras e Ferraria
+   - clima em cada ilha, oferta rara do mercador, papagaio no toldo
+   ===================================================================== */
+
+/* ---------- 1) retratos dos heróis ---------- */
+const HPORT = {
+  aldric: { skin: "#f2c29a", hair: "#7a4a22", hs: "short", helm: "knight", helmC: "#d6dde8", acc: "#f0443a", armor: "#c8d0dc", trim: "#ffd23f", cape: "#c0241c", wpn: "sword", bg: ["#5aa8ff", "#1f4ab0"] },
+  lyra: { skin: "#f6cfa8", hair: "#f0b040", hs: "long", helm: "hood", helmC: "#2f9a3a", armor: "#3a8a3a", trim: "#c8a060", cape: "#1f6a3a", wpn: "bow", bg: ["#8ae060", "#2a7a2a"] },
+  brom: { skin: "#e8b088", hair: "#5a3010", hs: "short", helm: "nasal", helmC: "#a8b0bc", armor: "#8a6440", trim: "#c8a040", cape: "#7a3fc0", beard: "short", beardC: "#5a3010", wpn: "shield", bg: ["#5ad0c0", "#1f6a6a"] },
+  durgan: { skin: "#f0b890", hair: "#e8742a", hs: "none", helm: "horned", helmC: "#8a96a6", acc: "#f4ecd8", armor: "#3a78e0", trim: "#ffd23f", beard: "big", beardC: "#e8742a", wpn: "hammer", bg: ["#b088ff", "#4a2a9a"] },
+  sylwen: { skin: "#fbe0c4", hair: "#ffe07a", hs: "long", helm: "circlet", helmC: "#3cc84a", armor: "#3cc84a", trim: "#ffd23f", ears: "elf", wpn: "staff", orb: "#5aff7a", bg: ["#b0f0a0", "#3a9a5a"] },
+  grukk: { skin: "#6ab04c", hair: "#24242a", hs: "top", helm: null, armor: "#5a5a66", trim: "#c8d2de", ears: "orc", tusks: 1, brow: 1, wpn: "axe", bg: ["#e0a060", "#8a4a1a"] },
+  orin: { skin: "#f2c8a0", hair: "#e8e8f0", hs: "none", helm: "wizard", helmC: "#3a5ae0", armor: "#3a5ae0", trim: "#ffd23f", beard: "white", beardC: "#eef0f6", wpn: "staff", orb: "#7ad4ff", bg: ["#7a9aff", "#2a2a8a"] },
+  vesper: { skin: "#e8c4a8", hair: "#3a2a4a", hs: "short", helm: "hood", helmC: "#4a3a6a", armor: "#3a3448", trim: "#a463ff", mask: 1, wpn: "dagger", bg: ["#a47ad8", "#3a1f6a"] },
+  hilda: { skin: "#a8dcf0", hair: "#ffffff", hs: "long", helm: "icecrown", helmC: "#c8f0ff", armor: "#e8f6ff", trim: "#5ab0ff", wpn: "spear", bg: ["#c0ecff", "#3a7ad0"] },
+  zarek: { skin: "#e8742a", hair: "#ffd23f", hs: "none", helm: null, lizard: 1, armor: "#2a5a8a", trim: "#ffd23f", wpn: "trident", bg: ["#ff9a4a", "#a0241c"] },
+  corvin: { skin: "#2a2236", hair: "#1a1420", hs: "none", helm: "cowl", helmC: "#3a2a5a", armor: "#2e2a3e", trim: "#c8ccd6", glow: "#c890ff", wpn: "blade", bg: ["#8a5ac8", "#24123e"] },
+};
+function hxs(c, a) { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(a > 0 ? v + (255 - v) * a : v * (1 + a)))); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, "0")).join(""); }
+const PORT_URL = {};
+function heroPortURL(id) {
+  if (PORT_URL[id]) return PORT_URL[id];
+  const P = HPORT[id] || { skin: "#f2c29a", hair: "#6a4a2a", hs: "short", armor: "#8a8a96", trim: "#ffd23f", wpn: "sword", bg: ["#aaa", "#555"] };
+  const S0 = 48, cv = document.createElement("canvas"); cv.width = S0; cv.height = S0; const c = cv.getContext("2d");
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const E = (cx, cy, rx, ry, col) => { c.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + .01)))); c.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } };
+  const L = (x0, y0, x1, y1, w, col) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); c.fillStyle = col; for (let i = 0; i <= n; i++) { const t = i / (n || 1); c.fillRect(Math.round(x0 + (x1 - x0) * t - w / 2), Math.round(y0 + (y1 - y0) * t - w / 2), w, w); } };
+  const T = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+  const skD = hxs(P.skin, -.18), arD = hxs(P.armor, -.25), arL = hxs(P.armor, .25);
+  // arma atrás do ombro
+  const W = P.wpn, met = "#e8eef6";
+  if (W === "sword") { L(41, 4, 34, 30, 3, met); L(42, 4, 41, 6, 1, "#fff"); R(31, 27, 9, 3, P.trim); R(34, 30, 3, 6, "#6a3a1e"); }
+  if (W === "bow") { for (let a = -1.25; a <= 1.25; a += .05) R(30 + Math.cos(a) * 14, 22 + Math.sin(a) * 18, 2, 2, "#a0622a"); L(43, 4, 43, 40, 1, "#f4f0e8"); }
+  if (W === "hammer") { L(38, 10, 33, 38, 3, "#8a5428"); R(31, 3, 15, 9, "#9aa4b0"); R(31, 3, 15, 2, "#d6dde8"); R(37, 3, 3, 9, P.trim); }
+  if (W === "staff") { L(40, 8, 37, 46, 2, "#8a5428"); E(40, 6, 4, 4, P.orb || "#7ad4ff"); R(39, 4, 2, 2, "#fff"); }
+  if (W === "axe") { L(38, 6, 33, 40, 3, "#6a3a1e"); T([[36, 4], [47, 2], [47, 18], [38, 14]], "#c8d2de"); R(44, 4, 2, 12, "#f4f8ff"); }
+  if (W === "dagger") { L(40, 12, 35, 30, 2, "#c8ccd6"); R(33, 29, 6, 2, P.trim); }
+  if (W === "spear") { L(41, 2, 34, 46, 2, "#8ab0d0"); T([[41, 0], [44, 7], [38, 7]], "#e8f8ff"); }
+  if (W === "trident") { L(40, 8, 35, 46, 2, "#c8a040"); R(35, 2, 2, 8, "#ffd23f"); R(39, 0, 2, 9, "#ffd23f"); R(43, 2, 2, 8, "#ffd23f"); R(35, 8, 10, 2, "#ffd23f"); }
+  if (W === "blade") { L(41, 4, 34, 32, 3, P.glow); L(42, 5, 36, 30, 1, "#f4e8ff"); R(31, 29, 9, 3, "#c8ccd6"); }
+  // capa e corpo
+  if (P.cape) E(24, 46, 21, 12, P.cape);
+  E(24, 47, 16, 11, P.armor); E(10, 39, 6, 5, arL); E(38, 39, 6, 5, arL); E(10, 41, 5, 3, P.armor); E(38, 41, 5, 3, P.armor);
+  R(17, 37, 14, 2, P.trim); R(23, 39, 2, 9, P.trim); E(24, 42, 2, 2, P.trim);
+  if (W === "shield") { E(36, 40, 9, 10, "#c8a040"); E(36, 40, 7, 8, "#3a78e0"); R(35, 33, 2, 15, "#ffd23f"); R(30, 39, 12, 2, "#ffd23f"); }
+  // pescoço e cabeça
+  R(20, 28, 8, 7, skD);
+  if (P.lizard) {
+    T([[13, 14], [8, 4], [17, 12]], "#ffd23f"); T([[35, 14], [40, 4], [31, 12]], "#ffd23f");
+    E(24, 20, 11, 10, P.skin); E(24, 26, 8, 5, hxs(P.skin, .3)); R(20, 26, 1, 1, "#24142a"); R(27, 26, 1, 1, "#24142a");
+    for (let i = 0; i < 5; i++) R(16 + i * 4, 12 + (i % 2), 2, 2, hxs(P.skin, -.25));
+    E(18, 19, 2, 2, "#ffd23f"); E(30, 19, 2, 2, "#ffd23f"); R(18, 18, 1, 3, "#24142a"); R(30, 18, 1, 3, "#24142a");
+    R(21, 30, 7, 1, "#7a2a10");
+  } else {
+    if (P.ears === "elf") { T([[16, 19], [7, 14], [16, 24]], P.skin); T([[32, 19], [41, 14], [32, 24]], P.skin); }
+    if (P.ears === "orc") { T([[16, 18], [10, 16], [16, 23]], P.skin); T([[32, 18], [38, 16], [32, 23]], P.skin); }
+    if (P.hs === "long") { R(13, 14, 6, 22, hxs(P.hair, -.15)); R(29, 14, 6, 22, hxs(P.hair, -.15)); }
+    E(24, 20, 9, 9, P.skin); E(24, 24, 7, 4, P.skin);
+    const eye = P.glow || "#24142a";
+    R(18, 20, 3, 3, eye); R(27, 20, 3, 3, eye); if (!P.glow) { R(19, 20, 1, 1, "#fff"); R(28, 20, 1, 1, "#fff"); }
+    R(17, 18, 4, 1, P.brow ? "#24242a" : hxs(P.hair, -.3)); R(27, 18, 4, 1, P.brow ? "#24242a" : hxs(P.hair, -.3));
+    if (P.skin !== "#2a2236") { R(16, 23, 2, 1, "#f0909a"); R(30, 23, 2, 1, "#f0909a"); R(22, 26, 4, 1, "#9a4a3a"); }
+    if (P.tusks) { R(19, 25, 2, 3, "#fff8e0"); R(27, 25, 2, 3, "#fff8e0"); }
+    if (P.mask) { R(15, 19, 18, 5, "#24142a"); R(18, 20, 3, 2, "#a463ff"); R(27, 20, 3, 2, "#a463ff"); }
+    if (P.hs === "short") { E(24, 13, 10, 5, P.hair); R(14, 13, 3, 6, P.hair); R(31, 13, 3, 6, P.hair); R(20, 15, 8, 2, P.hair); }
+    if (P.hs === "long") { E(24, 13, 10, 6, P.hair); R(15, 13, 4, 8, P.hair); R(29, 13, 4, 8, P.hair); R(21, 16, 6, 2, P.hair); }
+    if (P.hs === "top") { E(24, 12, 8, 3, P.hair); R(21, 4, 6, 8, P.hair); R(22, 3, 4, 2, P.trim); }
+  }
+  // capacetes, capuzes, chapéus
+  const HC = P.helmC, HD = HC ? hxs(HC, -.25) : null;
+  if (P.helm === "knight") { E(24, 12, 11, 8, HC); R(13, 12, 4, 13, HC); R(31, 12, 4, 13, HC); R(23, 13, 2, 8, HD); R(13, 16, 22, 2, HD); R(22, 1, 4, 6, P.acc); E(27, 3, 6, 3, P.acc); E(30, 6, 3, 3, P.acc); R(18, 7, 4, 2, "#fff"); }
+  if (P.helm === "nasal") { E(24, 12, 11, 7, HC); R(13, 15, 22, 2, HD); R(23, 15, 2, 7, HC); R(18, 8, 4, 2, "#fff"); }
+  if (P.helm === "horned") { E(24, 12, 11, 8, HC); R(13, 16, 22, 3, P.trim); for (let i = 0; i < 4; i++) { R(10 - i * 2, 11 - i * 2, 4, 4, P.acc); R(34 + i * 2, 11 - i * 2, 4, 4, P.acc); } R(18, 7, 4, 2, "#fff"); }
+  if (P.helm === "hood" || P.helm === "cowl") { E(24, 13, 13, 10, HC); R(11, 14, 5, 22, HC); R(32, 14, 5, 22, HC); R(13, 30, 22, 5, HC); E(24, 21, 7, 7, P.helm === "cowl" ? "#120c18" : P.skin);
+    if (P.helm === "hood") { R(18, 20, 3, 3, "#24142a"); R(27, 20, 3, 2, "#24142a"); R(19, 20, 1, 1, "#fff"); R(28, 20, 1, 1, "#fff"); R(22, 25, 4, 1, "#9a4a3a"); if (P.mask) { R(17, 19, 14, 5, "#24142a"); R(19, 20, 3, 2, "#a463ff"); R(26, 20, 3, 2, "#a463ff"); } }
+    else { R(19, 20, 3, 2, P.glow); R(26, 20, 3, 2, P.glow); }
+    R(11, 14, 2, 20, HD); R(17, 5, 6, 2, hxs(HC, .3)); }
+  if (P.helm === "wizard") { E(24, 11, 15, 3, HC); T([[13, 11], [35, 11], [33, -2]], HC); R(20, 8, 1, 1, "#ffd23f"); R(27, 4, 1, 1, "#ffd23f"); R(24, 7, 1, 1, "#ffd23f"); R(13, 10, 22, 2, P.trim); }
+  if (P.helm === "circlet") { R(15, 11, 18, 2, P.trim); E(24, 11, 2, 2, "#5aff7a"); R(15, 9, 2, 2, HC); R(31, 9, 2, 2, HC); }
+  if (P.helm === "icecrown") { R(15, 10, 18, 2, "#5ab0ff"); T([[16, 11], [18, 3], [20, 11]], HC); T([[21, 11], [24, 0], [27, 11]], HC); T([[28, 11], [30, 3], [32, 11]], HC); R(23, 3, 1, 5, "#fff"); }
+  if (P.beard) { const bc = P.beardC; if (P.beard === "big") { E(24, 30, 10, 8, bc); R(18, 24, 12, 3, bc); R(16, 33, 3, 4, bc); R(29, 33, 3, 4, bc); R(23, 26, 3, 1, "#9a4a3a"); }
+    else if (P.beard === "white") { E(24, 31, 9, 9, bc); R(18, 24, 12, 3, bc); R(23, 26, 3, 1, "#9a7a7a"); } else { R(17, 25, 14, 4, bc); R(19, 29, 10, 2, bc); } }
+  // contorno
+  const im = c.getImageData(0, 0, S0, S0), d = im.data, sol = i => d[i * 4 + 3] > 40, o = [];
+  for (let y = 0; y < S0; y++) for (let x = 0; x < S0; x++) { const i = y * S0 + x; if (sol(i)) continue; if ((x > 0 && sol(i - 1)) || (x < S0 - 1 && sol(i + 1)) || (y > 0 && sol(i - S0)) || (y < S0 - 1 && sol(i + S0))) o.push(i); }
+  o.forEach(i => { d[i * 4] = 36; d[i * 4 + 1] = 20; d[i * 4 + 2] = 42; d[i * 4 + 3] = 255; }); c.putImageData(im, 0, 0);
+  return PORT_URL[id] = scale2x(cv).toDataURL();
+}
+const heroPic = (id, px) => `<img class="hport" src="${heroPortURL(id)}" style="width:${px}px;height:${px}px" alt="">`;
+const heroBg = id => { const b = (HPORT[id] || {}).bg || ["#aaa", "#555"]; return `background:radial-gradient(circle at 50% 35%,${b[0]},${b[1]})`; };
+{ const pt41 = portrait; portrait = function (u, max) { if (u && u.hero && HPORT[u.hero] && u.side === 0) return `<img src="${heroPortURL(u.hero)}" style="width:${max || 26}px;height:${max || 26}px;image-rendering:pixelated">`; return pt41.apply(this, arguments); }; }
+
+/* ---------- 2) tela de Heróis em cartas ---------- */
+const HCAT = { def: ["brom", "durgan"], atk: ["aldric", "lyra", "grukk", "vesper"], sup: ["sylwen", "orin"], esp: ["hilda", "zarek", "corvin"] };
+const HCAT_N = [["todos", "Todos", "crown"], ["def", "Defesa", "shield"], ["atk", "Ataque", "sword"], ["sup", "Suporte", "book"], ["esp", "Especial", "star"]];
+let HTAB = "todos", HSEL = null;
+const heroCatOf = id => Object.keys(HCAT).find(k => HCAT[k].includes(id)) || "atk";
+const heroStars = id => { const o = S.heroes[id], n = o ? Math.min(5, 1 + Math.floor((o.lvl - 1) / 2)) : 0; return `<span class="hstars">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`; };
+openHeroes = function () {
+  const order = (typeof HERO_ORDER !== "undefined" ? HERO_ORDER : []).filter(id => HEROES[id]).concat(Object.keys(HEROES).filter(id => !(typeof HERO_ORDER !== "undefined" && HERO_ORDER.includes(id))));
+  if (!HSEL || !HEROES[HSEL]) HSEL = order.find(id => S.heroes[id]) || order[0];
+  openModal("Heróis", () => {
+    const list = order.filter(id => HTAB === "todos" || heroCatOf(id) === HTAB);
+    let h = `<div class="tabs htabs">${HCAT_N.map(([k, n, ic]) => `<button class="tab ${HTAB === k ? "on" : ""}" onclick="HTAB='${k}';renderUI()">${icon(ic)}${n}</button>`).join("")}</div>`;
+    if (castleLvl() < 3) h += `<div class="card warn">O primeiro herói, Sir Aldric, chega com o Castelo nível 3.</div>`;
+    h += `<div class="hgrid">${list.map(id => { const H0 = HEROES[id], o = S.heroes[id], lock = !o;
+      return `<div class="hcard ${HSEL === id ? "sel" : ""} ${lock ? "lock" : ""}" onclick="HSEL='${id}';renderUI()"><div class="hname">${H0.n}</div>
+        <div class="hart" style="${heroBg(id)}">${heroPic(id, 84)}${o ? `<b class="hlv">Nv.${o.lvl}</b>` : `<b class="hlv lk">🔒</b>`}${S.party.includes(id) ? `<b class="hon">⚔</b>` : ""}${S.leader === id ? `<b class="hon g">★</b>` : ""}${o && heroResting(id) ? `<b class="hon z">💤</b>` : ""}</div>
+        <div class="hfoot"><span class="hcls">${icon("g_" + (HERO_CLS[id] || "cav") + "_arma")}</span>${heroStars(id)}</div></div>`; }).join("")}</div>`;
+    const id = HSEL, H0 = HEROES[id], o = S.heroes[id];
+    if (!H0) return h;
+    const st = o ? heroStats(id) : heroStatsLvl(id, 1);
+    h += `<div class="hdet"><div class="hdpic" style="${heroBg(id)}">${heroPic(id, 112)}</div><div class="hdmid">
+      <div class="hdname">${icon("g_" + (HERO_CLS[id] || "cav") + "_arma")} ${H0.n}</div>
+      ${o ? `<div class="hdlv"><b>Nível ${o.lvl}</b><div class="bar"><i style="width:${Math.min(100, o.xp / (100 * o.lvl) * 100)}%"></i></div><span>XP ${o.xp}/${100 * o.lvl}</span></div>` : `<div class="hdlv"><b>${heroLock(id) ? "🔒 Bloqueado" : "Disponível"}</b></div>`}
+      <div class="hdst"><div><span>❤</span>Vida<b>${st.hp}</b></div><div><span>⚔</span>Ataque<b>${st.atk}</b></div><div><span>🛡</span>Defesa<b>${st.def}</b></div></div>
+      <div class="hddesc"><u>${H0.t}</u> · ${H0.d}<br><b style="color:#d0a8ff">${H0.sk.n}:</b> ${H0.sk.d}<br><span style="opacity:.75">Vive em: ${ISLE_NM(HERO_HOME[id] || "home")}</span></div></div>
+      <div class="hdbtn">${o ? `<button class="btn blue" onclick="openHero('${id}')">⬆ Melhorar</button>
+        <button class="btn green" onclick="${itemsOpen() ? `equipBest('${id}');renderUI()` : `fail('Os itens liberam no Castelo nível 4.')`}">⛑ Equipar</button>
+        ${heroBusy(id) ? `<button class="btn red" disabled>${heroResting(id) ? "💤 Descansando" : "⛵ Expedição"}</button>` : `<button class="btn ${S.party.includes(id) ? "red" : ""}" onclick="toggleParty('${id}');renderUI()">${S.party.includes(id) ? "✖ Tirar da batalha" : "⚔ Levar à batalha"}</button>`}
+        ${S.leader === id ? `<button class="btn alt" disabled>★ Guardião</button>` : `<button class="btn alt" onclick="setLeader('${id}');renderUI()">★ Guardião</button>`}`
+        : heroLock(id) ? `<div class="warn">${heroLock(id)}</div>` : `<div class="cost">${costHtml(H0.cost)}</div><button class="btn green" ${castleLvl() >= 2 && canPay(H0.cost) ? "" : "disabled"} onclick="recruitHero('${id}')">Recrutar</button>`}</div></div>`;
+    h += `<div class="row" style="margin-top:8px;justify-content:center">${S.items.length && itemsOpen() ? `<button class="btn sm" onclick="openArsenal()">${icon("chest")} Arsenal (${S.items.length})</button>` : ""}${typeof openAdv === "function" ? `<button class="btn sm gem" onclick="openAdv('herois')">${icon("book")} Histórias e missões</button>` : ""}</div>
+      <p class="muted" style="text-align:center;font-size:16px;margin:6px 0 0">Leve até <b>2 heróis</b> para as batalhas. O <b>Guardião</b> fica na vila e ajuda na defesa.</p>`;
+    return h;
+  });
+};
+
+/* ---------- 3) cenas ilustradas (pixel art) ---------- */
+const SCENE_URL = {};
+function sceneURL(kind, w, h) {
+  const key = kind + w + "x" + h; if (SCENE_URL[key]) return SCENE_URL[key];
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"), r = rng(kind.length * 7 + 3);
+  const R = (x, y, ww, hh, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
+  const T = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(Math.round(x), Math.round(y)) : c.moveTo(Math.round(x), Math.round(y))); c.closePath(); c.fill(); };
+  const E = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(Math.round(cx), Math.round(cy), rx, ry, 0, 0, 7); c.fill(); };
+  const sky = (cols) => cols.forEach((col, i) => R(0, i * h / cols.length * .6, w, h / cols.length * .6 + 1, col));
+  const clouds = col => { for (let i = 0; i < 4; i++) { const x = r() * w, y = 4 + r() * h * .25; E(x, y, 8 + r() * 6, 3, col); E(x + 6, y - 2, 6, 3, col); } };
+  const sea = (y0, a, b) => { R(0, y0, w, h - y0, a); for (let i = 0; i < w * .5; i++) R(r() * w, y0 + 2 + r() * (h - y0), 3 + r() * 4, 1, b); };
+  const castle = (x, y, s, wall, roof) => { R(x, y - 10 * s, 22 * s, 10 * s, wall); R(x - 2 * s, y - 18 * s, 6 * s, 18 * s, wall); R(x + 18 * s, y - 18 * s, 6 * s, 18 * s, wall); R(x + 8 * s, y - 22 * s, 6 * s, 22 * s, wall); T([[x - 3 * s, y - 18 * s], [x + 1 * s, y - 25 * s], [x + 5 * s, y - 18 * s]], roof); T([[x + 17 * s, y - 18 * s], [x + 21 * s, y - 25 * s], [x + 25 * s, y - 18 * s]], roof); T([[x + 7 * s, y - 22 * s], [x + 11 * s, y - 31 * s], [x + 15 * s, y - 22 * s]], roof); R(x + 9 * s, y - 6 * s, 4 * s, 6 * s, "#24142a"); };
+  const palm = (x, y) => { R(x, y - 12, 2, 12, "#8a5428"); [[-7, -1], [7, -1], [-5, 3], [5, 3]].forEach(([dx, dy]) => T([[x + 1, y - 13], [x + 1 + dx, y - 12 + dy], [x + 1 + dx * .6, y - 11 + dy]], "#2a9a3a")); };
+  const pine = (x, y, col, sn) => { T([[x - 5, y], [x + 5, y], [x, y - 12]], col); if (sn) T([[x - 2, y - 7], [x + 2, y - 7], [x, y - 12]], "#fff"); };
+  if (kind === "ship" || kind === "home" || kind === "mares" || kind === "gelo" || kind === "lava" || kind === "sombra" || kind === "portal") {
+    const th = { ship: ["#7ad0ff", "#a8e0ff", "#d0f0ff"], home: ["#7ad0ff", "#a8e0ff", "#d0f0ff"], mares: ["#5ac8ff", "#9ae0ff", "#d8f8ff"], gelo: ["#9ab8e0", "#c0d8f0", "#e8f4ff"], lava: ["#3a0e12", "#6a1a14", "#a03a1a"], sombra: ["#140a24", "#241438", "#3a2450"], portal: ["#140a24", "#3a1a5a", "#6a3a9a"] }[kind];
+    sky(th); if (kind === "lava") for (let i = 0; i < 20; i++) R(r() * w, r() * h * .5, 1, 1, "#ff9a4a"); else if (kind === "sombra" || kind === "portal") for (let i = 0; i < 25; i++) R(r() * w, r() * h * .5, 1, 1, "#e8e0ff"); else clouds("#ffffff");
+    const sy = h * .62;
+    sea(sy, kind === "lava" ? "#c8301a" : kind === "sombra" || kind === "portal" ? "#24183a" : kind === "gelo" ? "#5a9ad8" : "#2a8ae0", kind === "lava" ? "#ffd23f" : kind === "sombra" || kind === "portal" ? "#5a4a7a" : "#d8f6ff");
+    if (kind === "ship") {
+      E(w * .78, sy - 2, w * .16, 12, "#3a9a3a"); R(w * .66, sy - 4, w * .24, 6, "#e8d098"); castle(w * .72, sy - 6, 1, "#c8ccd6", "#c0241c");
+      const x = w * .2, y = sy + 6; T([[x, y - 8], [x + 70, y - 8], [x + 60, y + 6], [x + 8, y + 6]], "#8a5428"); R(x, y - 8, 70, 3, "#ffd23f"); for (let i = 0; i < 6; i++) R(x + 10 + i * 9, y - 4, 4, 3, "#24142a");
+      [[x + 20, h * .42], [x + 42, h * .52]].forEach(([mx, hh]) => { R(mx, y - 8 - hh, 2, hh, "#5a3018"); T([[mx - 14, y - 8 - hh + 4], [mx + 16, y - 8 - hh + 4], [mx + 18, y - 14], [mx - 16, y - 14]], "#f4f0e8"); R(mx - 4, y - 8 - hh * .6, 9, 5, "#1f3a8a"); R(mx, y - 10 - hh, 8, 4, "#1f3a8a"); });
+      for (let i = 0; i < 18; i++) R(x - 6 + r() * 84, y + 5 + r() * 4, 3, 1, "#ffffff");
+    } else if (kind === "portal") {
+      E(w * .5, sy - 4, w * .35, 10, "#2a2038"); E(w * .5, sy - 26, 18, 24, "#a463ff"); E(w * .5, sy - 26, 13, 19, "#e0c0ff"); E(w * .5, sy - 26, 9, 14, "#6a2aba");
+      R(w * .5 - 22, sy - 54, 6, 50, "#4a3a5a"); R(w * .5 + 16, sy - 54, 6, 50, "#4a3a5a"); R(w * .5 - 24, sy - 58, 48, 6, "#5a4a6a");
+    } else {
+      const g = { home: ["#4ab83a", "#e8d098"], mares: ["#4ac850", "#f4e0a0"], gelo: ["#f4f8fc", "#d8e8f4"], lava: ["#3a2a2a", "#5a3030"], sombra: ["#2e2440", "#3a2e50"] }[kind];
+      E(w * .5, sy, w * .42, h * .2, g[1]); E(w * .5, sy - 3, w * .38, h * .18, g[0]);
+      if (kind === "home") { castle(w * .38, sy - 4, w / 80, "#c8ccd6", "#3a78e0"); pine(w * .2, sy, "#2a8a2a"); pine(w * .82, sy, "#2a8a2a"); }
+      if (kind === "mares") { palm(w * .3, sy - 2); palm(w * .5, sy - 6); palm(w * .68, sy - 2); E(w * .5, sy + 2, 10, 2, "#7ad4f8"); }
+      if (kind === "gelo") { castle(w * .36, sy - 4, w / 80, "#e8f6ff", "#5ab0ff"); pine(w * .18, sy, "#2a6a4a", 1); pine(w * .84, sy, "#2a6a4a", 1); T([[w * .05, sy], [w * .2, sy - h * .45], [w * .35, sy]], "#c8dcf0"); }
+      if (kind === "lava") { T([[w * .25, sy], [w * .5, sy - h * .5], [w * .75, sy]], "#4a2a2a"); T([[w * .44, sy - h * .38], [w * .5, sy - h * .5], [w * .56, sy - h * .38]], "#ff6a1a"); R(w * .48, sy - h * .38, 3, h * .3, "#ff9a2a"); for (let i = 0; i < 8; i++) R(w * .44 + r() * w * .12, sy - h * .62 - r() * 10, 2, 2, "#ffd23f"); }
+      if (kind === "sombra") { R(w * .46, sy - h * .5, 8, h * .5, "#1a1428"); T([[w * .44, sy - h * .5], [w * .5 + 4, sy - h * .66], [w * .56 + 4, sy - h * .5]], "#3a2a5a"); R(w * .48, sy - h * .42, 3, 3, "#c890ff"); E(w * .7, h * .2, 7, 7, "#e8e0ff"); }
+    }
+  } else if (kind === "arena") {
+    sky(["#7ad0ff", "#a8e0ff", "#d0f0ff"]); clouds("#fff");
+    R(0, h * .3, w, h * .5, "#b8a890"); for (let i = 0; i < w / 14; i++) { R(i * 14 + 3, h * .38, 8, 10, "#5a4a3a"); R(i * 14 + 3, h * .58, 8, 10, "#5a4a3a"); }
+    R(0, h * .3, w, 3, "#d8c8a8"); R(0, h * .52, w, 2, "#8a7a64");
+    for (let i = 0; i < 7; i++) { const x = 10 + i * w / 7, col = ["#c0241c", "#2a5ad0", "#c0241c", "#ffd23f"][i % 4]; R(x, h * .3 - 2, 1, -14, "#5a3018"); T([[x, h * .3 - 16], [x + 8, h * .3 - 16], [x + 8, h * .3 - 2], [x + 4, h * .3 - 5], [x, h * .3 - 2]], col); }
+    R(0, h * .8, w, h * .2, "#d8b878"); for (let i = 0; i < 30; i++) R(r() * w, h * .8 + r() * h * .2, 2, 1, "#b8985a");
+    for (let i = 0; i < 40; i++) R(r() * w, h * .62 + r() * h * .14, 2, 2, ["#f0443a", "#3a78e0", "#ffd23f", "#f4f0e8"][i % 4]);
+  } else if (kind === "forge") {
+    R(0, 0, w, h, "#24182e"); for (let i = 0; i < 30; i++) R(r() * w, r() * h * .4, 1, 1, "#5a4a7a");
+    R(w * .3, h * .3, w * .4, h * .55, "#5a4a5a"); T([[w * .26, h * .32], [w * .5, h * .08], [w * .74, h * .32]], "#3a5a9a"); R(w * .62, h * .04, 8, 16, "#4a3a3a");
+    for (let i = 0; i < 4; i++) E(w * .64 + i * 3, h * .02 - i * 4, 4 + i, 3, "rgba(200,200,220,.5)");
+    R(w * .42, h * .55, w * .16, h * .3, "#24142a"); E(w * .5, h * .78, w * .07, h * .12, "#ff6a1a"); E(w * .5, h * .8, w * .04, h * .07, "#ffd23f");
+    R(w * .08, h * .72, w * .14, 6, "#6a7080"); R(w * .11, h * .78, w * .08, 10, "#4a5060"); R(0, h * .88, w, h * .12, "#3a2a2a");
+  } else if (kind === "adv") {
+    sky(["#ff9a6a", "#ffc08a", "#ffe0a8"]); R(0, h * .55, w, h * .45, "#3a8a3a");
+    T([[0, h * .6], [w * .2, h * .25], [w * .42, h * .6]], "#6a5a8a"); T([[w * .3, h * .6], [w * .55, h * .18], [w * .8, h * .6]], "#7a6a9a"); T([[w * .48, h * .2], [w * .55, h * .18], [w * .6, h * .26]], "#fff");
+    castle(w * .7, h * .58, w / 110, "#8a8aa0", "#3a3a8a"); for (let i = 0; i < 9; i++) pine(r() * w, h * .62 + r() * h * .3, "#1f6a2a");
+    R(w * .1, h * .7, w * .5, 4, "#d8b878");
+  }
+  return SCENE_URL[key] = scale2x(cv).toDataURL();
+}
+const BANNERS = { "NAVIO REAL": "ship", "PORTAL ARCANO": "portal", "ARENA": "arena", "FERRARIA": "forge", "AVENTURAS": "adv", "AVENTURA": "adv" };
+const BANNER_TXT = { ship: "Zarpe entre as ilhas do reino", portal: "A magia de Valdric liga as ilhas", arena: "Prove sua força na Arena!", forge: "Forje armas, escudos e amuletos para os heróis", adv: "Masmorras, ruínas e histórias" };
+const EMBLEM = { "HERÓIS": "helm", "NAVIO REAL": "ship", "PORTAL ARCANO": "portal", "ARENA": "sword", "ARSENAL": "chest", "FERRARIA": "hammer", "MISSÕES": "scroll", "LOJA": "gems", "OPÇÕES": "gear", "MERCADOR ANDANTE": "cart", "AVENTURAS": "book", "AVENTURA": "book", "CONSTRUIR": "hammer", "EXÉRCITO": "sword", "ENERGIA": "energy", "CONTA": "user", "NOVIDADES": "gift" };
+{ const om41 = openModal; openModal = function (title) {
+  om41.apply(this, arguments);
+  const T0 = String(title).toUpperCase(), key = Object.keys(EMBLEM).find(k => T0 === k || T0.startsWith(k + " ")), em = $("memb");
+  if (em) em.innerHTML = icon(EMBLEM[key] || (/^FERRARIA/.test(T0) ? "hammer" : "crown"));
+  const bk = BANNERS[T0] || (/^FERRARIA/.test(T0) ? "forge" : null);
+  if (bk) { const f = modalFn; modalFn = () => `<div class="mbanner"><img src="${sceneURL(bk, 220, 62)}" alt=""><span>${BANNER_TXT[bk]}</span></div>` + f(); last.modal = null; renderUI(); }
+}; }
+(function () { const hd = document.querySelector("#modal .sheet-head"); if (hd && !$("memb")) { const s = document.createElement("span"); s.id = "memb"; hd.insertBefore(s, hd.firstChild); } const x = document.querySelector("#modal .sheet-head .ibtn"); if (x) { x.textContent = "✕"; x.classList.add("xbtn"); } })();
+// miniaturas das ilhas no Navio e no Portal
+const isleThumb = id => `<img class="ithumb" src="${sceneURL(ISLES && ISLES[id] ? id : "home", 72, 52)}" alt="">`;
+{ const ir41 = isleRow; isleRow = function (id) { return ir41.apply(this, arguments).replace(/<div class="pic" style="width:52px;height:52px">[\s\S]*?<\/div>/, `<div class="pic ithumbw">${isleThumb(id)}</div>`); }; }
+
+/* ---------- 4) batalha por turnos no estilo novo ---------- */
+{ const rb41 = renderBattleUI; renderBattleUI = function () {
+  rb41.apply(this, arguments);
+  if (!BT || BT.over) return;
+  const u = BT.cur, mine = u && u.side === 0 && (BT.mode === "choose" || BT.mode === "target"), sk = u && u.kind === "hero" && u.side === 0 ? HEROES[u.hero].sk : null;
+  const hpTxt = u ? `${Math.max(0, Math.round(u.hp))} / ${Math.round(u.hpMax)}` : "";
+  $("btPanel").innerHTML = `<div class="bp"><div class="bpL"><div class="bpPic ${u && u.side ? "foe" : ""}">${u ? portrait(u, 56) : ""}</div><div class="bpI">
+      <div class="bpN">${u ? u.name + (u.kind === "sq" ? ` ×${cnt(u)}` : "") : ""}${u && u.side ? " <small>(inimigo)</small>" : ""}</div>
+      ${u ? `<div class="bpH"><span>❤</span> ${hpTxt}</div><div class="bar bpBar"><i style="width:${u.hp / u.hpMax * 100}%;background:${u.side ? "linear-gradient(#ff7a6a,#c0241c)" : "linear-gradient(#8ff09a,#22a02e)"}"></i></div>` : ""}
+      <div class="bpLog" id="btLog">${BT.log}</div></div></div>
+    <div class="bpA"><button class="abtn o ${BT.mode === "target" && BT.pending === "atk" ? "pick" : ""}" ${mine ? "" : "disabled"} onclick="btAction('atk')">${icon("sword")}<span>Atacar</span></button>
+      ${sk ? `<button class="abtn p" ${mine && u.cd === 0 ? "" : "disabled"} onclick="btAction('skill')" title="${sk.d}">${icon("star")}<span>${sk.n}${u.cd ? ` (${u.cd})` : ""}</span></button>` : ""}
+      <button class="abtn b" ${mine ? "" : "disabled"} onclick="btAction('def')">${icon("shield")}<span>Defender</span></button>
+      <button class="abtn r" onclick="btAction('flee')">${icon("user")}<span>${BT.fleeAsk ? (BT.duel ? "Confirmar?" : "Confirmar?") : BT.duel ? "Desistir" : "Fugir"}</span></button></div>
+    <div class="bpS">${BT.duel ? `<span>${icon("sword")} Duelo ao vivo</span>` : `<button class="btn sm ${BT.auto ? "green" : "alt"}" onclick="btAction('auto')">Auto: ${BT.auto ? "SIM" : "NÃO"}</button>`}${sk ? `<span class="bpSk"><b>${sk.n}:</b> ${sk.d}</span>` : ""}</div></div>`;
+}; }
+
+/* ---------- 5) masmorra: botões redondos com ícones ---------- */
+{ const dg41 = dgOpen; dgOpen = function () { const r = dg41.apply(this, arguments);
+  try { [["dgA", "sword"], ["dgS", "star"], ["dgD", "user"], ["dgP", "comida"]].forEach(([id, ic]) => { const b = $(id); if (b && !b.querySelector("img")) b.insertAdjacentHTML("afterbegin", icon(ic)); }); const sp = $("dgD") && $("dgD").querySelector("span"); if (sp) sp.textContent = "ESQUIVAR"; } catch (e) {}
+  return r; }; }
+
+/* ---------- 6) clima de cada ilha ---------- */
+(function () {
+  const cv = document.createElement("canvas"); cv.id = "wx"; document.body.insertBefore(cv, document.getElementById("hud-top")); const c = cv.getContext("2d"); let P = [], kind = "", t0 = performance.now();
+  const mk = k => { const W = cv.width, H = cv.height, R = Math.random;
+    if (k === "snow") return { x: R() * W, y: R() * H, vx: -10 - R() * 15, vy: 25 + R() * 35, s: 1 + R() * 2.5, a: .5 + R() * .5 };
+    if (k === "ember") return { x: R() * W, y: H + R() * 40, vx: -6 + R() * 12, vy: -(20 + R() * 40), s: 1 + R() * 2, a: 1, f: R() * 6 };
+    if (k === "mist") return { x: R() * W, y: H * .2 + R() * H * .7, vx: 6 + R() * 10, vy: 0, s: 60 + R() * 90, a: .05 + R() * .06, f: R() * 6 };
+    if (k === "spark") return { x: R() * W, y: H * .2 + R() * H * .7, vx: -8 + R() * 16, vy: -5 + R() * 10, s: 1.5, a: 1, f: R() * 6 };
+    if (k === "petal") return { x: R() * W, y: -10 - R() * H, vx: 12 + R() * 14, vy: 18 + R() * 18, s: 2 + R() * 2, a: .85, f: R() * 6, col: ["#ffb0d0", "#fff0f8", "#ffd8a8"][Math.floor(R() * 3)] };
+    if (k === "leaf") return { x: R() * W, y: -10 - R() * H, vx: 14 + R() * 12, vy: 16 + R() * 16, s: 2.5, a: .9, f: R() * 6, col: ["#e8902a", "#d0602a", "#f0c040"][Math.floor(R() * 3)] };
+    return null; };
+  const cfg = () => { const SN = typeof seasonIdx === "function" ? seasonIdx() : 1;
+    if (CUR === "gelo") return [["snow", 90]]; if (CUR === "lava") return [["ember", 55]]; if (CUR === "sombra") return [["mist", 10], ["spark", 26]];
+    if (CUR === "mares") return [["petal", 22]]; if (SN === 3) return [["snow", 60]]; if (SN === 2) return [["leaf", 26]]; if (SN === 0) return [["petal", 18]]; return []; };
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(.05, (now - t0) / 1000); t0 = now;
+    const busy = document.hidden || (typeof S === "undefined") || !S || ($("battle") && !$("battle").classList.contains("hidden")) || $("dg") && $("dg").offsetParent !== null;
+    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+    c.clearRect(0, 0, cv.width, cv.height); if (busy) return;
+    const C = cfg(), sig = CUR + JSON.stringify(C);
+    if (sig !== kind) { kind = sig; P = []; C.forEach(([k, n]) => { for (let i = 0; i < n; i++) { const p = mk(k); p.k = k; P.push(p); } }); }
+    const W = cv.width, H = cv.height;
+    for (const p of P) {
+      p.f = (p.f || 0) + dt * 2; p.x += (p.vx + (p.k === "petal" || p.k === "leaf" || p.k === "snow" ? Math.sin(p.f) * 8 : 0)) * dt; p.y += p.vy * dt;
+      if (p.k === "spark") { p.vx += (Math.random() - .5) * 20 * dt; p.vy += (Math.random() - .5) * 20 * dt; }
+      if (p.y > H + 20 || p.y < -60 || p.x < -160 || p.x > W + 160) { const q = mk(p.k); Object.assign(p, q, { k: p.k }); if (p.k === "snow" || p.k === "petal" || p.k === "leaf") p.y = -10; if (p.k === "mist") p.x = -150; }
+      if (p.k === "snow") { c.fillStyle = `rgba(255,255,255,${p.a})`; c.fillRect(p.x | 0, p.y | 0, p.s, p.s); }
+      else if (p.k === "ember") { const a = .5 + .5 * Math.sin(p.f * 3); c.fillStyle = `rgba(255,${120 + (a * 100 | 0)},40,${.5 + a * .5})`; c.fillRect(p.x | 0, p.y | 0, p.s, p.s); }
+      else if (p.k === "mist") { const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.s); g.addColorStop(0, `rgba(180,150,230,${p.a})`); g.addColorStop(1, "rgba(180,150,230,0)"); c.fillStyle = g; c.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); }
+      else if (p.k === "spark") { const a = .4 + .6 * Math.abs(Math.sin(p.f * 2)); c.fillStyle = `rgba(200,250,255,${a})`; c.fillRect(p.x | 0, p.y | 0, 2, 2); c.fillStyle = `rgba(200,140,255,${a * .3})`; c.fillRect((p.x | 0) - 2, (p.y | 0) - 2, 6, 6); }
+      else { c.fillStyle = p.col; c.globalAlpha = p.a; c.fillRect(p.x | 0, p.y | 0, p.s + (Math.sin(p.f) > 0 ? 1 : 0), p.s); c.globalAlpha = 1; }
+    }
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* ---------- 7) mercador: lugar melhor e oferta rara ---------- */
+mercSpot = function () {
+  if (MERC_SPOT[CUR]) return MERC_SPOT[CUR];
+  const docks = S.blds.filter(b => b.type === "doca" || b.type === "porto");
+  const far = (x, y) => docks.every(b => Math.hypot(b.x - x, b.y - y) > 4.5);
+  const xs = [4, 5, 6, -4, -5, 7, 8, -6, 9, 10, -7, 11, 3, 2, 12, 13, -8, -9];
+  for (const strict of [true, false]) for (const dx of xs) for (let y = 1; y < 7; y++) { const x = CX + dx; if (x < 2 || x >= N - 2) continue; if (!isWater(x, y) && isWater(x, y - 1) && !bldAt(x, y) && !bldAt(x + 1, y) && !isWater(x + 1, y) && (!strict || far(x, y))) return MERC_SPOT[CUR] = [x, y]; }
+  return MERC_SPOT[CUR] = [CX + 4, 3];
+};
+function mercRare() { const m = S.merchant; if (!m || !m.offers) return null; if (!m.rare) { const sl = SLOT_KEYS[Math.floor(Math.random() * SLOT_KEYS.length)], rar = Math.random() < .25 ? 5 : 4; m.rare = { slot: sl, rar, cost: rar === 5 ? 160 : 80, done: false }; } return m.rare; }
+function buyRare(ok) {
+  const R0 = mercRare(); if (!R0 || R0.done) return;
+  if (S.gems < R0.cost) return fail("Gemas insuficientes.", "gems");
+  if (!ok) return askConfirm(`Comprar um <b>${ITEM_SLOTS[R0.slot].n} ${RARITY[R0.rar]}</b> por <b>${R0.cost} gemas</b>?`, "buyRare(true)");
+  S.gems -= R0.cost; R0.done = true; const it = makeItem(R0.slot, R0.rar); sfx("win"); toast(`Você comprou: ${itemName ? itemName(it) : it.n}!`, "chest"); changed(); openMerchant();
+}
+{ const omr41 = openMerchant; openMerchant = function () { omr41.apply(this, arguments); const f = modalFn;
+  modalFn = () => { const R0 = mercRare(), m = S.merchant;
+    return (R0 ? `<div class="card li rare"><div class="slot r${R0.rar}" style="width:64px;height:64px">${icon(ITEM_SLOTS[R0.slot].ic)}</div><div class="g"><h3>Oferta rara · ${RARITY[R0.rar]}</h3><div class="muted">Um ${ITEM_SLOTS[R0.slot].n.toLowerCase()} de raridade <b class="rt${R0.rar}">${RARITY[R0.rar]}</b> para a classe do herói que usar. Some quando o mercador partir (${timer(m.until)}).</div></div>${R0.done ? `<b class="ok" style="font:8px var(--pf)">VENDIDO</b>` : `<button class="btn sm gem" onclick="buyRare()">${icon("gems")} ${R0.cost}</button>`}</div>` : "") + f(); };
+  last.modal = null; renderUI(); }; }
+
+/* ---------- 8) tema visual ---------- */
+{ const st = document.createElement("style"); st.textContent = `
+#wx{position:fixed;inset:0;z-index:4;pointer-events:none}
+/* HUD */
+.lvbadge{width:46px!important;height:50px!important;font-size:15px!important;color:#24142a;border:3px solid #24142a!important;border-radius:6px 6px 50% 50%/6px 6px 45% 45%!important;background:linear-gradient(#fff3a8,#ffd23f 45%,#e08a1a)!important;box-shadow:inset 0 0 0 2px #fff6,0 3px 0 #24142a,0 0 8px #ffd23f66!important}
+.lvbadge::before{content:"♛"!important;top:-13px!important;font-size:15px!important;color:#ffd23f!important}
+.pill{border:2px solid #c8964a!important;border-radius:10px!important;background:linear-gradient(#4a2a5a,#2a1638)!important;box-shadow:inset 0 0 0 1px #24142a,0 2px 0 #24142a!important;padding:3px 8px 3px 3px}
+.rp{border-color:#8a6a4a!important}
+#quest{border:3px solid #8a5a2a!important;border-radius:10px;background:linear-gradient(#fff3d0,#f4d898)!important;box-shadow:inset 0 0 0 2px #f2c444,0 3px 0 #24142a,0 4px 10px #0006!important}
+#quest b{color:#7a3a1a}
+#hud-bot{background:linear-gradient(transparent,#24142a 18px)!important;padding-top:20px!important}
+#hud-bot::before{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);height:calc(100% - 14px);background:linear-gradient(#5a3420,#2e1a10);border:3px solid #24142a;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:inset 0 0 0 2px #c8964a,inset 0 3px 0 #f2c44466;z-index:-1}
+.rbtn{position:relative;z-index:1;color:#fff3d0}
+.rbtn .c{border:3px solid #24142a!important;border-radius:12px!important}
+/* janelas */
+#modal{align-items:center!important;padding:10px;background:radial-gradient(circle,#140a20aa,#0b0610dd)!important}
+.sheet{max-width:600px!important;max-height:94%!important;border:3px solid #24142a!important;border-radius:16px!important;overflow:hidden;background:#f6dca0!important;box-shadow:0 0 0 3px #f2c444,0 0 0 6px #7a4424,0 0 0 9px #24142a,0 14px 40px #000c!important;animation:mpop .18s ease-out}
+@keyframes mpop{from{transform:scale(.92);opacity:0}}
+.sheet-head{position:relative;min-height:56px;padding:8px 10px!important;background:linear-gradient(#7a48b8,#4a2478 60%,#3a1a5e)!important;border-bottom:4px solid #f2c444!important;box-shadow:inset 0 2px 0 #b088f0,inset 0 -3px 0 #24142a!important}
+.sheet-head b#mtitle{flex:1;text-align:center;font:15px/1.3 var(--pf)!important;color:#fff!important;letter-spacing:1px;text-shadow:2px 0 0 #24142a,-2px 0 0 #24142a,0 2px 0 #24142a,0 -2px 0 #24142a,0 4px 0 #24142a!important}
+#memb{flex:none;width:46px;height:50px;display:flex;align-items:center;justify-content:center;border:3px solid #24142a;border-radius:6px 6px 50% 50%/6px 6px 45% 45%;background:linear-gradient(#5a9aff,#2a5ad0);box-shadow:inset 0 0 0 2px #f2c444,0 3px 0 #24142a}
+#memb img{width:30px;height:30px}
+.xbtn{width:40px!important;height:40px!important;border-radius:8px!important;background:linear-gradient(#ff7a6a,#d0241c)!important;border:3px solid #24142a!important;box-shadow:inset 0 0 0 2px #ffb0a0,0 3px 0 #24142a!important;font:16px var(--pf)!important;color:#fff!important;text-shadow:2px 2px 0 #24142a}
+.helpq{width:36px!important;height:36px!important;border-radius:50%!important;background:radial-gradient(circle at 40% 35%,#7ac0ff,#2a6ae0)!important;border:3px solid #24142a!important;box-shadow:inset 0 0 0 2px #c0e0ff,0 3px 0 #24142a!important;color:#fff!important;font:14px var(--pf)!important;text-shadow:2px 2px 0 #24142a}
+#mbody{background:linear-gradient(#f9e6b8,#efcf8e)!important;padding:12px!important}
+.mbanner{position:relative;margin:-12px -12px 12px;border-bottom:4px solid #c8964a;box-shadow:0 3px 0 #24142a}
+.mbanner img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.mbanner span{position:absolute;right:10px;bottom:10px;max-width:60%;padding:6px 10px;font:18px/1.1 var(--bf);color:#24142a;background:linear-gradient(#fff6dc,#f4dca0);border:3px solid #8a5a2a;border-radius:8px;box-shadow:0 3px 0 #24142a}
+.tabs{background:linear-gradient(#7a4424,#5a2a14)!important;border-bottom:3px solid #24142a!important;box-shadow:inset 0 -2px 0 #c8964a;padding:8px!important;margin:-12px -12px 12px!important;top:-12px!important}
+.mbanner+.tabs{margin-top:-12px!important}
+.tab{border-radius:9px!important;border:3px solid #24142a!important;background:linear-gradient(#fff3d0,#e8c88a)!important;box-shadow:inset 0 -3px 0 #c8a062,0 2px 0 #24142a!important;color:#5a2a14!important}
+.tab.on{background:linear-gradient(#fff3a8,#ffd23f 50%,#f2a020)!important;box-shadow:inset 0 0 0 2px #fff8,0 0 8px #ffd23f,0 2px 0 #24142a!important}
+.card{border:3px solid #8a5a2a!important;border-radius:10px!important;background:radial-gradient(circle at 7px 7px,#c8964a 2px,transparent 3px),radial-gradient(circle at calc(100% - 7px) 7px,#c8964a 2px,transparent 3px),radial-gradient(circle at 7px calc(100% - 7px),#c8964a 2px,transparent 3px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#c8964a 2px,transparent 3px),linear-gradient(#fff8e4,#f8e4b4)!important;box-shadow:inset 0 0 0 2px #fff4d8,inset 0 0 0 4px #e8c88a,0 3px 0 #0003!important;padding:10px 12px!important}
+.card h3{color:#4a1f10}
+.card .pic{border-radius:8px;border:3px solid #24142a}
+.btn{border-radius:10px!important;border:3px solid #24142a!important;text-shadow:1px 1px 0 #fff8;background-image:linear-gradient(#fff3a8,#ffd23f 45%,#f2a020)!important;box-shadow:inset 0 0 0 2px #fff6,0 3px 0 #24142a!important}
+.btn.green{background-image:linear-gradient(#8ff09a,#3cc84a 45%,#1f8a2a)!important;text-shadow:1px 1px 0 #0a4a12}
+.btn.red{background-image:linear-gradient(#ff9a8a,#f0443a 45%,#a0201a)!important;text-shadow:1px 1px 0 #5a0a0a}
+.btn.gem{background-image:linear-gradient(#d0a8ff,#a463ff 45%,#6a2ac0)!important;text-shadow:1px 1px 0 #2a0a5a}
+.btn.blue{background-image:linear-gradient(#8ac8ff,#3b9cff 45%,#1f5ac0)!important;color:#fff;text-shadow:1px 1px 0 #0a2a5a}
+.btn.alt{background-image:linear-gradient(#fffaf0,#f4dca8)!important}
+.btn:disabled{background-image:linear-gradient(#e0d4bc,#c4b494)!important;text-shadow:none;filter:none}
+.slot{border-radius:9px!important}
+.slot.r0,.hslot.r0{background:linear-gradient(#8a909a,#4a4e58)!important}.slot.r1,.hslot.r1{background:linear-gradient(#5ad86a,#1f7a2a)!important}.slot.r2,.hslot.r2{background:linear-gradient(#5aa0ff,#1f4ab0)!important}.slot.r3,.hslot.r3{background:linear-gradient(#c08aff,#5a2aa0)!important}.slot.r4,.hslot.r4{background:linear-gradient(#ffc04a,#c06a10)!important}.slot.r5,.hslot.r5{background:linear-gradient(#ff7a6a,#a01a14)!important}.slot.r6,.hslot.r6{background:linear-gradient(#fff6c0,#f0b020)!important}
+#mbody .card.li>.slot{width:62px;height:62px;flex:none}#mbody .card.li>.slot img{width:44px;height:44px}
+.card.rare{box-shadow:inset 0 0 0 2px #fff4d8,0 0 0 3px #a463ff,0 0 14px #a463ff!important}
+.ithumbw{width:86px!important;height:64px!important;padding:0!important;overflow:hidden;background:#24142a!important}
+.ithumb{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+/* heróis */
+.htabs .tab{flex-direction:row!important;gap:5px;font-size:7px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.hcard{cursor:pointer;border:3px solid #24142a;border-radius:10px;background:linear-gradient(#5a2a6a,#3a1a4a);box-shadow:inset 0 0 0 2px #c8964a,0 3px 0 #24142a;padding:3px;transition:transform .1s}
+.hcard:hover{transform:translateY(-2px)}
+.hcard.sel{box-shadow:inset 0 0 0 2px #fff3a8,0 0 0 3px #ffd23f,0 0 14px #ffd23f}
+.hcard.lock .hart img{filter:grayscale(1) brightness(.55)}
+.hname{font:6.5px/1.3 var(--pf);color:#fff;text-align:center;padding:3px 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:1px 1px 0 #24142a}
+.hart{position:relative;height:92px;border:2px solid #24142a;border-radius:6px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.hart .hport{margin-bottom:-6px}
+.hlv{position:absolute;right:3px;bottom:3px;font:7px var(--pf);color:#ffe9a8;background:#24142acc;border:2px solid #c8964a;border-radius:8px;padding:2px 4px}
+.hlv.lk{color:#fff}
+.hon{position:absolute;left:3px;top:3px;font:12px sans-serif;background:#24142acc;border:2px solid #c8964a;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#ff9a8a}
+.hon.g{left:auto;right:3px;color:#ffd23f}.hon.z{top:28px}
+.hfoot{display:flex;align-items:center;gap:3px;padding:3px 2px 1px}
+.hcls{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #c8964a;background:#24142a;display:flex;align-items:center;justify-content:center}.hcls img{width:16px;height:16px}
+.hstars{font:12px sans-serif;color:#ffd23f;letter-spacing:-1px;text-shadow:1px 1px 0 #24142a}.hstars i{font-style:normal;color:#5a4a5a}
+.hdet{display:flex;gap:10px;align-items:stretch;margin-top:12px;padding:10px;border:3px solid #24142a;border-radius:12px;background:linear-gradient(#4a2458,#2e1438);box-shadow:inset 0 0 0 2px #c8964a,0 3px 0 #0006;color:#fff}
+.hdpic{flex:none;width:120px;height:150px;align-self:center;border:3px solid #24142a;border-radius:8px 8px 50% 50%/8px 8px 30% 30%;box-shadow:inset 0 0 0 2px #ffd23f;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.hdmid{flex:1;display:flex;flex-direction:column;gap:5px}
+.hdname{font:10px/1.3 var(--pf);color:#fff;display:flex;align-items:center;gap:5px;text-shadow:2px 2px 0 #24142a}.hdname img{width:20px;height:20px}
+.hdlv{display:flex;align-items:center;gap:6px;font:16px var(--bf);color:#ffd23f}.hdlv b{font:8px var(--pf)}.hdlv .bar{flex:1;height:12px;border-radius:6px;overflow:hidden}.hdlv span{color:#fff;font-size:15px}
+.hdst{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.hdst div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:5px;padding:3px 6px;border:2px solid #24142a;border-radius:8px;background:#3a1a48;font:14px var(--bf);color:#d8c8e8}
+.hdst span{grid-row:1/3;font-size:20px}.hdst b{font:10px var(--pf);color:#fff}
+.hddesc{font:16px/1.1 var(--bf);padding:5px 8px;border:2px solid #24142a;border-radius:8px;background:#1e0e28;color:#e8dcf0}
+.hdbtn{flex:none;width:150px;display:flex;flex-direction:column;gap:6px;justify-content:center}.hdbtn .btn{width:100%}
+.hdbtn .warn{color:#ffb0a0;font-size:7px}
+@media (max-width:560px){.hdet{flex-wrap:wrap}.hdpic{width:90px}.hdbtn{width:100%;flex-direction:row;flex-wrap:wrap}.hdbtn .btn{flex:1 1 45%;width:auto}.hgrid{grid-template-columns:repeat(3,1fr)}}
+/* batalha */
+.bt-top{background:linear-gradient(#3a1f4a,#24142a)!important;border-bottom:3px solid #c8964a!important}
+#btRound{width:66px!important;text-align:center;padding:4px 2px;border:3px solid #24142a;border-radius:10px;background:linear-gradient(#5a3420,#2e1a10);box-shadow:inset 0 0 0 2px #f2c444;color:#ffe9a8!important;font-size:7px!important}
+#btQueue{padding:3px 6px;border:2px solid #24142a;border-radius:10px;background:#1a0e24;box-shadow:inset 0 0 0 2px #5a3a6a}
+#btQueue div{border-radius:7px;width:34px!important;height:34px!important;background:linear-gradient(#5aa8ff,#1f4ab0)!important}
+#btQueue div.foe{background:linear-gradient(#ff7a6a,#a01a14)!important}
+.bt-bot{background:linear-gradient(#3a1f4a,#1e0e28)!important;border-top:4px solid #c8964a!important;color:#fff}
+.bp{display:flex;flex-direction:column;gap:8px}
+.bpL{display:flex;gap:10px;align-items:center;padding:6px;border:3px solid #24142a;border-radius:12px;background:#2a1438;box-shadow:inset 0 0 0 2px #c8964a}
+.bpPic{flex:none;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border:3px solid #24142a;border-radius:10px;background:radial-gradient(#8ae060,#2a7a2a);box-shadow:inset 0 0 0 2px #ffd23f}.bpPic.foe{background:radial-gradient(#ff9a8a,#a01a14)}
+.bpI{flex:1;min-width:0}.bpN{font:9px/1.3 var(--pf);color:#fff}.bpN small{color:#ff9a8a;font:7px var(--pf)}
+.bpH{font:17px var(--bf);color:#fff}.bpH span{color:#ff5a5a}
+.bpBar{height:12px!important;border-radius:6px;overflow:hidden;margin:2px 0 4px}
+.bpLog{font:16px/1.1 var(--bf);color:#ffe9a8;min-height:18px}
+.bpA{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.abtn{min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:3px solid #24142a;border-radius:12px;font:8px/1.2 var(--pf);color:#fff;text-shadow:1px 1px 0 #24142a,-1px -1px 0 #24142a;box-shadow:inset 0 0 0 2px #fff6,0 4px 0 #24142a}
+.abtn img{width:28px;height:28px;filter:drop-shadow(1px 2px 0 #24142a)}
+.abtn.o{background:linear-gradient(#ffd07a,#f28c28 50%,#c05a10)}.abtn.p{background:linear-gradient(#d0a8ff,#a463ff 50%,#5a2aa0)}.abtn.b{background:linear-gradient(#8ac8ff,#3b9cff 50%,#1f4ab0)}.abtn.r{background:linear-gradient(#ff9a8a,#f0443a 50%,#a01a14)}
+.abtn.pick{box-shadow:inset 0 0 0 2px #fff,0 0 0 3px #ffd23f,0 0 12px #ffd23f}
+.abtn:disabled{filter:grayscale(.75) brightness(.7);cursor:not-allowed}.abtn:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #fff6,0 1px 0 #24142a}
+.bpS{display:flex;gap:8px;align-items:center;font:15px/1.1 var(--bf);color:#d8c8e8}.bpSk b{color:#d0a8ff}
+/* masmorra */
+.dgB{border:4px solid #24142a!important;box-shadow:inset 0 0 0 3px #ffd23f,inset 0 -6px 0 #0004,0 4px 0 #000a!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff!important;text-shadow:1px 1px 0 #24142a,-1px -1px 0 #24142a}
+.dgB img{position:relative;width:46%;height:46%;filter:drop-shadow(1px 2px 0 #24142a)}
+#dgA{background:radial-gradient(circle at 40% 35%,#ff8a7a,#d0241c 70%)!important}
+#dgS{background:radial-gradient(circle at 40% 35%,#fff3a8,#f2a020 70%)!important}
+#dgD{background:radial-gradient(circle at 40% 35%,#8ac8ff,#1f5ac0 70%)!important}
+#dgP{background:radial-gradient(circle at 40% 35%,#8ff09a,#1f8a2a 70%)!important}
+.dgX{border-radius:10px;box-shadow:inset 0 0 0 2px #ffb0a0,0 3px 0 #000!important}
+#dgTop .dgNm{display:inline-block;padding:4px 8px;border:3px solid #24142a;border-radius:8px;background:linear-gradient(#5a3420,#2e1a10);box-shadow:inset 0 0 0 2px #f2c444}
+#dgRm{padding:6px 10px;border:3px solid #24142a;border-radius:8px;background:#24142acc;box-shadow:inset 0 0 0 2px #c8964a}
+.dgPt div{padding:2px 4px;border:2px solid #24142a;border-radius:6px;background:#24142acc}
+@media (orientation:landscape) and (max-height:540px){.sheet{max-width:820px!important}.mbanner img{max-height:110px}.hdpic{width:90px}}
 `; document.head.appendChild(st); }
 
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
