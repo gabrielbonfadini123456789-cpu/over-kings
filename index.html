@@ -328,7 +328,7 @@ body.atk #hud-bot,body.atk #side,body.atk #quest,body.atk #placebar{display:none
    DADOS
    ===================================================================== */
 const TEST = false;   // true só na versão de TESTE (artefato separado): vila pronta no máximo, save separado, sem nuvem
-const SAVE_KEY = TEST ? "overkings_test" : "overkings_save", SAVE_VER = 4;   // chave fixa do jogo de verdade: nunca mudar entre versões
+const SAVE_KEY = TEST ? "overkings_test_v48" : "overkings_save", SAVE_VER = 4;   // chave fixa do jogo de verdade: nunca mudar entre versões
 const N = 28, TW = 96, TH = 66, PX = 1;   // mapa N×N; cada "pixel" da arte = 2 unidades
 const CX = 10, CY = 10;                    // castelo ocupa (10..11, 10..11)
 const CHEST = { x: 9, y: 12 };
@@ -470,7 +470,7 @@ function travel(to) {
   else S.isles[CUR] = { ...S.isles[CUR], blds: S.blds, cleared: S.cleared, nextId: S.nextId };
   if (to === "home") { S.blds = HOME.blds; S.cleared = HOME.cleared; S.nextId = HOME.nextId; HOME = null; }
   else { if (!S.isles[to]) S.isles[to] = newIsle(to); const I = S.isles[to]; S.blds = I.blds; S.cleared = I.cleared; S.nextId = I.nextId; }
-  CUR = to; applyTheme();
+  arrival48(CUR,to); CUR = to; applyTheme();
   DECOR = DECORS[to] || (DECORS[to] = genDecorFor(to)); if(CUR!=="home")settle44();
   people.length = 0; animals = []; aniSig = "x"; for (const k in last) delete last[k]; hitList = [];
   sea = null; ground = null; groundSig = ""; dirtyGround = true; hapC.t = 0; cancelPlace();
@@ -787,7 +787,7 @@ const STORY = {
   { t: "Vença “Bandidos da Estrada Velha” na Campanha", go: "camp", c: () => (S.missions.m1 || 0) > 0, r: { gems: 5 } },
   { t: "Construa a Casa dos Construtores", go: "build:cabana", c: () => built("cabana") >= 1, r: { ouro: 200, gems: 5 } },
   { t: "Construa uma Torre de Defesa", go: "build:torre", c: () => built("torre") >= 1, r: { pedra: 150 } },
-  { t: "Construa 4 trechos de Muralha", go: "build:muralha", c: () => built("muralha") >= 4, r: { pedra: 150 } },
+  { t: "Construa 5 trechos de Muralha", go: "build:muralha", c: () => built("muralha") >= 5, r: { pedra: 150 } },
   { t: "Defenda a vila de um ataque dos Corvos", go: "raid", c: () => (S.raidsWon || 0) >= 1, r: { gems: 5 } },
   { t: "Mova um prédio de lugar", go: "move", c: () => S.flags.moved, r: { madeira: 100 } },
   { t: "Construa um Armazém", go: "build:armazem", c: () => built("armazem") >= 1, r: { madeira: 200, pedra: 100 } },
@@ -924,8 +924,8 @@ function testVillage() {
     ["serraria", 3, 6], ["serraria", 2, 14], ["serraria", 3, 17], ["pedreira", 7, 18], ["pedreira", 10, 18], ["pedreira", 13, 18],
     ["porto", 6, 2], ["porto", 16, 2],
   ];
-  L.forEach(([ty, x, y]) => put(ty, x, y));
-  for (const ty in LIMIT) if (!isWallT(ty) && !isWaterB(ty) && ty !== "castelo" && B[ty]) for (let k = 0; k < 12; k++) put(ty, 2 + ((k * 7 + ty.length * 3) % 18), 2 + ((k * 5 + ty.length) % 18));   // completa todos os prédios até o limite do castelo 10
+  L.forEach(([ty, x, y]) => (!isTrap(ty)||count(ty)<2)&&(!isDeco(ty)||count(ty)<2)&&put(ty,x,y));
+  for (const ty in LIMIT) if (!isWallT(ty) && !isWaterB(ty) && ty !== "castelo" && B[ty]) for (let k = 0; k < (ty==="posto"?4:count(ty)?0:1); k++) put(ty, 2 + ((k * 7 + ty.length * 3) % 18), 2 + ((k * 5 + ty.length) % 18));   // completa todos os prédios até o limite do castelo 10
   s.blds.forEach(b => { if (b.type !== "castelo") b.lvl = B[b.type].max; });
   s.res = { ouro: 50000, comida: 50000, madeira: 50000, pedra: 50000, perolas: 5000, cristais: 5000, obsidiana: 5000, essencia: 5000, corais: 2000 }; s.gems = 9999; s.lvl = 25; s.xp = 0;
   for (const h in HEROES) s.heroes[h] = { lvl: 10, xp: 0 };
@@ -1272,7 +1272,7 @@ function placeBuilding(type, x, y) {
   const t = now();
   if (instantT(type) || timeOf(type, 1) <= 0) { S.blds.push({ id: S.nextId++, type, x, y, lvl: 1, until: 0, stored: 0, last: t }); hapC.t = 0; const p = iso(x + .5, y + .5); sparkle(p.x, p.y - 20); addXp(2); }
   else S.blds.push({ id: S.nextId++, type, x, y, lvl: 0, until: t + (tutFast() ? Math.min(6000, timeOf(type, 1)) : timeOf(type, 1)), stored: 0, last: t });
-  if ((type !== "muralha" && !instantT(type)) || count(type) >= limitOf(type) || !canPay(costOf(type, 1))) cancelPlace();
+  if (!wallStop48() && ((type !== "muralha" && !instantT(type)) || count(type) >= limitOf(type) || !canPay(costOf(type, 1)))) cancelPlace();
   dust(x + .5, y + .5); sfx("chop"); changed();
 }
 function upgrade(id) {
@@ -1361,7 +1361,7 @@ function repairSave() {
   return { moved, quests };
 }
 function claimQuest() {
-  const q = QUESTS[S.quest]; if (!q || !q.c()) return;
+  if(wallStop48()){guideTick();return} const q = QUESTS[S.quest]; if (!q || !q.c()) return;
   give(q.r); addXp(20); S.quest++;
   toast("Missão concluída!", "star"); sfx("build"); changed();
 }
@@ -4781,8 +4781,8 @@ function renderUI() {
   const cap = capRes();
   set($("res"), [...Object.keys(RES), ...(CUR !== "home" ? [ISLES[CUR].sp] : []), ...((CUR === "mares" || CUR === "gelo") ? ["corais"] : [])].map(k => `<div class="pill rp rp-${k} ${S.res[k] >= cap ? "full" : ""}"><span class="ico">${icon(k)}</span><div>${fmt(S.res[k])}<span class="cap"><i style="width:${Math.min(100, S.res[k] / cap * 100)}%"></i></span></div></div>`).join(""), "res");
   const q = QUESTS[S.quest], qd = q && q.c();
-  $("quest").className = "box" + (qd ? " done" : "");
-  set($("quest"), q ? `${icon("scroll")}<div><b>${qd ? "PRONTA! TOQUE" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("castle")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
+  mark48(!!qd||!q); $("quest").className = "box" + (qd || !q ? " done" : "");
+  set($("quest"), q ? `${icon(qd?"done48":"scroll")}<div><b>${qd ? "MISSÃO CUMPRIDA" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("done48")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
   set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news");
   { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("hammer")}${fr}/${maxBuilders()}`, "crew"); }
   { const bl = $("bLoot"); if (bl) { const on = arenaOpen() && CUR === "home"; bl.style.display = on ? "" : "none"; if (on) set(bl, `${icon("sword")}SAQUEAR`, "loot"); } }
@@ -5527,7 +5527,7 @@ const TUT = {
   9: `Com o exército pronto, abra a <b>Campanha</b> e vença os <b>Bandidos da Estrada Velha</b>. Cada batalha gasta <b>energia</b>, que volta sozinha com o tempo.`,
   10: `Os construtores precisam de um lar! Construa a <b>Casa dos Construtores</b> (aba Vila). Você tem 2 construtores, e pode contratar mais na <b>Loja</b> (toque nas suas gemas lá em cima).`,
   11: `Hora de pensar na defesa. Uma <b>Torre de Defesa</b> atira nos invasores quando a vila é atacada.`,
-  12: `Muralhas se ligam sozinhas umas às outras. Construa <b>4 trechos de Muralha</b> perto da vila.`,
+  12: `Muralhas se ligam sozinhas umas às outras. Construa <b>5 trechos de Muralha</b> perto da vila.`,
   13: `De tempos em tempos os Corvos atacam a vila: o <b>relógio à direita</b> mostra quando. Quando eles chegarem, suas torres, muralhas e tropas defendem. Vamos vencer um ataque!`,
   14: `Dica de arquiteta: dá para mudar qualquer prédio de lugar. Toque nele e escolha <b>Mover</b>.`,
   15: `Os depósitos estão enchendo? O <b>Armazém</b> aumenta o limite de todos os recursos.`,
@@ -5820,7 +5820,7 @@ function guideSpot(type) {   // lugar livre bem visível, na frente do castelo
 function guideBuild(type) {
   const nm = B[type].n, mine = S.blds.filter(b => b.type === type);
   const wip = mine.find(b => b.until);
-  if (placing && placing.type === type) return { map: { spot: guideSpot(type) }, soft: true, text: `Escolha onde colocar: <b>${nm}</b>. Toque em <b>qualquer espaço verde livre</b> dentro da linha amarela (o círculo é só uma sugestão).`, tapOK: () => true };
+  if(placing?.type==="muralha"&&type==="muralha")topUp(costOf(type,1),"para o próximo trecho."); if (placing && placing.type === type) return { map: { spot: guideSpot(type) }, soft: true, text: `Escolha onde colocar: <b>${nm}</b>. Toque em <b>qualquer espaço verde livre</b> dentro da linha amarela (o círculo é só uma sugestão).`, tapOK: () => true };
   if (wip) return { map: { b: wip }, text: `${icon("hammer")} Construindo: <b>${nm}</b>. Espere alguns segundos…`, wait: true };
   const o = guideOther(["CONSTRUIR"]); if (o) return o;
   topUp(costOf(type, 1), `para a ${nm}.`);
@@ -5844,7 +5844,7 @@ function guideStep() {
   const q = QUESTS[S.quest]; if (!q) return null;
   if (!$("camp").classList.contains("hidden") && !(q.go === "camp" && !q.c()) && modalTitle() === "")   // a Campanha cobre o cartão da missão: fecha primeiro
     return { el: document.querySelector("#camp .sheet-head .ibtn"), text: `Toque no <b>X</b> (no canto de cima) para fechar a Campanha e voltar para a vila.` };
-  if (q.c()) { const o = guideOther([]); if (o && !placing) return o; return { el: $("quest"), text: `${icon("star")} Missão cumprida! Toque no <b>cartão da missão</b> (lá em cima) para pegar a recompensa.` }; }
+  if(wallStop48())return {el:document.querySelector("#placebar button[onclick*=cancelPlace]"),text:"Os cinco trechos estão prontos! Toque em <b>Cancelar</b> para sair do modo de construção. Os muros ficam na vila."}; if (q.c()) { const o = guideOther([]); if (o && !placing) return o; return { el: $("quest"), text: `${icon("star")} Missão cumprida! Toque no <b>cartão da missão</b> (lá em cima) para pegar a recompensa.` }; }
   const [k, a] = (q.go || "").split(":");
   if (k === "build") return guideBuild(a);
   if (k === "up") return guideUp(a, a === "castelo" ? 2 : 2);
@@ -6169,10 +6169,11 @@ function lessonItems(p) {
 }
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
-const NEWS_V = 44;
+const NEWS_V = 45;
 const GIFT = { id: "gift28", gems: 1500, until: Date.UTC(2026, 11, 12, 15, 0, 0), n: "Presente de lançamento" };
 const NEWS = [
-  {v:44,t:"Novidades da versão 44: ilhas, heróis e construções novos",l:["<b>Correção</b>: o jogo agora abre sempre a versão mais nova, e a abertura de uma conta nova não mostra mais o desenho antigo.","Ilhas com terreno novo, prédios redesenhados, heróis e aldeões novos, equipamentos por classe e o Navio Real com visuais para cada estágio.","Encontre o mercador no litoral e toque nos heróis para abrir o arsenal.","Acompanhe as obras do navio no cais. As patrulhas agora vigiam vários acessos.","Novas paisagens, batalhas e preços no Bazar das Sereias."]},
+  {v:45,t:"Novidades da versão 45: muralhas, castelos e masmorras",l:["<b>Castelos novos</b>, com um desenho diferente em cada ilha.","<b>Muralhas</b>: a missão agora pede 5 trechos e avisa quando eles estão prontos.","<b>Masmorras</b>: a saída de cada sala é uma escada iluminada ao fundo.","<b>Invasões</b>: o tempo até a próxima invasão de cada ilha só corre enquanto você está nela.","O cartão da missão fica verde quando ela está pronta, e o jogo abre sempre a versão mais nova."]},
+  {v:43,t:"Ilhas e guardiões",l:["Encontre o mercador no litoral e toque nos heróis para abrir o arsenal.","Acompanhe as obras do navio no cais. As patrulhas agora vigiam vários acessos.","Novas paisagens, batalhas e preços no Bazar das Sereias."]},
   { v: 42, t: "Novidades da versão 42: heróis, ilhas e batalhas mais bonitos", l: ["<b>Heróis redesenhados de corpo inteiro</b>, com o dobro de detalhe, cada um com a sua <b>arma única</b>: Lâmina do Juramento (Aldric), Arco Olho-de-Falcão (Lyra), Bastião Dourado (Brom), Martelo Sísmico (Durgan), Cajado da Aurora (Sylwen), Racha-Crânios (Grukk), Cetro Arcano (Orin), Presas da Noite (Vesper), Lança Boreal (Hilda), Tridente de Brasa (Zarek) e Lâmina dos Corvos (Corvin).", "<b>O herói do posto luta de verdade</b>: avança, gira a arma e solta faíscas nos invasores. Quando não há ataque, ele fica treinando golpes.", "<b>Aldeões novos</b>: homens, mulheres, idosos, crianças e construtores redesenhados. Todos os personagens ganharam um contorno mais suave e iluminado.", "<b>Baú de bônus</b> agora fica no canto da vila, perto da água, e dá para <b>mover</b>: abra o baú e toque em <i>Mover o baú de lugar</i>.", "<b>Correção</b>: as tropas não se repõem mais sozinhas no meio do ataque à vila de um parceiro.", "<b>Mapas da Campanha repintados</b>: vale com mar, rio, ponte e bosques; ilhas tropicais com coqueiros e corais; gelo, lava e sombras com nuvens e partículas.", "<b>Batalhas</b> com cenário novo (castelo, cachoeira, ruínas, praça de pedra e estandartes), partículas no ar e um anel dourado em quem joga. <b>Masmorra</b> com piso de pedra, arcos, estandartes e tochas acesas que iluminam a sala.", "<b>Sons novos</b>: cada ilha tem a sua música, e as batalhas e a masmorra também. Nos duelos, golpes, flechas, escudo, cura, magia, terremoto e nevasca têm som próprio.", "<b>Ilhas mais vivas</b>: peixes pulando, brilho na água, pássaros, borboletas de dia e vaga-lumes à noite.", "<b>Ícones novos</b> nos botões de baixo e nos agrupamentos, com animações mais suaves."] },
   { v: 41, t: "Novidades da versão 41: o reino de cara nova", l: ["<b>Janelas novas</b> no centro da tela, com moldura dourada, brasão, título grande, botão azul de ajuda e X vermelho.", "<b>Heróis redesenhados</b>: cada um ganhou um retrato novo desenhado pixel a pixel. A tela de Heróis agora mostra cartas com nível e estrelas, abas (Defesa, Ataque, Suporte, Especial) e um painel com vida, ataque, defesa e botões grandes.", "<b>Batalha nova</b>: botões grandes coloridos para Atacar, Habilidade, Defender e Fugir, com o retrato de quem está jogando.", "<b>Masmorra</b> com botões redondos e ícones (Atacar, Golpe, Esquivar e Poção).", "<b>Cenas ilustradas</b> no Navio Real, no Portal, na Arena, na Ferraria e nas Aventuras, e miniaturas de cada ilha na hora de zarpar.", "<b>Clima nas ilhas</b>: neve no Gelo, brasas na Lava, névoa e vaga-lumes nas Sombras, pétalas nas Sereias e as estações em Nova Aurenhal.", "<b>Mercador</b>: agora traz uma <b>oferta rara</b> de item que some quando ele vai embora. A barraca fica longe do cais e o papagaio pousa no toldo.", "Barra de baixo, missão e recursos com o visual novo."] },
   { v: 40, t: "Novidades da versão 40: o reino redesenhado", l: ["<b>Personagens, aldeões e animais com o dobro de pixels</b>, com luz e sombra novas.", "<b>Botões agrupados</b> na direita: Prêmios, Reino, Batalha, Explorar e Comércio. Toque num grupo para abrir. A <b>Conta</b> agora fica nas Opções (engrenagem).", "<b>Cada ilha com o seu ambiente</b>: oásis com corais, conchas e vitórias-régias na Ilha das Sereias (as sereias agora nadam), lagos congelados com buraco de pesca no Gelo, poças de lava com obsidiana na Lava, pântanos com cogumelos brilhantes nas Sombras e um lago com juncos em Nova Aurenhal.", "<b>Mercador andante</b>: no lugar do barco parado, de vez em quando aparece uma barraca com o mercador da ilha (um pirata com papagaio em Nova Aurenhal, um tritão, um yeti, um diabrete ou um espírito). Toque nele para comprar.", "<b>Energia</b>: toque na barra de energia para encher, comprar +5/+10 com diamantes ou usar uma poção de Pérolas.", "<b>Ícone próprio para cada arma e peça</b> de cada classe (espadas, arcos, martelos, cajados, adagas, escudos, elmos, armaduras, botas e amuletos).", "Itens raros ficaram <b>mais difíceis</b> de conseguir.", "Janelas, cartões e botões com visual novo."] },
@@ -8813,8 +8814,8 @@ function dgClose() {
 }
 function dgSay(who, txt) { const el = $("dgSay"); if (!el) return; el.innerHTML = `<b>${who}:</b> ${pf(txt)}`; el.classList.remove("hidden"); DG.sayT = 3.2; }
 function dgRoom(i) {
-  const c = DG.cfg, R = c.rooms[i]; DG.ri = i; DG.camX = null; DG.cleared = false; DG.wq = (R.w || []).slice(); DG.wDelay = .4; DG.proj = []; DG.chest = null; DG.relicRoom = !!R.relic;
-  DG.team.forEach((e, k) => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); } e.x = e.kind === "pl" ? 110 : 70; e.y = DGH / 2 + (e.kind === "pl" ? 0 : (k % 2 ? 1 : -1) * (40 + 30 * Math.floor(k / 2))); e.kx = e.ky = 0; e.tele = null; });
+  const c = DG.cfg, R = c.rooms[i]; DG.ri = i;DG.exit48=false;DG.change48=i ? .34 : 0; DG.camX = null; DG.cleared = false; DG.wq = (R.w || []).slice(); DG.wDelay = .4; DG.proj = []; DG.chest = null; DG.relicRoom = !!R.relic;
+  DG.team.forEach((e, k) => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); } e.x = e.kind === "pl" ? 194 : 139; e.y = DGH / 2 + (e.kind === "pl" ? 0 : (k % 2 ? 1 : -1) * (40 + 30 * Math.floor(k / 2))); e.dash=0;e.kx = e.ky = 0; e.tele = null; });
   DG.ents = DG.team.slice();
   // cenário
   const T = TH36[c.th] || TH36.pedra, bg = document.createElement("canvas"); bg.width = DGW; bg.height = DGH; const g = bg.getContext("2d");
@@ -8827,11 +8828,11 @@ function dgRoom(i) {
   // tochas
   [[200, 40], [480, 40], [760, 40]].forEach(([x, y]) => { g.fillStyle = "#3a2a1a"; g.fillRect(x - 3, y, 6, 18); g.fillStyle = T.acc; g.fillRect(x - 6, y - 10, 12, 10); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(x - 2, y - 8, 4, 5); });
   DG.pil = [];
-  if (!R.boss) for (let k = 0; k < 4; k++) { const x = 260 + rnd() * 480, y = 150 + rnd() * 300; if (DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 120)) continue; DG.pil.push({ x, y, r: 20 }); }
+
   DG.pil.forEach(p => { g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(p.x, p.y + 4, 24, 10, 0, 0, 7); g.fill(); g.fillStyle = T.pil; g.fillRect(p.x - 17, p.y - 46, 34, 48); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(p.x + 6, p.y - 46, 11, 48); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(p.x - 17, p.y - 50, 34, 6); g.strokeStyle = "#000"; g.lineWidth = 2; g.strokeRect(p.x - 17, p.y - 50, 34, 52); });
   DG.bg = bg; DG.th = T;
   DG.traps = [];
-  if (R.trap) for (let k = 0; k < 14; k++) { const x = 240 + Math.floor(rnd() * 12) * 40, y = 120 + Math.floor(rnd() * 9) * 40; if (DG.traps.some(t => t.x === x && t.y === y) || DG.pil.some(p => Math.abs(p.x - x - 20) < 40 && Math.abs(p.y - y - 20) < 40)) continue; DG.traps.push({ x, y, o: rnd() * 2.4 }); }
+  if (R.trap) for (let k = 0; k < 14; k++) { const x = 240 + Math.floor(rnd() * 12) * 40, y = 200 + Math.floor(rnd() * 7) * 40; if (DG.traps.some(t => t.x === x && t.y === y) || DG.pil.some(p => Math.abs(p.x - x - 20) < 40 && Math.abs(p.y - y - 20) < 40)) continue; DG.traps.push({ x, y, o: rnd() * 2.4 }); }
   if (R.boss) dgSpawnBoss();
   $("dgRm").textContent = `SALA ${i + 1}/${c.rooms.length}`;
 }
@@ -8841,7 +8842,7 @@ function dgMob(fk, x, y, mul) {
   const e = mkE({ kind: "mob", team: 1, x, y, r: F.big ? 20 : 14, hp: Math.round(b.hp * (F.hp || 1) * m), atk: Math.round(b.atk * m), def: 2 * T, spd: (F.slow ? 72 : 98) + T * 4, ranged: !!F.ranged, look: F.look || { type: "lanceiro" }, skey: "f" + fk, name: F.n, cd: 1 + Math.random(), spawn: .6, big: F.big });
   e.max = e.hp; DG.ents.push(e); return e;
 }
-function dgSpot() { for (let k = 0; k < 30; k++) { const x = DGW * .45 + Math.random() * (DGW * .55 - 90), y = 110 + Math.random() * (DGH - 180); if (Math.hypot(x - DG.pl.x, y - DG.pl.y) > 230 && !DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 50)) return [x, y]; } return [DGW - 120, DGH / 2]; }
+function dgSpot() { for (let k = 0; k < 30; k++) { const x = DGW * .45 + Math.random() * (DGW * .55 - 148), y = 211 + Math.random() * 253; if (Math.hypot(x - DG.pl.x, y - DG.pl.y) > 230 && !DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 50)) return [x, y]; } return [DGW - 154, DGH / 2]; }
 function dgWave(n) { const f = DG.cfg.foes; for (let k = 0; k < n; k++) { const [x, y] = dgSpot(); dgMob(f[k % f.length === 0 && Math.random() < .5 ? 0 : Math.floor(Math.random() * f.length)], x, y); } }
 function dgSpawnBoss() {
   const c = DG.cfg, B0 = c.boss, b = dgFoeStats(), T = c.tier;
@@ -8939,7 +8940,7 @@ function dgBossDo(e, k, ph2) {
 }
 /* laço principal */
 function dgUpdate(dt) {
-  DG.t += dt; const P = DG.pl;
+  DG.change48=Math.max(0,DG.change48-dt);DG.t += dt; const P = DG.pl;
   if (DG.sayT > 0 && (DG.sayT -= dt) <= 0) $("dgSay").classList.add("hidden");
   // movimento do jogador
   let mx = 0, my = 0; const K = DG.keys;
@@ -8964,12 +8965,12 @@ function dgUpdate(dt) {
   live.forEach(e => {
     if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= Math.pow(.002, dt); e.ky *= Math.pow(.002, dt); if (Math.abs(e.kx) + Math.abs(e.ky) < 5) e.kx = e.ky = 0; }
     DG.pil.forEach(p => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || .1, m = p.r + e.r; if (d < m) { e.x = p.x + dx / d * m; e.y = p.y + dy / d * m; } });
-    const door = DG.cleared && e === P && Math.abs(e.y - DGH / 2) < 56;
-    e.x = Math.max(40 + e.r, Math.min((door ? DGW + 10 : DGW - 40) - e.r, e.x)); e.y = Math.max(84 + e.r * .3, Math.min(DGH - 26, e.y));
+    bounds48(e);
+
     if (e.hit > 0) e.hit -= dt; if (e.inv > 0) e.inv -= dt;
   });
   // projéteis
-  DG.proj = DG.proj.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0 || p.x < 30 || p.x > DGW - 30 || p.y < 50 || p.y > DGH) return false;
+  DG.proj = DG.proj.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (!shot48(p)||p.life <= 0 || p.x < 30 || p.x > DGW - 30 || p.y < 50 || p.y > DGH) return false;
     if (DG.pil.some(q => Math.hypot(q.x - p.x, q.y - p.y + 18) < q.r)) return false;
     for (const e of DG.ents) { if (e.team === p.team || e.dead || e.spawn > 0) continue; if (Math.hypot(e.x - p.x, e.y - 18 - p.y) < e.r + p.r) { dgHit(p.src, e, p.m, true); return false; } }
     return true; });
@@ -8980,12 +8981,12 @@ function dgUpdate(dt) {
   // fim da sala
   const left = DG.ents.some(e => e.team === 1 && !e.dead) || DG.wq.length;
   if (!DG.cleared && !left && DG.t > .5) {
-    DG.cleared = true; DG.team.forEach(e => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); e.x = P.x - 40; e.y = P.y; } });
+    DG.cleared = true; DG.team.forEach(e => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); e.x = P.x - 40; e.y = P.y;bounds48(e); } });
     if (DG.relicRoom) { DG.chest = { x: DGW / 2, y: DGH / 2 + 20, open: false }; dgSay(DG.cfg.cat === "ru" ? "Jasmine" : P.name, "O caminho está livre. Abra o baú!"); }
     else if (DG.ri >= DG.cfg.rooms.length - 1) setTimeout(() => dgFinish(true), 900);
-    else dgSay(P.name, "Sala limpa! Siga pela porta da direita →");
+    else dgSay(P.name, "Sala livre! Suba a escada iluminada ao fundo ↑");
   }
-  if (DG.cleared && !DG.relicRoom && DG.ri < DG.cfg.rooms.length - 1 && P.x > DGW - 30) dgRoom(DG.ri + 1);
+  if(exit48() && P.y<=110 && stair48(P) && !P.dead){dgRoom(DG.ri+1);return}
   if (DG.loseT > 0 && (DG.loseT -= dt) <= 0) dgFinish(false);
   // efeitos
   DG.fx = DG.fx.filter(f => { f.t -= dt; if (f.k === "sp") { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; } return f.t > 0; });
@@ -9044,7 +9045,7 @@ function dgDraw() {
   c.setTransform(s, 0, 0, s, ox + (Math.random() - .5) * sh, oy + (Math.random() - .5) * sh); c.imageSmoothingEnabled = false;
  if(art44.dungeon)room44(c,DG.cfg.isle,DG.t);else c.drawImage(DG.bg,0,0);
   const T = DG.th;
-  if (DG.cleared && !DG.relicRoom && DG.ri < DG.cfg.rooms.length - 1) { const a = .5 + Math.sin(DG.t * 5) * .3; c.fillStyle = `rgba(255,220,120,${a})`; c.fillRect(DGW - 40, DGH / 2 - 56, 40, 112); c.fillStyle = "#fff"; c.font = "bold 28px monospace"; c.fillText("→", DGW - 34, DGH / 2 + 10); }
+  drawExit48(c);
   DG.traps.forEach(t => { c.fillStyle = t.on ? "rgba(255,80,60,.45)" : t.warn ? `rgba(255,80,60,${.15 + Math.sin(DG.t * 20) * .1})` : "rgba(0,0,0,.25)"; c.fillRect(t.x + 3, t.y + 3, 34, 34); c.fillStyle = t.on ? "#e8e8f0" : "#5a5466"; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = t.x + 8 + i * 12, y = t.y + 10 + j * 11; if (t.on) { c.beginPath(); c.moveTo(x - 4, y + 4); c.lineTo(x, y - 9); c.lineTo(x + 4, y + 4); c.fill(); } else c.fillRect(x - 2, y, 4, 3); } });
   if (DG.chest) { const ch = DG.chest; c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(ch.x - 24, ch.y + 2, 48, 8); c.fillStyle = "#8a5428"; c.fillRect(ch.x - 22, ch.y - 24, 44, 26); c.fillStyle = ch.open ? "#3a2010" : "#a86a32"; c.fillRect(ch.x - 22, ch.y - (ch.open ? 40 : 34), 44, ch.open ? 8 : 12); c.fillStyle = "#ffd23f"; c.fillRect(ch.x - 4, ch.y - 22, 8, 8); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(ch.x - 22, ch.y - 24, 44, 26); if (!ch.open) { c.fillStyle = `rgba(255,230,120,${.3 + Math.sin(DG.t * 6) * .2})`; c.beginPath(); c.arc(ch.x, ch.y - 14, 34, 0, 7); c.fill(); } }
   DG.ents.forEach(e => { const k = e.tele; if (!k) return; const a = .25 + Math.sin(DG.t * 18) * .1; c.fillStyle = `rgba(255,50,40,${a})`; c.strokeStyle = "rgba(255,60,50,.9)"; c.lineWidth = 2;
@@ -9062,7 +9063,7 @@ function dgDraw() {
     c.globalAlpha = 1; });
   c.textAlign = "center"; DG.txt.forEach(t => { c.globalAlpha = Math.min(1, t.t * 2); c.font = t.lab ? "bold 13px monospace" : `bold ${t.big ? 22 : 17}px monospace`; c.lineWidth = 4; c.strokeStyle = "#000"; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.c; c.fillText(t.s, t.x, t.y); }); c.globalAlpha = 1; c.textAlign = "start";
   if (DG.shield > 0) { c.strokeStyle = "rgba(122,212,248,.7)"; c.lineWidth = 3; c.beginPath(); c.ellipse(DG.pl.x, DG.pl.y - 20, 30, 34, 0, 0, 7); c.stroke(); }
-}
+ if(DG.change48>0){c.fillStyle="rgba(7,5,18,"+Math.min(.88,DG.change48*2.7)+")";c.fillRect(0,0,DGW,DGH)} }
 function dgDrawE(c, e) {
   if (e.spawn > 0) { const a = 1 - e.spawn; c.fillStyle = `rgba(164,99,255,${.3 + a * .4})`; c.beginPath(); c.ellipse(e.x, e.y, 10 + a * 18, (10 + a * 18) * .45, 0, 0, 7); c.fill(); return; }
   const al = e.dead ? Math.max(0, e.df / .45) : 1; if (al <= 0) return;
@@ -10015,7 +10016,7 @@ function isleRaidTick() {
 }
 { const tk0 = tick; tick = function () {
   const t = now();
-  if (S && S.raid && !S.raid.isle && t >= S.raid.at && !raidAnim && (CUR !== "home" || (BT && !BT.over) || DG.on || ATK || document.hidden || STC.on || CINE.on)) S.raid.at = t + 20000;   // o ataque é na vila principal: espera você voltar / terminar a batalha
+  if (S && S.raid && !S.raid.isle && t >= S.raid.at && !raidAnim && ((BT && !BT.over) || DG.on || ATK || document.hidden || STC.on || CINE.on)) S.raid.at = t + 20000;   // o ataque é na vila principal: espera você voltar / terminar a batalha
   const r = tk0.apply(this, arguments);
   try { isleRaidTick(); } catch (e) {}
   return r;
@@ -11767,7 +11768,7 @@ function dgBg42(T, seedN) {
 { const dd42 = dgDraw; dgDraw = function () {
   dd42.apply(this, arguments);
   try { const c = DG.cx, t = DG.t || 0;
-    [[200, 30], [480, 30], [760, 30]].forEach(([x, y], i) => { const fl = Math.sin(t * 13 + i * 2) * 2 + Math.sin(t * 7.3 + i) * 1.5;
+    (art44.dungeon?[]:[[200, 30], [480, 30], [760, 30]]).forEach(([x, y], i) => { const fl = Math.sin(t * 13 + i * 2) * 2 + Math.sin(t * 7.3 + i) * 1.5;
       c.globalCompositeOperation = "lighter"; const gl = c.createRadialGradient(x, y, 4, x, y, 150 + fl * 4); gl.addColorStop(0, "rgba(255,170,80,.28)"); gl.addColorStop(1, "rgba(255,120,40,0)"); c.fillStyle = gl; c.fillRect(x - 160, y - 160, 320, 320); c.globalCompositeOperation = "source-over";
       c.fillStyle = "#ff6a1a"; c.beginPath(); c.ellipse(x, y - 4 - fl * .5, 7, 12 + fl, 0, 0, 7); c.fill(); c.fillStyle = "#ffc040"; c.beginPath(); c.ellipse(x, y - 1 - fl * .3, 4.5, 8 + fl * .6, 0, 0, 7); c.fill(); c.fillStyle = "#fff6c0"; c.beginPath(); c.ellipse(x, y + 1, 2.5, 4, 0, 0, 7); c.fill(); });
     if (DG.pl && !DG.pl.dead) { c.globalCompositeOperation = "lighter"; const pg = c.createRadialGradient(DG.pl.x, DG.pl.y - 20, 6, DG.pl.x, DG.pl.y - 20, 130); pg.addColorStop(0, "rgba(255,230,180,.12)"); pg.addColorStop(1, "rgba(255,230,180,0)"); c.fillStyle = pg; c.fillRect(DG.pl.x - 140, DG.pl.y - 160, 280, 280); c.globalCompositeOperation = "source-over"; }
@@ -11982,7 +11983,7 @@ saveData=function(){const o=saved43();return HOME_RAID_STASH!==undefined&&CUR!==
 function seed43(s){
  if(!TEST||s.flags.lab43)return s;
  S=s;
- Object.assign(s.flags,{lab43:1,shipFixed:true,coralHull:true,valFree:true,portalSombra:true,newsSeen:44});
+ Object.assign(s.flags,{lab43:1,shipFixed:true,coralHull:true,valFree:true,portalSombra:true,newsSeen:45});
  s.profile ||= {name:"Aurora",g:"a"};s.ship=null;s.intro=true;s.gems=Math.max(s.gems,25000);
  for(const k in s.res)s.res[k]=Math.max(90000,s.res[k]||0);
  for(const id in ISLE_RES){
@@ -13295,10 +13296,156 @@ const sheet=document.createElement("style");sheet.textContent=`
 }
 
 
+function wallStop48(){
+ return placing?.type==="muralha"&&tutForced()&&QUESTS[S.quest]?.go==="build:muralha"&&built("muralha")>=5
+}
+function mark48(ready){
+ const el=$("iQuest");if(!el)return;
+ const k=ready?"done48":"scroll";if(el.dataset.state48!==k||el.querySelector("img")?.getAttribute("src")!==iconURL(k)){el.innerHTML=icon(k);el.dataset.state48=k}
+}
+{
+ const {E,R,L,finish}=pen45(28,28);E(14,14,12,12,"#185c49");E(14,13,11,11,"#84fb9d");E(14,14,9,9,"#16975c");L(7,14,12,19,"#fff8cc",3);L(12,19,21,9,"#fff8cc",3);R(7,5,3,2,"#fffdd3");icons46.set("done48",finish());
+ const sheet=document.createElement("style");sheet.textContent=`
+ body #quest.box.done{background:linear-gradient(#dcffbb,#98ec9a)!important;border-color:#17634a!important;box-shadow:inset 0 0 0 2px #77ca78,0 3px #10383a!important;color:#0e3b27!important;animation:none!important}
+ body #quest.box.done b{color:#105034!important}
+ #hud-bot #iQuest[data-state48=done48]{background:linear-gradient(#4db777,#155345)!important}
+ #qDot,.qdone .ok{background:#22be62!important;color:#fff!important}
+ `;document.head.appendChild(sheet)
+}
+// Only time spent on the current island counts towards its next invasion.
+function arrival48(from,to){
+ const t=now(),of=id=>id==="home"?S.raid:S.iraid?.[id],prev=of(from),next=of(to);
+ if(prev&&!prev.started)prev.left48=Math.max(0,prev.at-t);
+ if(next&&!next.started){
+ const left=next.left48??(next.at-t);
+ next.at=t+(left>0?left:RAID_WARN);
+ delete next.left48
+ }
+}
+function exit48(){return DG.cleared&&!DG.relicRoom&&DG.ri<DG.cfg.rooms.length-1}
+function stair48(e){return Math.abs(e.x-513)<=47}
+function bounds48(e){
+ const stair=e===DG.pl&&exit48()&&!e.dead;
+ const r=Math.max(15,e.r||15);
+ if(stair&&DG.exit48&&e.y<175)e.x=Math.max(466,Math.min(560,e.x));
+ const inDoor=stair&&stair48(e);
+ e.y=Math.max(inDoor?98:161+r,Math.min(524-r,e.y));
+ if(e===DG.pl)DG.exit48=inDoor&&e.y<175;
+ const corner=Math.max(0,225-e.y, e.y-442)*.85;
+ const edge=76+r+corner;
+ e.x=Math.min(960-edge,Math.max(edge,e.x));
+}
+function shot48(p){return p.x>73&&p.x<887&&p.y>130&&p.y<524}
+function drawExit48(c){
+ if(!exit48())return;
+ const t=DG.t,pulse=.5+.5*Math.sin(t*3),gold="#ffe18c";
+ c.save();c.translate(513,0);
+ const glow=c.createRadialGradient(0,102,3,0,102,92);
+ glow.addColorStop(0,"rgba(255,239,164,"+(.52+pulse*.24)+")");glow.addColorStop(1,"rgba(255,181,75,0)");
+ c.fillStyle=glow;c.fillRect(-98,6,196,195);
+ for(let i=0;i<8;i++){
+ const w=43+i*2;c.fillStyle="rgba(255,226,138,"+(.16+.46*Math.pow((1+Math.sin(t*4+i*.8))/2,3))+")";c.fillRect(-w,93+8*i,w*2,2)
+ }
+ for(const side of [-1,1]){
+ for(let n=0;n<4;n++){
+ const x=side*(52+4*n),y=89+n*21;
+ c.fillStyle="#20192b";c.fillRect(x-5,y-5,10,12);c.fillStyle=gold;c.fillRect(x-3,y-4,6,7);c.fillStyle="#fffde0";c.fillRect(x-1,y-6,2,10)
+ }}
+ for(let i=0;i<33;i++){const h=(i*39+t*38)%137;c.fillStyle=i%2?gold:"#fff8d6";c.globalAlpha=Math.sin(h*Math.PI/137);c.fillRect((i*47)%113-56+Math.sin(t+i)*4,162-h,3,3)}
+ c.globalAlpha=1;
+ for(let j=0;j<2;j++){const y=98+j*13-6*pulse;c.beginPath();c.moveTo(-14,y);c.lineTo(0,y-9);c.lineTo(14,y);c.strokeStyle="#563223";c.lineWidth=7;c.stroke();c.strokeStyle="#fff6aa";c.lineWidth=4;c.stroke()}
+ c.restore()
+}
+const b47=bldSprite;
+bldSprite=function(t,l,m){
+ if(t==="castelo"&&l>0)return castle48(CUR,l);
+ const s=b47(t,l,m);
+ if(!l||isWallT(t)||["doca","portal","catalisador","acamp"].includes(t))return s;
+ if(s.space48)return s.space48;
+ const a=isTrap(t)?.9:isDeco(t)?.84:["torre","torremago","moinho"].includes(t)?.77:.74;
+ return s.space48={...s,w:s.w*a,h:s.h*a,ox:s.ox*a,oy:s.oy*a}
+};
+
+function castle48(id,l){
+ const key="castle48/"+id+l;
+ if(world46.has(key))return world46.get(key);
+ const {P,R,L,E,finish}=pen45(108,134,"#191530"),[wall,roof,a]=({
+ home:["#c5c5d8","#2858ac","#ffd465"],mares:["#ffd6a0","#128f99","#a3ffec"],gelo:["#9cc8f5","#4869bc","#abfaff"],lava:["#775369","#42243d","#ff6429"],sombra:["#6b598a","#352358","#cd7eff"]
+ })[id],D=hx(wall,-.42),H=hx(wall,.35),I="#20142e",G="#fabc53",W="#fffbd8",sea=id==="mares",ice=id==="gelo",hot=id==="lava",night=id==="sombra",peak=l>=4,trim=peak?G:H;
+ function spire(x,y,h,w,q=a){
+ P(I,x-w-1,y-3,x,y-h-2,x+w+1,y-3,x,y+5);P(q,x-w,y-3,x,y-h,x+w,y-3,x,y+4);P(hx(q,-.4),x,y-h,x+w,y-3,x,y+4);L(x-w+2,y-5,x,y-h+4,W,2)
+ }
+ function block(x,y,w,h){
+ const b=Math.floor(w*.42);P(I,x-w-1,y-h,x,y-h-b-1,x+w+1,y-h,x+w+1,y,x,y+b+2,x-w-1,y);
+ P(wall,x-w,y-h,x,y-h+b,x,y+b,x-w,y);P(D,x,y-h+b,x+w,y-h,x+w,y,x,y+b);P(H,x-w,y-h,x,y-h-b,x+w,y-h,x,y-h+b);
+ for(let j of [-1,1]){
+ L(x+j*(w-2),y-1,x+j*(w-2),y-h+2,j<0?H:wall,2);
+ for(let n=4;n<h;n+=6)L(x,y+b-n,x+j*w,y-n,j<0?hx(wall,-.13):hx(D,-.2));
+ L(x,y+b-2,x+j*w,y-2,hot?a:trim,2)
+ }}
+ function window48(x,y,h=9){
+ P(I,x-3,y,x-3,y-h+3,x,y-h,x+3,y-h+3,x+3,y);R(x-1,y-h+3,2,h-4,a);R(x-3,y,6,1,trim)
+ }
+ function cap(x,y,w,h){
+ if(ice){spire(x,y,h+3,w,"#6fdfff");spire(x-w+2,y+2,h*.54,3);spire(x+w-2,y+2,h*.6,3);return}
+ if(hot){
+ P(I,x-w,y,x-w-2,y-h,x-4,y-6,x+4,y-6,x+w+2,y-h,x+w,y,x,y+5);
+ P(a,x-5,y,x-6,y-11,x-2,y-7,x+1,y-h-2,x+5,y-6,x+6,y,x,y+3);P(G,x-3,y,x+1,y-10,x+3,y);L(x-w,y,x+w,y,G,2);return
+ }
+ const tip=sea?6:0;
+ P(I,x-w-2,y-tip-1,x,y-h-2,x+w+2,y-tip-1,x+w,y+2,x,y+7,x-w,y+2);
+ P(hx(roof,-.4),x-w,y-tip,x,y-h,x+w,y-tip,x+w-1,y,x,y+5,x-w+1,y);
+ P(roof,x-w,y-tip,x,y-h,x,y+5,x-w+1,y);
+ L(x-w+1,y-tip,x,y-h,hx(roof,.54),2);L(x,y+4,x-w,y,trim,2);L(x,y+4,x+w,y,trim,2);
+ if(sea){for(let j of [-1,1])L(x+j*w,y,x+j*(w+3),y-7,G,2)}
+ else{L(x,y-h,x,y+3,hx(roof,.23),2);if(peak||night)E(x,y-h,2,2,a)}
+ }
+ function tower(x,y,w,h,z){
+ block(x,y,w,h);window48(x-2,y-8,Math.max(9,h*.5));block(x,y-h+5,w+2,7);
+ if((id==="home"||hot)&&!z){for(let i=-1;i<=1;i++)block(x+i*(w-2),y-h-2,3,5);return}
+ cap(x,y-h-2,w+3,night?29:sea?11:16);
+ if(sea&&peak&&z)cap(x,y-h-12,w,10)
+ }
+ const h=34+Math.min(l,6)*3;
+ block(54,99,45,7);block(54,93,40,5);
+ for(let j of [-1,1]){
+ if(l>=2)tower(54+j*25,75,8,27+Math.min(l,6)*2,true);
+ if(ice||night)spire(54+j*16,63,night?46:36,6,night?"#966aff":a)
+ }
+ block(54,87,22,h);
+ for(let j of [-1,1]){window48(54+j*13,80,18);L(54+j*18,72,54+j*18,58,trim,2)}
+ if(sea){
+ for(let i=0;i<(peak?3:2);i++){block(54,58-i*14,20-i*4,11);cap(54,47-i*14,24-i*4,11)}
+ E(54,peak?7:21,5,5,"#dd81ab");E(53,peak?6:20,4,4,a);E(52,peak?5:19,2,2,W)
+ }else{
+ const y=87-h;block(54,y+5,23,9);cap(54,y-4,25,ice?27:hot?21:night?27:18);
+ if(id==="home"){const b=y-22;L(54,b,54,b-15,I,2);P("#ec344b",55,b-16,73,b-11,67,b-9,72,b-6,55,b-7);R(57,b-13,4,4,G);E(54,b-16,2,2,G)}
+ for(let x of [47,54,61])window48(x,y+25,x===54?14:10);if(night){E(54,y-23,7,7,a);E(57,y-25,6,6,roof)}
+ if(hot){for(let j of [-1,1]){L(54+j*8,50,54+j*8,78,a,3);L(54+j*8,50,54+j*8,78,G)}}
+ }
+ for(let j of [-1,1]){
+ block(54+j*20,98,14,21);
+ tower(54+j*32,97,9,28+Math.min(5,l)*2,peak||id!=="home");
+ if(peak||sea)spire(54+j*21,84,15,4);
+ if(ice||hot)spire(54+j*42,105,20,5)
+ }
+ block(54,105,15,29);
+ for(let [r,q] of [[11,trim],[9,I],[7,night?"#421760":hot?"#851e29":"#67373a"]]){E(54,94,r,r,q);R(54-r,94,r*2+1,16,q)}
+ for(let j=-2;j<=2;j++)R(54+j*3,93,1,17,I);R(47,99,15,2,G);R(47,106,15,2,G);
+ if(sea)cap(54,79,17,11);else for(let j=-1;j<=1;j++)block(54+j*10,78,4,5);
+ spire(54,83,13,5);
+ for(let j=0;j<4;j++){R(44-j*2,110+j*3,21+j*4,4,D);R(44-j*2,110+j*3,21+j*4,2,H)}
+ if(l>=3)for(let j of [-1,1]){const x=54+j*15;P(I,x-5,83,x+5,83,x+5,102,x,108,x-5,102);P(id==="home"?"#df3d55":roof,x-4,84,x+4,84,x+4,102,x,106,x-4,102);R(x-4,84,9,2,G);E(x,94,2,3,a)}
+ const z=1.32+.023*Math.min(7,l);
+ const out={cv:finish(),w:z*108,h:z*134,ox:z*54,oy:z*95};world46.set(key,out);return out
+}
+
+
+
 /* =====================================================================
-   v44: sempre a versão mais nova
+   v44/v45: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "44";
+const BUILD_ID = "45";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -13332,7 +13479,7 @@ const BUILD_ID = "44";
 
 S = load(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 safe("reparo", () => repairSave());
-if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
+if(S.raid?.left48!=null){S.raid.at=now()+(S.raid.left48||RAID_WARN);delete S.raid.left48} if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
 centerCam();
 requestAnimationFrame(frame);   // o mapa começa a desenhar antes de tudo
 safe("ícones", () => navIcons()); safe("tempo", () => tick()); safe("campanha", () => renderCampaign());
