@@ -3,6 +3,13 @@ rules_version = '2';
 // - data/users/<uid>/...  : a vila de cada jogador, só ele lê e escreve.
 // - arena/<uid>           : ficha de defesa da Arena; todo jogador logado lê, só o dono escreve.
 // - arenalog/<uid>        : registro de lutas da Arena; todo jogador logado lê, só o dono escreve.
+// v47 · Fortaleza da Aliança (guildas e amigos):
+// - soc_ids/<ID>          : ID público -> uid. Só o dono lê. Nunca é reaproveitado.
+// - soc_uid/<uid>         : uid -> ID público. Só o dono lê.
+// - soc_players/<ID>      : perfil público (nome, amigos, pedidos, guilda, guarnição, cópia da vila). Sem e-mail e sem uid.
+// - soc_guilds/<ID>       : guilda (membros, cargos, mural, XP, estrelas da semana).
+// - soc_gnames/<nome>     : garante nomes de guilda únicos.
+// Tudo que não está listado aqui continua negado.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /data/users/{uid}/{doc} {
@@ -15,6 +22,119 @@ service cloud.firestore {
     match /arenalog/{uid} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    function signed() { return request.auth != null; }
+    function okId(x) { return x is string && x.matches('^[A-Z0-9]{5,12}$'); }
+    function myPid() { return get(/databases/$(database)/documents/soc_uid/$(request.auth.uid)).data.pid; }
+    function owns(pid) {
+      return exists(/databases/$(database)/documents/soc_ids/$(pid))
+        && get(/databases/$(database)/documents/soc_ids/$(pid)).data.uid == request.auth.uid;
+    }
+    function okPlayer(d) {
+      return d.keys().hasOnly(['name', 'friends', 'inbox', 'guild', 'troops', 'ask', 'wk', 'fought', 'layout', 't'])
+        && d.name is string && d.name.size() <= 22
+        && d.friends is list && d.friends.size() <= 200
+        && d.inbox is list && d.inbox.size() <= 60
+        && d.guild is string && d.guild.size() <= 12
+        && d.troops is list && d.troops.size() <= 12
+        && d.ask is bool && d.wk is int
+        && d.fought is list && d.fought.size() <= 60
+        && d.layout is string && d.layout.size() <= 20000
+        && d.t == request.time;
+    }
+    // O dono altera o próprio perfil, mas não pode criar tropas na própria guarnição.
+    function selfEdit(pid) {
+      return owns(pid) && request.resource.data.troops.size() <= resource.data.troops.size();
+    }
+    // Outro jogador só pode: enviar/cancelar o próprio pedido de amizade, aceitar um pedido
+    // que ele recebeu desse perfil, desfazer a amizade, ou doar 1 tropa a um pedido aberto da mesma guilda.
+    function peerEdit(pid) {
+      let me = myPid();
+      let a = resource.data;
+      let b = request.resource.data;
+      let ch = b.diff(a).affectedKeys();
+      let added = b.friends.toSet().difference(a.friends.toSet());
+      return okId(me) && me != pid
+        && ch.hasOnly(['inbox', 'friends', 'troops', 'ask', 't'])
+        && (!ch.hasAny(['inbox']) || (b.inbox.toSet().difference(a.inbox.toSet()).hasOnly([me])
+              && a.inbox.toSet().difference(b.inbox.toSet()).hasOnly([me])))
+        && (!ch.hasAny(['friends']) || (a.friends.toSet().difference(b.friends.toSet()).hasOnly([me])
+              && (added.size() == 0 || (added.hasOnly([me])
+                  && pid in get(/databases/$(database)/documents/soc_players/$(me)).data.inbox))))
+        && (!ch.hasAny(['troops']) || (b.troops.size() == a.troops.size() + 1
+              && b.troops[0:a.troops.size()] == a.troops
+              && b.troops[a.troops.size()] in ['lanceiro', 'arqueiro', 'cavaleiro']
+              && a.ask == true && a.guild != ''
+              && get(/databases/$(database)/documents/soc_players/$(me)).data.guild == a.guild))
+        && (!ch.hasAny(['ask']) || (ch.hasAny(['troops']) && b.ask == false));
+    }
+    match /soc_ids/{pid} {
+      allow read: if signed() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if signed() && okId(pid)
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+    }
+    match /soc_uid/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pid']) && okId(request.resource.data.pid)
+        && getAfter(/databases/$(database)/documents/soc_ids/$(request.resource.data.pid)).data.uid == uid;
+    }
+    match /soc_players/{pid} {
+      allow read: if signed();
+      allow create: if signed() && okId(pid) && owns(pid) && okPlayer(request.resource.data)
+        && request.resource.data.troops.size() == 0;
+      allow update: if signed() && okPlayer(request.resource.data) && (selfEdit(pid) || peerEdit(pid));
+    }
+
+    function okGuild(d) {
+      return d.keys().hasOnly(['title', 'tkey', 'leader', 'members', 'board', 'xp', 'week', 'stars', 'roles', 'banner', 'crest'])
+        && d.title is string && d.title.size() >= 3 && d.title.size() <= 25
+        && d.tkey is string && okId(d.leader)
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 25 && d.leader in d.members
+        && d.board is list && d.board.size() <= 20
+        && d.xp is int && d.xp >= 0 && d.stars is int && d.stars >= 0 && d.week is int
+        && d.roles is map
+        && d.banner is int && d.banner >= 0 && d.banner <= 4
+        && d.crest is int && d.crest >= 0 && d.crest <= 4;
+    }
+    // Membros editam a guilda com limites: no máximo +3 de XP e +3 estrelas por vez,
+    // cargos só pelo líder, bandeira e emblema só por líder ou vice, e cada um só entra ou sai a si mesmo.
+    function guildEdit() {
+      let me = myPid();
+      let a = resource.data;
+      let b = request.resource.data;
+      let ch = b.diff(a).affectedKeys();
+      let wasIn = me in a.members;
+      let gone = a.members.toSet().difference(b.members.toSet());
+      let came = b.members.toSet().difference(a.members.toSet());
+      return okId(me) && b.title == a.title && b.tkey == a.tkey
+        && (wasIn
+            ? (came.size() == 0 && (gone.size() == 0 || gone.hasOnly([me])))
+            : (ch.hasOnly(['members', 'week', 'stars']) && came.hasOnly([me]) && gone.size() == 0
+               && b.members.size() == a.members.size() + 1))
+        && b.xp - a.xp >= 0 && b.xp - a.xp <= 3
+        && (b.week != a.week ? b.stars <= 3 : (b.stars - a.stars >= 0 && b.stars - a.stars <= 3))
+        && (!ch.hasAny(['roles']) || a.leader == me || !(me in b.members))
+        && (!ch.hasAny(['banner', 'crest']) || a.leader == me || a.roles.get(me, 0) == 2)
+        && (!ch.hasAny(['leader']) || (a.leader == me && !(me in b.members)));
+    }
+    match /soc_guilds/{gid} {
+      allow read: if signed();
+      allow create: if signed() && okId(gid) && okGuild(request.resource.data)
+        && owns(request.resource.data.leader)
+        && request.resource.data.members == [request.resource.data.leader]
+        && request.resource.data.xp == 0 && request.resource.data.stars == 0
+        && getAfter(/databases/$(database)/documents/soc_gnames/$(request.resource.data.tkey)).data.gid == gid;
+      allow update: if signed() && okGuild(request.resource.data) && guildEdit();
+      allow delete: if signed() && resource.data.members == [myPid()];
+    }
+    match /soc_gnames/{key} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.keys().hasOnly(['gid'])
+        && getAfter(/databases/$(database)/documents/soc_guilds/$(request.resource.data.gid)).data.leader == myPid()
+        && getAfter(/databases/$(database)/documents/soc_guilds/$(request.resource.data.gid)).data.tkey == key;
+      allow delete: if signed() && !existsAfter(/databases/$(database)/documents/soc_guilds/$(resource.data.gid));
     }
   }
 }
