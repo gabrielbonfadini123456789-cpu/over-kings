@@ -69,8 +69,26 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/soc_players/$(me)).data.guild == a.guild))
         && (!ch.hasAny(['ask']) || (ch.hasAny(['troops']) && b.ask == false));
     }
+    // v49 · Equipe de desenvolvimento: só o dono do ID AU0NRISAQ concede e revoga.
+    // - devs69/<uid>  : acesso ao laboratório (vila de teste separada). Lido pelo próprio jogador e pelo dono.
+    // - devlog69/<id> : histórico de concessões. Só o dono cria e lê.
+    function chief() { return signed() && owns('AU0NRISAQ'); }
+    function okDev(d, uid) {
+      return d.keys().hasOnly(['active', 'id', 'by', 'at'])
+        && d.active is bool && okId(d.id) && d.by == 'AU0NRISAQ' && d.at == request.time
+        && get(/databases/$(database)/documents/soc_ids/$(d.id)).data.uid == uid;
+    }
+    match /devs69/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || chief());
+      allow create, update: if chief() && request.auth.uid != uid && okDev(request.resource.data, uid);
+    }
+    match /devlog69/{doc} {
+      allow read: if chief();
+      allow create: if chief() && request.resource.data.keys().hasOnly(['active', 'id', 'by', 'at'])
+        && request.resource.data.at == request.time;
+    }
     match /soc_ids/{pid} {
-      allow read: if signed() && (resource == null || resource.data.uid == request.auth.uid);
+      allow read: if signed() && (resource == null || resource.data.uid == request.auth.uid || chief());
       allow create: if signed() && okId(pid)
         && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
     }
