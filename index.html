@@ -329,7 +329,7 @@ body.atk #hud-bot,body.atk #side,body.atk #quest,body.atk #placebar{display:none
 /* =====================================================================
    DADOS
    ===================================================================== */
-const TEST = /[?&]lab69=1/.test(location.search);   // v49: só o laboratório liga o modo de teste no jogo oficial   // true só na versão de TESTE (artefato separado): vila pronta no máximo, save separado, sem nuvem
+const TEST = false; const apk75=location.origin==="https://appassets.androidplatform.net";
 const TRIAL50=false;
 const SAVE_KEY = TEST ? (TRIAL50?"overkings_conquest_v69":"overkings_test_v69") : "overkings_save", SAVE_VER = 4;   // chave fixa do jogo de verdade: nunca mudar entre versões
 const N = 28, TW = 128, TH = 92, PX = 1;   // mapa N×N; cada "pixel" da arte = 2 unidades
@@ -1049,6 +1049,18 @@ const FB_CONFIG = {   // configuração web do projeto Firebase (não é segredo
   storageBucket: "over-kings.firebasestorage.app", messagingSenderId: "842463677632", appId: "1:842463677632:web:1abbcffcde88e7ca287125" };
 const FB_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 let FB = null;
+function google72(){
+ return new Promise((resolve,reject)=>{
+ if(window.return72)return reject({code:"cancelled-popup-request"});
+ window.return72=async token=>{
+ delete window.return72;
+ if(!token)return reject({code:"user-cancelled"});
+ try{await FB.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token));resolve()}catch(e){reject(e)}
+ };
+ location.href="overkings://google";
+ })
+}
+
 function loadJs(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function fbInit() {
   if (!FB) {
@@ -1062,7 +1074,7 @@ async function fbInit() {
 async function fbLogin() {
   if (!FB) return cloudRetry();
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
-  try { await FB.auth.signInWithPopup(p); }
+  try { if(apk75)await google72();else await FB.auth.signInWithPopup(p); }
   catch (e) {
     const c = (e && e.code) || "";
     if (/popup-blocked|operation-not-supported|web-storage/.test(c)) return FB.auth.signInWithRedirect(p);
@@ -4528,7 +4540,7 @@ function safe(where, fn) { try { return fn(); } catch (e) { showErr(where, e); }
 function frame(t) {
   requestAnimationFrame(frame);   // agenda o próximo quadro primeiro: o laço nunca morre
   const dt = Math.min(.05, Math.max(0, (t - lastT) / 1000)); lastT = t;
-  if(document.hidden)return;
+  if(document.hidden||disconnected75)return;
   if(T65.g||CINE.on||DG.on||BT||$("gate")||!$("camp").classList.contains("hidden")){
     if(raidAnim)safe("defesa",()=>updateRaid(dt));
     return;
@@ -5869,7 +5881,7 @@ let GATE_SEL = { g: "", mode: "max" };
 function gateEl() { let el = $("gate"); if (!el) { el = document.createElement("div"); el.id = "gate"; document.body.appendChild(el); } return el; }
 function gateClose() { const el = $("gate"); if (el) el.remove(); }
 const GATE_HEAD=`<div class="mark69"><span>✦</span> CASA VALMONT <span>✦</span></div><div class="glogo">Over Kings</div>`;
-function needGoogle() { return !TEST && CLOUD.kind === "google" && location.protocol !== "file:"; }
+function needGoogle() { return true; }
 function showLoginGate() {
   const st = CLOUD.state, busy = st === "conectando";
   gateEl().innerHTML = `<div class="gbox">${GATE_HEAD}
@@ -7753,7 +7765,7 @@ async function fbLogin() {
   if (!FB) return cloudRetry();
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
   CLOUD.err = "";
-  try { await FB.auth.signInWithPopup(p); }
+  try { if(apk75)await google72();else await FB.auth.signInWithPopup(p); }
   catch (e) {
     const c = (e && e.code) || "";
     if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return;
@@ -7869,12 +7881,12 @@ function gateLogin() {
   if (CLOUD.state === "offline" || CLOUD.state === "erro" || !FB) { CLOUD.err = ""; cloudRetry(); showLoginGate(); return; }
   fbLogin();
 }
-function gateSkip() { CLOUD.skip = true; startFlow(); }
+
 setInterval(() => { if (!TEST && CLOUD.skip && !CLOUD.db && CLOUD.state === "offline" && navigator.onLine !== false) cloudRetry(); }, 45000);
 function startFlow() {   // ordem: conta Google → príncipe/princesa e nome → abertura → tutorial
   clearTimeout(startFlow.t); const again = () => { startFlow.t = setTimeout(startFlow, 600); };
   if (CLOUD.state === "escolher") { gateClose(); if ($("modal").classList.contains("hidden")) openChooseSave(); return again(); }   // escolhendo qual vila manter
-  if (needGoogle() && !CLOUD.skip && ["conectando","entrar","offline","erro"].includes(CLOUD.state)) { showLoginGate(); return again(); }
+  if (needGoogle() && ["conectando","entrar","offline","erro"].includes(CLOUD.state)) { showLoginGate(); return again(); }
   if (TEST && !S.profile && !GATE_SEL.loggedTest) { showLoginGate(); return; }
   if (!S.profile) { if (!$("gate") || !$("gName")) showProfileGate(); return; }
   gateClose();
@@ -9067,7 +9079,7 @@ function dgBossDo(e, k, ph2) {
   else if (k.k === "summon") { const f = DG.cfg.foes; k.pts.forEach(([x, y]) => dgMob(f[Math.floor(Math.random() * f.length)], x, y, .7)); }
 }
 /* laço principal */
-function dgUpdate(dt) {
+function dgUpdate(dt) {if(disconnected75)return;
   DG.change48=Math.max(0,DG.change48-dt);DG.t += dt; const P = DG.pl;
   if (DG.sayT > 0 && (DG.sayT -= dt) <= 0) $("dgSay").classList.add("hidden");
   // movimento do jogador
@@ -17038,8 +17050,8 @@ function entry69(busy,slow,bad){
  <p>${TEST?"Escolha seu herdeiro e comece a jornada. O progresso deste teste fica neste navegador.":"Entre com sua conta Google para salvar seu reino e continuar a aventura em outro aparelho."}</p>
  <button class="enter69" onclick="${slow&&!TEST?'cloudRetry();showLoginGate()':'gateLogin()'}" ${busy&&!slow?'disabled':''}>${TEST?icon("ship"):'<span class="google69">G</span>'}${login}</button>
  ${!TEST&&(CLOUD.err||bad)?'<p role="alert">'+escHtml(CLOUD.err||'Verifique sua conexão com o Google.')+'</p>':""}
- ${!TEST&&IN_APP?'<p>Para entrar com Google, abra este endereço no Chrome ou Safari.</p>':""}
- ${!TEST&&(bad||slow)&&S.profile?'<button class="btn sm alt" onclick="gateSkip()">Continuar com a vila local</button>':""}
+ ${!apk75&&IN_APP?'<p>Para entrar com Google, abra este endereço no Chrome ou Safari.</p>':""}
+
  <small>✦ &nbsp; ${TEST?"VERSÃO DE TESTE":"A SAGA DE VALMONT"} &nbsp; ✦</small></div></div>`
 }
 const gateStyle69=document.createElement('style');
@@ -17199,7 +17211,7 @@ function panel69(){
  <button class="btn" onclick="tools69(2)">Concluir obras e reparo naval</button>
  <button class="btn" onclick="tools69(3)">Reforçar todas as tropas e heróis</button>
  <button class="btn" onclick="tools69(4)">Liberar masmorras e relíquias</button>
- <button class="btn alt" onclick="labMenu43()">Clima, invasões e história</button></div>`:'<button class="btn" onclick="launch69()">Abrir laboratório avançado</button>'}</div>
+ <button class="btn alt" onclick="labMenu43()">Clima, invasões e história</button></div>`:''}</div>
  ${chief69()?`<div class="card"><h3>${TEST?"Simular permissões · AU0NRISAQ":"Permissões da equipe"}</h3>
  <p>${TEST?"Somente neste navegador. Nenhuma conta real será alterada.":"Somente você pode alterar a equipe. Use o ID da vila da conta Google."}</p>
  <input id="delegate69" maxlength="10" placeholder="AU-XXXXXXX" aria-label="ID da vila" style="width:100%;padding:10px;font-size:18px;margin:8px 0">
@@ -17217,12 +17229,7 @@ async function delegate69Action(on){
   out.textContent=(TEST?"Simulação · ":"")+id+(on?" recebeu acesso.":" teve o acesso revogado.")+(TEST?" Equipe local · "+(demoList69().join(" · ")||"vazia"):"")
  }catch(e){out.textContent=e.message}finally{pending69=false}
 }
-async function launch69(){
- if(TEST||!allowed69())return;
- const win=window.open("about:blank","_blank");if(!win)return toast("Permita pop-ups para abrir o laboratório.");
- try{win.opener=null;const url=URL.createObjectURL(await api69("lab"));win.location.replace(url);setTimeout(()=>URL.revokeObjectURL(url),120000)}
- catch(e){win.close();toast(e.message)}
-}
+
 function tools69(n){
  if(!localLab69)return;
  if(n===1){for(const k in S.res)S.res[k]=Math.max(capRes(),S.res[k]||0);S.mat||={};for(const k in MAT_NM)S.mat[k]=Math.max(99999,S.mat[k]||0);S.gems=Math.max(S.gems,999999)}
@@ -17236,7 +17243,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "74";
+const BUILD_ID = "75";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17254,13 +17261,13 @@ const BUILD_ID = "74";
   const busy = () => (typeof BT !== "undefined" && BT && !BT.over) || (typeof DG !== "undefined" && DG.on) || (typeof CINE !== "undefined" && CINE.on) || (typeof ATK !== "undefined" && ATK) || (typeof raidAnim !== "undefined" && raidAnim);
   const check = async () => {
     try {
-      if (busy()) return;
+      if (busy()||T65.g) return;
       const r = await fetch(new URL("./versao.txt?nc="+Date.now(),location.href), { cache: "no-store" });
       if (!r.ok) return;
       const m = /^(\d+)$/.exec((await r.text()).trim());
       if (!m || Number(m[1])<=Number(BUILD_ID) || busy() || document.hidden) return;
       const k = "aurenhal_upd_" + m[1]; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1");
-      location.replace(location.pathname + "?v=" + m[1] + location.hash);
+      if(confirm("Over Kings v"+m[1]+" disponível. Atualizar agora?"))location.replace(location.pathname + "?v=" + m[1] + location.hash);
     } catch (e) {}
   };
   setTimeout(check, 1500);
@@ -17724,7 +17731,7 @@ async function trio48(q) {
    v49: painel Desenvolvedor (v69) sem servidor pago.
    - Dono: a conta cujo ID público (soc_ids) é AU0NRISAQ. Só ele concede e revoga.
    - Equipe: documento devs69/<uid> com active=true (as regras do Firestore só deixam o dono gravar).
-   - Laboratório: o mesmo jogo aberto com ?lab69=1, que liga o modo TESTE
+
      (vila separada no aparelho, sem nuvem). Nada volta para a vila oficial.
    ===================================================================== */
 const OWNER69 = "AU0NRISAQ";
@@ -17757,18 +17764,38 @@ api69 = async function (op, id) {
   } catch (e) { throw Error(err49(e)); }
   return { id: key, active: on };
 };
-launch69 = async function () {
-  if (TEST || !allowed69()) return;
-  const win = window.open("about:blank", "_blank");
-  if (!win) return toast("Permita pop-ups para abrir o laboratório.");
-  try {
-    const r = await api69("status");
-    if (r.role !== "owner" && r.role !== "developer") throw Error("Acesso negado.");
-    win.opener = null; win.location.replace(location.pathname + "?lab69=1");
-  } catch (e) { win.close(); toast(e.message); }
-};
-if (TEST && /[?&]lab69=1/.test(location.search)) document.title = "Aurenhal · Laboratório";
 
+
+
+let disconnected75=navigator.onLine===false||location.protocol!=="https:"&&!["localhost","127.0.0.1"].includes(location.hostname);
+const veil75=document.createElement("div");
+veil75.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#0d1833f7;color:#ffe8ad;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:20px";
+veil75.innerHTML='<div><b>Over Kings</b><p>Conecte-se à internet para jogar.</p><button class="btn">Tentar novamente</button></div>';
+document.body.appendChild(veil75);
+function network75(b){
+ disconnected75=b;veil75.style.display=b?"grid":"none";
+ if(!b&&typeof CLOUD!=="undefined"&&CLOUD.state==="offline")cloudRetry()
+}
+network75(disconnected75);
+let ping75=false;
+async function check75(){
+ if(ping75)return;
+ if(!navigator.onLine||location.protocol==="file:")return network75(true);
+ ping75=true;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8500);
+ try{
+ const res=await fetch("https://gabrielbonfadini123456789-cpu.github.io/over-kings/versao.txt?online="+Date.now(),{cache:"no-store",signal:ac.signal});
+ if(!res.ok||!Number((await res.text()).trim()))throw Error();
+ network75(!navigator.onLine)
+ }catch(e){network75(true)}finally{clearTimeout(timer);ping75=false}
+}
+veil75.querySelector("button").onclick=check75;
+addEventListener("offline",()=>network75(true));addEventListener("online",check75);
+setInterval(()=>{if(!document.hidden)check75()},45000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)check75()});
+for(const ev of ["keydown","keyup","pointerdown","click","touchstart"])window.addEventListener(ev,e=>{
+ if(disconnected75&&!veil75.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
+},{capture:true,passive:false});
 S = piers67(load()); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
 safe("reparo", () => repairSave());
