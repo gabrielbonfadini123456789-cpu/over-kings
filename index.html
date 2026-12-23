@@ -4702,10 +4702,10 @@ function draw(time) {
   DECOR.forEach(d => {const dx=(d.x-d.y)*TW/2,dy=(d.x+d.y+1)*TH/2;if(Math.abs(dx-cam.x)>reach78||Math.abs(dy-cam.y)>high78)return; if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
   if (CUR === "home") objs.push({ d: CHEST.x + CHEST.y + 1, chest: true });
   TORCHES.forEach(t => objs.push({ d: t.x + t.y + .9, torch: t }));
-  people.forEach(p => objs.push({ d: p.x + p.y, p }));
+ if(!LE){  people.forEach(p => objs.push({ d: p.x + p.y, p }));
   crewObjs(objs);
   animals.forEach(a => objs.push({ d: a.b.x + a.b.y + 1.02, a }));
-  if (people.some(p => !p.hero&&!p.pool&&!p.occ)) objs.push({ d: dog.x + dog.y, a: { kind: "cao", x: dog.x, y: dog.y, step: dog.step, flip: dog.flip, wait: 0 } });
+  if (people.some(p => !p.hero&&!p.pool&&!p.occ)) objs.push({ d: dog.x + dog.y, a: { kind: "cao", x: dog.x, y: dog.y, step: dog.step, flip: dog.flip, wait: 0 } });}
   if (raidAnim&&!raidAnim.pre53) raidAnim.raiders.concat((raidAnim.guards53||[]).filter(g=>g.delay<=0)).forEach(r => { if (r.alive || r.die < .6) objs.push({ d: r.x + r.y, r }); });
   objs.sort((a, b) => a.d - b.d);
   hitList = [];
@@ -5316,7 +5316,7 @@ if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
 function navIcons() {
   const im = k => `<img src="${iconURL(k)}" alt="">`;
   $("iQuest").innerHTML = im("scroll"); $("iArmy").innerHTML = im("army62"); $("iBuild").innerHTML = im("build62"); $("iMap").innerHTML = im("map62"); $("iHero").innerHTML = im("hero62");
-  $("bHome").innerHTML = im("povos63") + "POVOS"; $("iGear").innerHTML = im("gear");
+  $("bHome").innerHTML = im("povos63") + "POVOS"; $("iGear").innerHTML = settingsGear82();
   $("bAcct").innerHTML = im("user") + `<span id="acctLbl">CONTA</span><span class="dot" id="acctDot"></span>`;
   $("bTower").innerHTML=im("sword");$("forge72").innerHTML=im("hammer");
 }
@@ -5792,7 +5792,7 @@ function openArena() {
     }
     const rows = all.map(c => `<div class="card li"><div class="pic" style="width:48px;height:48px">${c.heroes[0] ? cropImg("bt2:x:1:" + c.heroes[0].id, unitSpr("x", 1, 0, c.heroes[0].id, 1.2).cv, 44) : icon(c.bot ? "tower" : "castle")}</div>
       <div class="g"><h3>${escH(c.name)}${c.bot ? ` <small class="muted">· treino</small>` : ""}</h3><div class="muted">Castelo ${c.castle} · ${c.pts} pontos · ${icon("sword")} ${c.power}</div></div>
-      <button class="btn sm ${me.power >= c.power ? "green" : ""}" onclick="arenaPick('${escH(c.uid)}')">Atacar</button></div>`).join("");
+      <button class="btn sm ${me.power >= c.power ? "green" : ""}" data-user82="${escHtml(c.uid)}" onclick="arenaPick(this.dataset.user82)">Atacar</button></div>`).join("");
     return tabs + head + (ARENA.loading ? `<p class="muted">Procurando adversários…</p>` : "") + (ARENA.err ? `<div class="warn">${escH(ARENA.err)} <button class="btn sm" onclick="arenaLoad()">Tentar de novo</button></div>` : "")
       + (arenaOnline() && ARENA.list && !ARENA.list.length ? `<p class="muted">Nenhum outro jogador na arena ainda. Chame seus amigos: quando eles chegarem ao Castelo nível 3, aparecem aqui.</p>` : "") + rows
       + (arenaOnline() ? `<button class="btn sm alt" style="margin-top:6px" onclick="arenaLoad()">Atualizar lista</button>` : "");
@@ -6385,8 +6385,8 @@ function duelUnits() {
 function duelCard() { const units = duelUnits(); return { name: String(S.arena.name || "Senhor").slice(0, 20), castle: castleLvl(), units, power: units.reduce((s, x) => s + Math.round((x.kind === "sq" ? x.n0 * x.atk : x.atk) + x.hpMax / 3), 0) }; }
 function cleanUnits(arr) {   // unidades do outro jogador: nunca confiar
   const n = (v, mx) => Math.max(0, Math.min(mx, +v || 0));
-  return (Array.isArray(arr) ? arr : []).slice(0, 8).map(x => {
-    const hero = x && x.kind === "hero" && HEROES[x.hero] ? x.hero : null, sq = x && x.kind === "sq" && U[x.type] ? x.type : null; if (!hero && !sq) return null;
+  return (Array.isArray(arr) ? arr : []).slice(0, 6).map(x => {
+    const hero = x && x.kind === "hero" && typeof x.hero==="string" && Object.hasOwn(HEROES,x.hero) ? x.hero : null, sq = x && x.kind === "sq" && typeof x.type==="string" && Object.hasOwn(U,x.type) ? x.type : null; if (!hero && !sq) return null;
     const hpE = Math.max(1, n(x.hpE, 40000)), n0 = Math.max(1, Math.floor(n(x.n0, 400))) || 1, hpMax = hero ? Math.max(1, n(x.hpMax, 40000)) : n0 * hpE;
     return { kind: hero ? "hero" : "sq", hero: hero || undefined, type: hero ? "x" : sq, n0: hero ? 1 : n0, hpE: hero ? hpMax : hpE, hp: hpMax, hpMax, atk: n(x.atk, 5000), def: n(x.def, 300), spd: Math.max(1, n(x.spd, 20)), ranged: !!x.ranged, reach: !!x.reach, row: x.ranged ? 1 : 0, name: String((hero ? HEROES[hero].n : U[sq].n)).slice(0, 30), cd: hero ? 1 : 0, aoe: false, crit: n(x.crit, 80) };
   }).filter(Boolean);
@@ -6412,7 +6412,7 @@ async function duelPoll() {
   if (DUEL.st !== "search" && DUEL.st !== "confirm") return clearInterval(DUEL.tm);
   if (Date.now() - DUEL.t0 > 5 * 60000) { duelCancel(); return toast("Ninguém apareceu para duelar agora. Tente de novo mais tarde!", "sword"); }
   if (Date.now() - DUEL.hb > 4000) { DUEL.hb = Date.now(); duelWrite(); }
-  const docs = await duelDocs(); if (DUEL.st !== "search" && DUEL.st !== "confirm") return;
+  const search82=DUEL.sid,docs=await duelDocs();if(search82!==DUEL.sid)return; if (DUEL.st !== "search" && DUEL.st !== "confirm") return;
   const me = CLOUD.uid;
   // 1) alguém me escolheu: eu sou o convidado e a luta começa
   const inv = docs.find(x => x.uid !== me && x.d.duel && x.d.duel.st === "match" && x.d.duel.opp === me && x.d.duel.osid === DUEL.sid && duelAlive(x.uid, x.d.duel.t));
@@ -6467,28 +6467,28 @@ function duelTurn(u) {
     return;
   }
   BT.mode = "wait"; say(`Vez de ${escH(DUEL.opp.name)} (${u.name})…`); renderBattleUI();
-  duelWaitCmd(BT.act).then(async c => {
-    if (!BT || BT.over) return;
+  const battle82=BT,turn82=BT.act;duelWaitCmd(BT.act).then(async c=>{
+    if (!BT||BT!==battle82||BT.over||BT.act!==turn82||BT.cur!==u) return;
     if (!c) { say(`${escH(DUEL.opp.name)} saiu do duelo.`); return endBattle(true); }
     BT.act++;
-    const a = BT.units.find(x => x.id === c.u), t = BT.units.find(x => x.id === c.t);
+    const a = BT.units.find(x => x.id === c.u), t = validTargets(u).find(x => x.id === c.t);
     if (c.a === "flee") { say(`${escH(DUEL.opp.name)} desistiu!`); return endBattle(true); }
-    if (!a || a !== u) return nextTurn();
+    if (!a||a!==u||!["atk","skill","def"].includes(c.a)) return nextTurn();
     BT.mode = "wait";
     if (c.a === "def") { u.defending = true; say(`${u.name} se defende: recebe metade do dano.`); await wait(600); }
     else if (c.a === "skill" && u.kind === "hero" && u.cd === 0) await useSkill(u, t && t.hp > 0 ? t : (HEROES[u.hero].sk.tgt ? validTargets(u)[0] : null));
     else await doAttack(u, t && t.hp > 0 ? t : validTargets(u)[0], 1);
-    if (BT) nextTurn();
+    if (BT===battle82&&!battle82.over) nextTurn();
   });
 }
 async function duelWaitCmd(n) {
-  const t0 = Date.now();
-  while (BT && !BT.over && Date.now() - t0 < 75000) {
+  const battle82=BT,other82=DUEL.oppUid,t0 = Date.now();
+  while (BT===battle82&&DUEL.oppUid===other82&&BT && !BT.over && Date.now() - t0 < 75000) {
     try {
       const d = await duelDoc(DUEL.oppUid), od = d.duel;
       if (od && od.sid === DUEL.opp.sid) {
         const c = (Array.isArray(od.cmds) ? od.cmds : []).find(x => x && x.n === n);
-        if (c) return { n: +c.n, u: +c.u, a: String(c.a), t: +c.t };
+        if(c&&Number.isInteger(c.u)&&Number.isInteger(c.t)&&typeof c.a==="string") return { n: +c.n, u: +c.u, a: String(c.a), t: +c.t };
         if (od.st === "idle" || od.st === "done") return null;
       }
     } catch (e) {}
@@ -7847,21 +7847,21 @@ async function cloudPush() {
   if (isFresh(S)) { CLOUD.dirty = false; return; }
   CLOUD.busy = true; CLOUD.dirty = false;
   if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(); backupSave(S, "automático"); }
-  const prev = S.cloudT, S0 = S;
-  try {
+  const prev = S.cloudT, S0 = S,uid82=CLOUD.uid;
+  try { const ref82=cloudRef();
     const t = Math.max(Date.now(), (prev || 0) + 1, CLOUD.seenT + 1); S.cloudT = t; S.dev = SESS; S.owner = CLOUD.uid;
     const data = { json: JSON.stringify(saveData()), t, lvl: S.lvl, castle: castleLvl(), dev: SESS };
     let lost = false;
     if (CLOUD.kind === "google" && CLOUD.db.runTransaction) lost = await withT(CLOUD.db.runTransaction(async tx => {
-      const sn = await tx.get(cloudRef()), d = sn.exists ? sn.data() : null;
+      const sn = await tx.get(ref82), d = sn.exists ? sn.data() : null;
       if (d && d.dev && d.dev !== SESS && (d.t || 0) > CLOUD.seenT) return true;   // outro aparelho assumiu: não grava por cima
-      tx.set(cloudRef(), data); return false;
+      if(uid82!==CLOUD.uid||S!==S0||CLOUD.paused)return true;tx.set(ref82,data); return false;
     }), 25000);
-    else await cloudRef().set(data);
+    else await ref82.set(data); if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return}
     if (lost) { S0.cloudT = prev; CLOUD.busy = false; return cloudPause(); }
     CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";CLOUD.ok78=Date.now();CLOUD.retry78=0;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {}
-  } catch (e) { S0.cloudT = prev; CLOUD.state = "erro"; CLOUD.dirty = true; clearTimeout(CLOUD.timer);CLOUD.timer = setTimeout(cloudPush,Math.min(30000,3000*2**(CLOUD.retry78||0)));CLOUD.retry78=Math.min(4,(CLOUD.retry78||0)+1); }
+  } catch (e) { S0.cloudT = prev;if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return} CLOUD.state = "erro"; CLOUD.dirty = true; clearTimeout(CLOUD.timer);CLOUD.timer = setTimeout(cloudPush,Math.min(30000,3000*2**(CLOUD.retry78||0)));CLOUD.retry78=Math.min(4,(CLOUD.retry78||0)+1); }
   CLOUD.busy = false; renderCloud();
 }
 function cloudWatch() {   // avisa na hora quando a conta é aberta em outro aparelho
@@ -10614,7 +10614,7 @@ function grpTick() {
   grpBuild(); const side = $("side"); if (!side) return;
 
   GROUPS.forEach(G => { const w = $("grp_" + G.id); if (!w) return; const vis = G.ids.map(id => $(id)).filter(b => b && !b.classList.contains("hidden") && b.style.display !== "none");
-    w.style.display = vis.length ? "" : "none"; w.classList.toggle("hasdot", vis.some(b => b.querySelector(".dot"))); }); if(G.id==="shop")w.style.display="none";
+    w.style.display = vis.length ? "" : "none"; w.classList.toggle("hasdot", vis.some(b => b.querySelector(".dot"))); if(G.id==="shop")w.style.display="none"; });
 }
 setInterval(() => { try { grpTick(); } catch (e) {} }, 600);
 { const os40 = openSettings; openSettings = function () { os40.apply(this, arguments); const f = modalFn;
@@ -12083,13 +12083,13 @@ img.ui42{image-rendering:auto!important}
 
 
 function installSide43(side){
- if(TEST){const lab=document.createElement("button");lab.className="gbtn";lab.textContent="TESTES";lab.onclick=()=>{side.classList.remove("expanded43");labMenu43()};side.querySelector(".gcol").append(lab)} const arrow=document.createElement("button");arrow.id="fold43";side.append(arrow);
-const atlas=document.createElement("button");atlas.className="gbtn";atlas.innerHTML=icon("map")+"Mapa";atlas.onclick=()=>{toggle(false);map52()};side.querySelector(".gcol").prepend(atlas);
- const toggle=open=>{side.classList.toggle("expanded43",open);arrow.textContent=open?"›":"‹";arrow.setAttribute("aria-expanded",String(open));arrow.setAttribute("aria-label",open?"Recolher menu":"Abrir menu");if(!open)side.querySelectorAll(".open").forEach(e=>e.classList.remove("open"))};
- toggle(false);arrow.onclick=()=>toggle(!side.classList.contains("expanded43"));
- document.addEventListener("pointerdown",e=>{if(!side.contains(e.target))toggle(false)});
- document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
- side.addEventListener("click",e=>{if(e.target.closest(".sbtn"))toggle(false)});
+ const atlas=document.createElement("button");atlas.className="gbtn";atlas.innerHTML=icon("map")+"Mapa";atlas.onclick=()=>map52();side.classList.add("expanded43");edges82(side,atlas)
+
+
+
+
+
+
 }
 const style43=document.createElement("style");
 style43.textContent=`
@@ -14665,7 +14665,7 @@ function prefs52(){
 }
 function panorama52(on){
  if(on&&(placing||ATK||LE))return toast("Termine a ação atual para ocultar os controles.");
- if(on){closeModal();if($("side").classList.contains("expanded43"))$("fold43").click()}view52=on;document.body.classList.toggle("panorama52",on);clearTimeout(panorama52.timer);$("return52").classList.remove("quiet52");if(on)panorama52.timer=setTimeout(()=>$("return52").classList.add("quiet52"),3000);
+ if(on){closeModal();document.querySelectorAll(".grp.open").forEach(x=>x.classList.remove("open"))}view52=on;document.body.classList.toggle("panorama52",on);clearTimeout(panorama52.timer);$("return52").classList.remove("quiet52");if(on)panorama52.timer=setTimeout(()=>$("return52").classList.add("quiet52"),3000);
 }
 document.addEventListener("keydown",e=>{if(view52&&e.key==="Escape")panorama52(false)});
 cv.addEventListener("pointerup",e=>{if(view52&&downAt&&!moved){panorama52(false);downAt=null}},true);
@@ -16510,16 +16510,17 @@ function monster64(e,f){
 
 const T65={team:[],code:""},skill65={aldric:"Carga",lyra:"Chuva de flechas",brom:"Muralha",durgan:"Atordoar",sylwen:"Cura coletiva",grukk:"Fúria",orin:"Bola de fogo",vesper:"Emboscada",hilda:"Geada",zarek:"Erupção",corvin:"Drenar"};
 function trio65(){
- const ids=Object.keys(HEROES).filter(id=>S.heroes[id]);let t=T65.team=T65.team.filter(id=>ids.includes(id));
+ const ids=Object.keys(HEROES).filter(id=>S.heroes[id]);let t=T65.team=T65.team.filter(id=>ids.includes(id));if(!t.length&&!T65.loaded81){T65.loaded81=true;try{const v=JSON.parse(localStorage.getItem("ok.team81."+(CLOUD.uid||"local")));if(team48(v)&&v.every(id=>ids.includes(id)))t=T65.team=v}catch{}}
  const server=location.protocol==="http:"||(typeof trio48on==="function"&&trio48on()),ok=t.length===3;
- return `<div class="card"><button style="float:right" class="btn sm alt" onclick="manual55('trio')">Como jogar</button><h3>Trio real · Arena em tempo real</h3>
- <p>Escolha três heróis. Seu trio começa à esquerda. A coroa dourada indica quem você controla. Os losangos azuis indicam aliados e os triângulos vermelhos, rivais. Os outros dois lutam ao seu lado. Se você cair, assume o próximo sobrevivente. Ataque e esquiva livres. Especial de 6 s (cura de 8 s) e suprema de 18 s.</p>
- <div class="muted">Atributos equilibrados por herói · 2 min 30 s · Sem perda de tropas ou recursos</div>
- <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0">${[0,1,2].map((n)=>`<button class="btn sm ${n?'alt':''}" style="padding:7px 2px" onclick="captain65(${n})" ${t[n]?'':'disabled'}>${n?'' :icon("crown")}${t[n]?shortName(t[n]):"Vaga "+(n+1)}</button>`).join("")}</div>
+ return `<div class="card trio82"><button style="float:right" class="btn sm alt" onclick="manual55('trio')">Como jogar</button><h3>Trio real · Arena em tempo real</h3>
+ <p>A coroa marca quem você controla. Se cair, o próximo aliado vivo assume. Seu grupo começa à esquerda.</p>
+ <div class="muted">2 min 30 s · Sem perdas · Esquiva 0,85 s · Especial 7 s (cura 10 s) · Suprema 22 s</div>${preview81(t)}
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0">${[0,1,2].map((n)=>`<button class="btn sm ${n?'alt':''}" style="white-space:normal;overflow-wrap:anywhere;min-width:0;padding:7px 2px" onclick="captain65(${n})" ${t[n]?'':'disabled'}>${n?'' :icon("crown")}${t[n]?shortName(t[n]):"Vaga "+(n+1)}</button>`).join("")}</div>
  ${ok?"Toque no nome acima para mudar o líder.":ids.length<3?"Recrute pelo menos três heróis.":"Toque nos retratos para montar o trio."}
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin:10px 0">${ids.map(id=>`<button onclick="pick65('${id}')" style="color:#35203b;background:${t.includes(id)?'#bfe9c6':'#ffe8b8'};border:2px solid ${t.includes(id)?'#398b60':'#c3996e'};border-radius:9px;padding:4px 1px;cursor:pointer">${heroPic(id,49)}<br><b>${t.includes(id)?"✓ ":""}${shortName(id)}</b><br>${skill65[id]}<br><b>${ultimate66[id][0]}</b><br><small>${ultimate66[id][1]}</small></button>`).join("")}</div>
- ${server?`<div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn green" onclick="start65('quick')" ${ok?'':'disabled'}>Buscar partida</button><button class="btn" onclick="start65('private')" ${ok?'':'disabled'}>Criar sala</button></div>
- <div style="margin-top:10px"><input maxlength=6 placeholder="Código" value="${T65.code}" oninput="T65.code=this.value.toUpperCase().replace(/[^A-F0-9]/g,'')" style="font-size:17px;width:102px;padding:8px;text-transform:uppercase"><button class="btn sm" onclick="start65('join')" ${ok?'':'disabled'}>Entrar com código</button></div>`:`<p>Para jogar com outra pessoa, abra <b>Iniciar-rede.cmd</b> na pasta do ZIP extraído. Os dois jogadores devem acessar o mesmo servidor e modo pelo navegador. O progresso local deste arquivo fica separado.</p><a class="btn" href="http://127.0.0.1:8058/${TEST?TRIAL50?'conquista':'teste':'tutorial'}/index.html" target="_blank">Abrir no computador anfitrião</a>`}
+
+ ${server&&ok?`<div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn green" onclick="start65('quick')" ${ok?'':'disabled'}>Buscar partida</button><button class="btn" onclick="start65('private')" ${ok?'':'disabled'}>Criar sala</button></div>
+ <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:5px"><input maxlength=8 autocapitalize="characters" aria-label="Código de sala" placeholder="Código" value="${T65.code}" oninput="T65.code=this.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,6)" style="font-size:17px;width:102px;padding:8px;text-transform:uppercase"><button class="btn sm" onclick="start65('join')" ${ok?'':'disabled'}>Entrar com código</button></div>`:server?"":`<p>Conecte a conta Google e aguarde a sincronização para abrir a Arena online.</p>`}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(87px,1fr));gap:6px;margin:10px 0">${ids.map(id=>`<button onclick="pick65('${id}')" style="min-width:0;white-space:normal;overflow-wrap:anywhere;color:#35203b;background:${t.includes(id)?'#bfe9c6':'#ffe8b8'};border:2px solid ${t.includes(id)?'#398b60':'#c3996e'};border-radius:9px;padding:4px 1px;cursor:pointer">${heroPic(id,49)}<br><b>${t.includes(id)?"✓ ":""}${shortName(id)}</b><br>${role80(id)} · ${stats48[id][0]} PV<br>${skill65[id]}<br><b>${ultimate66[id][0]}</b><br><small>${ultimate66[id][1]}</small></button>`).join("")}</div>
  </div>`
 }
 function pick65(id){let t=T65.team,i=t.indexOf(id);if(i>=0)t.splice(i,1);else if(t.length<3&&S.heroes[id])t.push(id);else return toast("Remova um herói antes de trocar.");renderUI()}
@@ -16543,21 +16544,21 @@ const style65=document.createElement("style");style65.textContent=`
 #moves65 button:active img{transform:scale(.85)}
 @media(orientation:portrait){#duo65:not(.pc) #moves65{display:grid;grid-template-columns:repeat(2,1fr);right:5%;bottom:max(10px,calc((100dvh - 58.34vw)*.26 - 72px))}#duo65:not(.pc) #moves65 button{width:clamp(64px,19vw,98px)}#duo65 canvas{width:100%;margin-top:-6vh}#moves65{bottom:10%;right:2%}#pad65{bottom:9%}}
 `;document.head.append(style65);
-function leave65(g){
+function leave65(g,again){
  if(T65.g!==g)return;T65.g=null;g.off.abort();g.el.remove();cancelAnimationFrame(g.raf);
  fetch("./trio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sid:g.sid,op:"leave",code:g.data?.code}),keepalive:true}).catch(()=>{});
- openArena()
+ if(again)start65(g.kind==="quick"?"quick":"private");else openArena()
 }
 function start65(kind){
  if(T65.g||T65.team.length!==3||T65.team.some(id=>!S.heroes[id]))return;
  if(kind==="join"&&T65.code.length!==6)return fail("Digite o código de seis caracteres.");
- closeModal();
+ try{localStorage.setItem("ok.team81."+(CLOUD.uid||"local"),JSON.stringify(T65.team))}catch{} closeModal();
  let el=document.createElement("div"),off=new AbortController(),g=T65.g={el,off,sid:Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,"0")).join(""),seq:0,keys:{},pos:[],kind,at:performance.now()};
  el.id="duo65";el.className=matchMedia("(pointer:fine)").matches?"pc":"";
  el.innerHTML=`<canvas width=960 height=560></canvas><div id="bar65"><b style="color:#7de6ff"></b><span></span><b style="color:#ff9285"></b><button class="btn sm alt">Sair</button></div><div id="hint65"></div><div id="life65" style="position:absolute;top:max(46px,9%);left:12%;right:12%;display:flex;justify-content:space-between;pointer-events:none"></div><div id="pad65"><i></i></div><div id="moves65"><button></button><button></button><button></button><button></button></div><div class="menu65">Conectando…</div>`;
  document.body.append(el);
  const bind=(o,k,fn)=>o.addEventListener(k,fn,{signal:off.signal,capture:true}),quit=()=>leave65(g);
- g.c=el.firstChild.getContext("2d");g.menu=el.lastChild;g.menu.onclick=e=>{if(e.target.closest("button")&&!e.target.closest("[data-copy68]"))quit()};
+ g.c=el.firstChild.getContext("2d");g.menu=el.lastChild;g.menu.onclick=e=>{if(e.target.closest("[data-again81]"))return leave65(g,true);if(e.target.closest("button")&&!e.target.closest("[data-copy68]"))quit()};
  $("bar65").lastChild.onclick=()=>{if(!g.data?.tick||g.data.w!=null||g.confirm>performance.now())return quit();g.confirm=performance.now()+2500};
  const pad=$("pad65"),move=e=>{
  let b=pad.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5,l=Math.max(.34,Math.hypot(x,y));
@@ -16574,16 +16575,16 @@ function start65(kind){
  if(!k)return;e.stopImmediatePropagation();e.preventDefault();el.className="pc";
  if(ev==="keydown"){if(e.repeat)return;if(k==="esc")$("bar65").lastChild.click();else press(k)}else g.keys[k]=0
  });
- bind(window,"blur",()=>{g.keys={};g.x=g.y=0});
+ bind(window,"blur",()=>clear81(g));bind(document,"visibilitychange",()=>{if(document.hidden)clear81(g)});
  bind(window,"pagehide",e=>{if(!e.persisted)quit()});
  loop65(g);sync65(g)
 }
 async function sync65(g){
  if(T65.g!==g)return;
- let start=performance.now(),d=g.data,k=d?.pause74?{}:g.keys;if(d?.pause74){g.j=g.k=g.l=g.r=false;g.x=g.y=0}let body=d?{op:"sync",seq:++g.seq,code:d.code,x:(d.side?-1:1)*(g.x||((k.d||0)-(k.a||0))),y:g.y||((k.s||0)-(k.w||0)),j:!!(g.j||k.j),l:g.l,k:g.k,r:g.r}:{op:"play",kind:g.kind,code:T65.code,team:T65.team,name:S.arena.name||heroName()};
+ let start=performance.now(),d=g.data,k=d?.pause74?{}:g.keys;if(d?.pause74)clear81(g);let body=d?{op:"sync",seq:++g.seq,code:d.code,x:(d.side?-1:1)*(g.x||((k.d||0)-(k.a||0))),y:g.y||((k.s||0)-(k.w||0)),j:!!(g.j||k.j),l:g.l,k:g.k,r:g.r}:{op:"play",kind:g.kind,code:T65.code,team:T65.team,name:S.arena.name||heroName()};
  g.j=g.l=g.k=g.r=false;
  try{
- let r=await fetch("./trio",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(2600),body:JSON.stringify({...body,sid:g.sid})});
+ let r=await waitRoom82(fetch("./trio",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(21000),body:JSON.stringify({...body,sid:g.sid})}),g);
  if(T65.g!==g)return;if(r.status===404)throw Error("Servidor incompatível");
  let a=await r.json();if(T65.g!==g)return;
  if(a.error){g.menu.hidden=false;g.menu.innerHTML=escH(a.error)+'<br><button class="btn">Voltar à Arena</button>';return}
@@ -16594,11 +16595,11 @@ async function sync65(g){
  }
  g.data=a;g.at=performance.now();
  if(a.w!=null){
- let msg=a.names.length<2?"Sala encerrada":a.w<0?"Empate":a.w===a.side?"Vitória!":"Derrota";
- g.menu.hidden=false;g.menu.innerHTML='<strong>'+msg+'</strong>'+escH(a.reason)+'<p>Partida amistosa · Sem perdas</p><button class="btn">Voltar à Arena</button>';return}
- if(a.names.length===1){if(!g.menu.querySelector("button"))g.menu.innerHTML=(g.kind==="quick"?"Buscando outro jogador…":"Compartilhe o código da sala")+code68(a.code)+"<br>Mesmo servidor e modo de jogo.<br><button class='btn sm alt'>Cancelar</button>"}
+ let msg=a.names.length<2?"Sala encerrada":a.w<0?(a.reason==="Tempo esgotado"?"Empate":"Sem resultado"):a.w===a.side?"Vitória!":"Derrota";
+ finish81(g,a,msg);return}
+ if(a.names.length===1){if(!g.menu.querySelector("button"))g.menu.innerHTML=(g.kind==="quick"?"Buscando outro jogador…":"Compartilhe o código da sala")+code68(a.code)+"<br>A sala expira em 3 min. Aguarde com a tela aberta.<br><button class='btn sm alt'>Cancelar</button>"}
  else g.menu.hidden=true
- }catch(e){if(T65.g!==g)return;if(performance.now()-g.at>24000){g.menu.hidden=false;g.menu.innerHTML='Sem conexão. Volte à Arena para tentar novamente.<br><button class="btn">Voltar</button>';return}}
+ }catch(e){if(T65.g!==g)return;if(performance.now()-g.at>24000||e.timeout82){g.menu.hidden=false;g.menu.innerHTML='Sem conexão. Volte à Arena para tentar novamente.<br><button class="btn">Voltar</button>';return}}
  setTimeout(()=>sync65(g),g.data?.names.length===2?Math.max(8,50-(performance.now()-start)):450)
 }
 function loop65(g){
@@ -16619,10 +16620,10 @@ function loop65(g){
  if(g.bars!==bars){$("life65").innerHTML=bars;g.bars=bars}
  }
  let hint=now-g.at>1600?"Reconectando…":a.left>150?"Prepare-se · "+(a.left-150):g.change>now?"Controle transferido para "+shortName(me.id):shortName(me.id)+" · "+me.hp+"/"+me.max;
- if(a.pause74)hint="Reconectando · combate pausado";
+ if(a.pause74){g.pause81??=now;hint="Reconectando · pausa · "+Math.max(0,20-Math.floor((now-g.pause81)/1000))+" s"}
  else if(me.rip)hint="Esquiva perfeita · contra-ataque!";
  else if(me.combo)hint+=" · Combo "+me.combo+"/3";
- set($("hint65"),hint);
+ if(!a.pause74)g.pause81=null; set($("hint65"),hint);
  let view=g.c.canvas;
  if(innerHeight>innerWidth){
  const living=a.u.filter(u=>u.hp).map(u=>u.x),lo=Math.min(...living,me.x),hi=Math.max(...living,me.x);
@@ -17251,7 +17252,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "80";
+const BUILD_ID = "82";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17424,26 +17425,26 @@ hall58 = async function (op = "read", arg = "", quiet = false) {
     if (op === "score" && $("score59")) $("score59").textContent = "Pontuação disponível só no site, com a conta Google.";
     return toast("A Fortaleza online funciona no site do jogo, com a conta Google conectada.", "shield");
   }
-  if (waiting58) return; waiting58 = true;
+  if (waiting58) return; waiting58 = true;const social82=CLOUD.uid,save82=S;
   try {
-    if (op === "gift") { const [to, unit] = arg.split("-"); if (!(S.army[unit] > 0)) throw Error("Treine essa tropa antes."); op = "donate"; arg = { unit, to }; }
+    if (op === "gift") { const [to, unit] = arg.split("-"); if(!Object.hasOwn(U,unit)||!(S.army[unit]>0)) throw Error("Treine essa tropa antes."); op = "donate"; arg = { unit, to }; }
     if (op === "invest" && CUR !== "home") throw Error("Invista em Aurenhal."); if (op === "invest" && !(S.res.pedra >= 100)) throw Error("São necessárias 100 pedras.");
     if ((op === "visit" || op === "duel" || op === "war" || op === "copy62") && (CUR !== "home" || raidAnim || ATK || BT || DG.on || LE)) throw Error("Volte a Aurenhal fora de combate.");
     const village = homeBlds().filter(b => b.lvl > 0).map(b => b.type === "posto" && b.hero ? [b.type, b.x, b.y, b.lvl, b.hero] : [b.type, b.x, b.y, b.lvl]);
     let data;
     try { data = await soc47run(op, arg, heroName(), village); SOC47.state = ""; }
     catch (e) { if (!/permission|unavailable|offline|network|deadline/i.test(String(e.code || e.message))) throw e; SOC47.state = soc47err(e); throw Error(SOC47.state); }
-    soc47watch();
+    if(CLOUD.uid!==social82||S!==save82||CLOUD.paused)return;    soc47watch();
     if (op === "score") { if ($("score59")) $("score59").textContent = "Estrelas registradas."; return; }
     if (op === "donate") S.army[arg.unit] = Math.max(0, S.army[arg.unit] - 1);
     if (op === "invest") S.res.pedra -= 100;
     S.alliance59 = { troops: data.me.troops, banner: data.group?.banner || 0, crest: data.group?.crest || 0 };
     save(); if (data.visit) return launch59(data.visit, op, data);
     const d = data, g = d.group, E = escHtml;
-    const btn = (s, o, k = "", a = "alt") => `<button class="btn sm ${a}" onclick="hall58('${o}',${k === "input" ? "$('entry58').value" : "'" + k + "'"})">${s}</button>`;
+    const btn = (s,o,k="",a="alt")=>`<button class="btn sm ${a}" data-v82="${E(String(k))}" onclick="hall58('${o}',${k==="input"?"$('entry58').value":"this.dataset.v82"})">${s}</button>`;
     const entry = (l, n, s, o) => `<div style="display:flex;gap:6px"><input style="background:#fff!important;color:#291a36!important;min-width:0;width:100%;padding:8px;font:16px Segoe UI;border:2px solid #815442;border-radius:8px;user-select:text" id="entry58" placeholder="${l}" maxlength="${n}">${btn(s, o, "input", "green")}</div>`;
     const line = (x, b = "") => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #98663950"><span style="flex:1;min-width:96px;overflow-wrap:anywhere">${x}</span>${b}</div>`;
-    const people = (a, fn) => a.map(p => line(E(p.name) + "<br><small>#" + p.id + "</small>", fn(p))).join("");
+    const people = (a, fn) => a.map(p => line(E(p.name) + "<br><small>#" + E(String(p.id)) + "</small>", fn(p))).join("");
     let h = `<div class="card" style="background:linear-gradient(110deg,#122037,#24465b)!important;color:#fff4cd!important"><div class="row">${thumb47("guildhall")}<div><b>${E(d.me.name)}</b><br><span style="user-select:all;font:bold 17px monospace;color:#ffda83">#${d.id}</span> <button class="btn sm" onclick="copy60('${d.id}')">Copiar ID</button><br>${SOC47.state ? E(SOC47.state) : SOC47.offMe ? "Online · sincronizado" : "Online"}</div></div>${btn("Atualizar", "read")}</div><div class="row" style="margin:10px 0"><button class="btn sm ${tab58 === "guild" ? "green" : "alt"}" onclick="tab58='guild';hall58()">Guilda</button><button class="btn sm ${tab58 === "friends" ? "green" : "alt"}" onclick="tab58='friends';hall58()">Amigos (${d.requests.length})</button></div>`;
     if (tab58 === "friends") {
       h += entry("ID do jogador", 12, "Adicionar", "ask") + "<div class=card><b>Pedidos recebidos</b>" + (people(d.requests, p => btn("Aceitar", "accept", p.id, "green") + btn("Recusar", "ignore", p.id)) || " · 0") + "<p>Enviados</p>" + (people(d.sent, p => btn("Cancelar", "cancel", p.id)) || "Nenhum pedido pendente.") + "</div><div class=card>Amigos" + (people(d.friends, p => btn("Copiar layout", "copy62", p.id) + btn("Visitar", "visit", p.id) + btn("Amistoso", "duel", p.id) + btn("Remover", "remove", p.id)) || " · 0") + "</div>";
@@ -17584,7 +17585,7 @@ function pack48(m) {
     u: m.u.map(e => ({ id: e.id, i: e.i, side: e.side, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, max: e.max, face: e.face, cd: r(e.cd), skill: r(e.skill), ult:r(e.ult||0),rip:r(e.rip||0),combo:e.chain?e.combo:0, dash: r(e.dash), guard: r(e.guard), inv: r(e.inv), slow: r(e.slow), stun: r(e.stun), swing: r(e.swing), flash: r(e.flash), mv: e.mv })),
     fx: m.fx.map(f => ({ x: Math.round(f.x), y: Math.round(f.y), c: f.c, r: f.r, t: f.t })), shots: m.shots.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), side: b.side, vx: Math.round(b.vx), vy: Math.round(b.vy), d: b.d, col: b.col, life: b.life })), t: now48() };
 }
-function unpack48(s, code) { return { ...s, code, side: 1, w: s.w === -9 ? null : s.w, u: s.u || [], fx: s.fx || [], shots: s.shots || [], names: s.names || [], lead: s.lead || [0, 3] }; }
+function unpack48(s, code) { return { ...s, code, side: 1, w: s.w === -9 ? null : s.w, u:s.u.map(x=>({...x})),fx:(s.fx||[]).map(x=>({...x})),shots:(s.shots||[]).map(x=>({...x})), names: s.names || [], lead: s.lead || [0, 3] }; }
 function code48() { return Array.from(crypto.getRandomValues(new Uint8Array(3)), n => n.toString(16).padStart(2, "0")).join("").toUpperCase(); }
 async function host48(sess, q, quick) {
   const db = await trio48db(), uid = CLOUD.uid, name = String(q.name || "Viajante").slice(0, 20);
@@ -17592,7 +17593,7 @@ async function host48(sess, q, quick) {
   for (let i = 0; i < 8 && !ref; i++) {
     code = code48(); const r = db.ref("trio/rooms/" + code);
     const res = await r.transaction(cur => cur ? undefined : { host: uid, hn: name, q: quick ? 1 : 0, st: "wait", born: firebase.database.ServerValue.TIMESTAMP, hb: firebase.database.ServerValue.TIMESTAMP });
-    if (res.committed) ref = r;
+    if(res.committed){if(!actor82(sess)){r.remove().catch(()=>{});throw Error("Busca cancelada.")}ref=r}
   }
   if (!ref) throw Error("Servidor cheio. Tente de novo.");
   const m = { code, quick, p: [{ key: "h", name, at: Date.now(), seq: 0, lead: 0, input: {} }], u: [], born: Date.now(), start: 0, fx: [], shots: [], tick: 0, w: null };
@@ -17602,13 +17603,13 @@ async function host48(sess, q, quick) {
   const on = (path, fn) => { const r = ref.child(path); r.on("value", fn); sess.offs.push(() => r.off("value", fn)); };
   on("g", s => {
     const g = s.val(); if (!g || m.p.length > 1 || m.w != null) return;
-    if (!team48(g.t) || g.uid === uid) { end48(m, -1, "Equipe inválida"); return; }
+    if (!team48(g.t) || typeof g.uid!=="string"||!g.uid||g.uid === uid) { end48(m, -1, "Equipe inválida"); return; }
     m.p.push({ key: "g", name: String(g.n || "Viajante").slice(0, 20), at: Date.now(), seq: 0, lead: 3, input: {} });
     units48(m, g.t, 1); m.start = Date.now() + 3000; ref.update({ st: "play", q: 0 });
   });
   on("in", s => {
     const v = s.val(), p = m.p[1]; if (!v || !p || m.w != null) return;
-    if (Number.isSafeInteger(v.seq) && v.seq > p.seq) {
+    if (Number.isSafeInteger(v.seq) && v.seq > p.seq && v.seq-p.seq<=1024 && ["x","y"].every(k=>Number.isFinite(v[k]))&&["j","k","l","r"].every(k=>v[k]==null||typeof v[k]==="boolean")) {
       p.seq = v.seq; p.at = Date.now();
       const n = k => Number.isFinite(v[k]) ? Math.max(-1, Math.min(1, v[k])) : 0;
       p.input = { x: n("x"), y: n("y"), j: !!v.j, r:p.input.r||!!v.r,k: p.input.k || !!v.k, l: p.input.l || !!v.l };
@@ -17623,15 +17624,15 @@ function send74(s,key,payload){
  const ch=(s.channels74??={})[key]??={};
  if(ch.busy){ch.next=payload;return}
  ch.busy=true;
- s.ref.child(key).set(payload).catch(()=>{s.err74=Date.now()}).finally(()=>{
+ s.ref.child(key).set(payload).then(()=>{s.err74=0}).catch(()=>{s.err74=Date.now()}).finally(()=>{
  ch.busy=false;const v=ch.next;ch.next=null;
  if(v&&!s.stopped)send74(s,key,v)
  })
 }
 function tick48(sess) {
-  const m = sess.m, now = Date.now();
+  const m = sess.m, now = Date.now(); if(sess.stopped)return;if(!actor82(sess))return stop48(sess);
   if (m.w == null) {
-    const gap=m.p.some(p=>now-p.at>1800)||TRIO48.online===false;
+    const gap=m.p.some(p=>now-p.at>1800)||TRIO48.online===false||sess.err74>now-1500;
  if(m.start&&gap){
  if(!m.pausedAt){m.pausedAt=now;for(const p of m.p)p.input={}}
  if(now-m.pausedAt<20000){
@@ -17640,7 +17641,7 @@ function tick48(sess) {
  end48(m,-1,"Conexão interrompida · sem resultado"); 
  }else if(m.pausedAt){m.start+=now-m.pausedAt;m.pausedAt=0;for(const p of m.p)p.input={}}
  const gone = m.p.findIndex(p => now - p.at > 22000);
-    if (gone >= 0 || !m.start && now - m.born > 180000) end48(m, m.start ? 1 - gone : -1, m.start ? "Desconexão" : "Sala expirada");
+    if (m.w==null&&(gone >= 0 || !m.start && now - m.born > 180000)) end48(m, m.start ? 1 - gone : -1, m.start ? "Desconexão" : "Sala expirada");
     else if (m.w==null && m.start && now >= m.start) {
       if (now >= m.start + 150000) { let score = m.u.reduce((n, e) => n + (1 - e.side * 2) * e.hp / e.max, 0); end48(m, Math.abs(score) < .0001 ? -1 : score > 0 ? 0 : 1, "Tempo esgotado"); }
       else step48(m);
@@ -17659,18 +17660,18 @@ function stop48(sess, wait) {
   if (sess.stopped) return; sess.stopped = true;
   clearInterval(sess.timer); (sess.offs || []).forEach(f => f());
   if (sess.role === "host" && sess.ref) sess.ref.update({ st: "end", q: 0 }).catch(() => {});
-  if (sess.role === "host" && sess.ref) setTimeout(() => sess.ref.remove().catch(() => {}), wait || 0);
-  setTimeout(() => TRIO48.sess.delete(sess.sid), 20000);
+  if (sess.role === "host" && sess.ref) setTimeout(() => sess.ref.transaction(room=>room&&room.host===sess.owner82&&room.st==="end"?null:undefined).catch(()=>{}),wait||500);
+  setTimeout(() => TRIO48.sess.get(sess.sid)===sess&&TRIO48.sess.delete(sess.sid), 20000);
 }
 async function guest48(sess, q, code, ref) {
   const uid = CLOUD.uid, name = String(q.name || "Viajante").slice(0, 20);
   const res = await ref.child("g").transaction(cur => cur ? undefined : { uid, n: name, t: q.team });
-  if (!res.committed) throw Error("Sala ausente, encerrada ou cheia.");
+  if (!res.committed) throw Error("Sala ausente, encerrada ou cheia."); if(!actor82(sess)){ref.child("bye").set(true).catch(()=>{});throw Error("Busca cancelada.")}
   Object.assign(sess, { role: "guest", code, ref, s: null, sAt: 0, seq: 0, hold: {} });
-  const r = ref.child("s"), fn = v => { const s = v.val(); if (s&&(!sess.s||s.tick>=sess.s.tick)&&s.u?.length===6&&s.lead?.length===2&&s.u.every((u,i)=>u.i===i&&Object.hasOwn(stats48,u.id)&&Number.isFinite(u.hp)&&u.hp>=0&&u.hp<=u.max)&&s.lead.every((j,i)=>s.u[j]?.side===i)) { sess.s = s; sess.sAt = Date.now(); } };
+ const r=ref.child("s"),fn=v=>{const s=v.val();if(!sess.stopped&&frame82(s,sess.s,q.team)){sess.s=s;sess.sAt=Date.now()}};
   r.on("value", fn); sess.offs = [() => r.off("value", fn)];
-  for (let i = 0; i < 60 && !(sess.s && (sess.s.names || []).length === 2); i++) await new Promise(ok => setTimeout(ok, 100));
-  if (!sess.s) { stop48(sess); throw Error("A sala não respondeu. Peça um código novo."); }
+  for (let i = 0; !sess.stopped && i < 60 && !(sess.s && (sess.s.names || []).length === 2); i++) await new Promise(ok => setTimeout(ok, 100));
+  if (!sess.s||sess.stopped) { halt82(sess); throw Error("A sala não respondeu. Peça um código novo."); }
 }
 async function trio48(q) {
   const sid = String(q.sid || "");
@@ -17678,36 +17679,36 @@ async function trio48(q) {
   let sess = TRIO48.sess.get(sid);
   if (q.op === "leave") {
     if (!sess || q.code && q.code !== sess.code) return {};
-    if (sess.role === "host") { const m = sess.m; end48(m, m.p.length === 1 ? -1 : 1, "Desistência"); tick48(sess); }
+    if(!sess.role){stop48(sess);return {}} if(sess.stopped)return {};if (sess.role === "host") { const m = sess.m; end48(m, m.p.length === 1 ? -1 : 1, "Desistência"); tick48(sess); }
     else { sess.ref.child("bye").set(true).catch(() => {}); stop48(sess); }
     return {};
   }
   if (q.op === "play" && !sess) {
     if (!team48(q.team) || q.team.some(id => !S.heroes[id])) throw Error("Escolha três heróis diferentes.");
-    sess = { sid }; TRIO48.sess.set(sid, sess);
+    sess = {sid,owner82:CLOUD.uid}; TRIO48.sess.set(sid, sess);
     try {
-      const db = await trio48db();
+      const db = await trio48db(); if(!actor82(sess)||!["join","private","quick"].includes(q.kind))throw Error("Busca interrompida.");
       if (q.kind === "join") {
         const code = String(q.code || "").toUpperCase();
         if (!/^[0-9A-F]{6}$/.test(code)) throw Error("Digite o código de seis caracteres.");
         const ref = db.ref("trio/rooms/" + code), room = (await ref.once("value")).val();
-        if (!room || room.st !== "wait" || room.g || now48() - (room.hb || 0) > 15000) throw Error("Sala ausente, encerrada ou cheia.");
+        if (!room||room.st!=="wait"||room.g||!Number.isFinite(room.hb)||Math.abs(now48()-room.hb)>15000) throw Error("Sala ausente, encerrada ou cheia.");
         if (room.host === CLOUD.uid) throw Error("Essa sala é sua. Entre com outra conta.");
         await guest48(sess, q, code, ref);
       } else {
         let joined = false;
         if (q.kind === "quick") {
-          const list = (await db.ref("trio/rooms").orderByChild("q").equalTo(1).limitToFirst(20).once("value")).val() || {};
-          for (const [code, room] of Object.entries(list)) {
-            if (room.st !== "wait" || room.g || room.host === CLOUD.uid || now48() - (room.hb || 0) > 6000) continue;
-            try { await guest48(sess, q, code, db.ref("trio/rooms/" + code)); joined = true; break; } catch (e) {}
+          const list = (await db.ref("trio/rooms").orderByChild("q").equalTo(1).limitToFirst(60).once("value")).val() || {};
+          for (const [code, room] of Object.entries(list).filter(([c,r])=>waiting81(r,c,6500)).sort((a,b)=>b[1].hb-a[1].hb).slice(0,4)) {
+            if(!actor82(sess))throw Error("Busca interrompida.");
+            try { await guest48(sess, q, code, db.ref("trio/rooms/" + code)); joined = true; break; } catch (e) {if(sess.role||sess.stopped)throw e}
           }
         }
-        if (!joined) await host48(sess, q, q.kind === "quick");
+        if(!actor82(sess))throw Error("Busca interrompida.");if (!joined) await host48(sess, q, q.kind === "quick");
       }
-    } catch (e) { TRIO48.sess.delete(sid); throw e; }
+    } catch (e) { if(!sess.stopped)halt82(sess);TRIO48.sess.delete(sid); throw e; }
   }
-  if (!sess) throw Error("Sala encerrada. Volte à Arena.");
+  if (!sess) throw Error("Sala encerrada. Volte à Arena."); if(sess.owner82!==CLOUD.uid||CLOUD.paused||q.op==="sync"&&q.code!==sess.code){stop48(sess);throw Error("Sessão alterada. Volte à Arena.")}
   if (sess.role === "host") { const m = sess.m; m.p[0].at = Date.now();
     if (q.op === "sync" && Number.isSafeInteger(q.seq) && q.seq > m.p[0].seq) {
       const p = m.p[0], n = k => Number.isFinite(q[k]) ? Math.max(-1, Math.min(1, q[k])) : 0;
@@ -17717,12 +17718,12 @@ async function trio48(q) {
   }
   // Convidado: envia só a intenção. Especial e esquiva ficam marcados por 250 ms para não se perderem.
   if (q.op === "sync" && !sess.stopped && TRIO48.online!==false) {
-    const h = sess.hold, t = Date.now();
+    const t=Date.now();if(sess.s.pause74||t-sess.sAt>1800)sess.hold={};const h=sess.hold;
     if(q.r)h.r=t+250;if (q.k) h.k = t + 250; if (q.l) h.l = t + 250;
     send74(sess,"in",{ seq: ++sess.seq, x: Number(q.x) || 0, y: Number(q.y) || 0, j: !!q.j, r:h.r>t, k: !!q.k || h.k > t, l: !!q.l || h.l > t });
   }
   const v = unpack48(sess.s, sess.code);
-  if(v.w==null&&Date.now()-sess.sAt>1800)v.pause74=true;
+  if(v.w==null&&(Date.now()-sess.sAt>1800||TRIO48.online===false||sess.err74>Date.now()-1500))v.pause74=true;
  if(v.w==null&&Date.now()-sess.sAt>24000){v.w=-1;v.reason="Conexão interrompida · sem resultado"}
   if (v.w != null) stop48(sess);
   return v;
@@ -17818,6 +17819,150 @@ function report80(){
 }
 
 const css76=document.createElement("style");css76.textContent=":root{\n --l76:max(var(--space76),env(safe-area-inset-left,0px),var(--native0,0px));\n --r76:max(var(--space76),env(safe-area-inset-right,0px),var(--native2,0px));\n --t76:max(calc(var(--space76)*.55),env(safe-area-inset-top,0px),var(--native1,0px));\n --b76:max(calc(var(--space76)*.55),env(safe-area-inset-bottom,0px),var(--native3,0px))\n}\nhtml body #hud-top{padding:var(--t76) var(--r76) 3px var(--l76)!important}\nhtml body #side{right:var(--r76)!important}\nhtml body #quest.box{left:max(6px,var(--l76))!important}\nhtml body #hud-bot{padding-inline:var(--l76) var(--r76)!important;padding-bottom:max(5px,var(--b76))!important}\nhtml body :is(#camp,#battle,#modal,#gate){padding:var(--t76) var(--r76) var(--b76) var(--l76)!important;box-sizing:border-box}\nhtml body #modal .sheet{max-height:calc(97dvh - var(--t76) - var(--b76))!important;max-width:calc(96vw - var(--l76) - var(--r76))!important}\nhtml body #dg #dgTop{inset:max(8px,var(--t76)) var(--r76) auto var(--l76)!important}\nhtml body #dg .dgB{margin-right:var(--r76);margin-bottom:var(--b76)}\nhtml body #gbar{max-width:calc(97vw - var(--l76) - var(--r76));margin-left:calc((var(--l76) - var(--r76))*.5)}\nhtml body #gbar[style*=\"top: 6px\"]{top:max(6px,var(--t76))!important}\nhtml.mobile76 body #hud-top #res{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))!important;display:grid!important;gap:3px!important}\nhtml.mobile76 body #hud-top #res .rp{min-width:0!important;padding:2px!important;font:700 11px monospace!important}\nhtml.mobile76 body #quest.box{font:600 12px/1.2 system-ui!important;max-width:min(60vw,240px)!important;padding:4px 7px!important;gap:4px!important;animation:none!important}\nhtml.mobile76 body #quest.box b{font:700 9px/1.1 system-ui!important}\nhtml.mobile76 body #quest.box img{width:19px;height:19px}\nhtml.mobile76 body #modal #mbody .yard47>.muted{color:#453024!important;font:600 14px/1.15 system-ui!important}\nhtml.mobile76 body #modal #mbody .yard47{max-width:100%;overflow:clip}\nhtml.mobile76 body #modal #mbody .yard47 .grid{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))!important;gap:6px!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47{min-width:0!important}\nhtml.mobile76 body #hud-bot .rbtn{min-width:0!important;max-width:19%;font-size:clamp(7px,2vw,10px)!important}\nhtml.mobile76 body #hud-bot .rbtn .c{max-width:100%;height:clamp(32px,9vw,43px)!important}\nhtml.mobile76 body #hud-bot .rbtn .c img{max-width:100%;max-height:100%;object-fit:contain}\nhtml.mobile76 body #hud-bot{gap:4px!important}\nhtml.mobile76 body #gbar{font:600 14px/1.24 system-ui;padding:4px 7px}\nhtml.mobile76 body #gbar .gpic{width:38px;height:38px;flex:none}\nhtml body #modal #mbody .bag76{color:#352331;margin:6px 0 10px;font:600 14px/1.4 system-ui}\n.bag76 summary{cursor:pointer;padding:5px}\n@media(max-height:540px){\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .pic{height:56px!important;min-height:0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .pic>*{max-height:54px!important;width:auto!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 h3{font:700 14px/1.05 system-ui!important;margin:3px 0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .cost{font-size:11px!important;margin:2px 0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .muted{font:13px/1.05 system-ui!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .btn{min-height:32px!important;padding:3px!important;margin:2px 0!important}\nhtml.mobile76 body #hud-bot .rbtn .c{height:32px!important}\nhtml.mobile76 body #hud-bot .rbtn .c img{width:auto!important}\nhtml.mobile76 body #camp .sheet-head,html.mobile76 body #modal .sheet-head{min-height:36px!important;padding:3px 6px!important}\n}\n\r\nhtml.mobile76 body #quest.box:not(.done) b{color:#ffd784!important}\nhtml.mobile76 body #hud-top .r1{flex-wrap:wrap!important}\nhtml.mobile76 body #hud-top .r1 #iGear{margin-left:auto!important}\nhtml.mobile76 body #hud-top #res{width:100%!important;min-width:0!important}\nhtml.mobile76 body #hud-top #res .rp .ico img{max-width:19px!important;max-height:19px!important}\nhtml.mobile76 body #hud-bot .rbtn{min-height:46px!important;min-width:min(15vw,58px)!important}\n@media(max-width:600px){\nhtml.mobile76 body #hud-top #res{grid-template-columns:repeat(auto-fit,minmax(69px,1fr))!important}\n}\r\nhtml body #hud-top#hud-top{\n --ink78:0 1px 2px #100d19,1px 0 #171220,-1px 0 #171220,0 -1px #171220,0 2px 3px #000;\n --unit78:clamp(23px,3.9vh,31px);\n position:fixed;inset:0 0 auto;display:block!important;background:none!important;box-shadow:none!important;border:0!important;pointer-events:none;padding:max(6px,var(--t76)) max(9px,var(--r76)) 0 max(9px,var(--l76))!important;\n}\nhtml body #hud-top#hud-top .r1{\n display:flex!important;align-items:center!important;width:fit-content!important;gap:clamp(6px,1.6vw,18px)!important;flex:none!important;margin:0!important;flex-wrap:nowrap!important;pointer-events:none\n}\nhtml body #hud-top#hud-top .r1>*{pointer-events:auto}\nhtml body #hud-top#hud-top :is(.pill,.rp,#crew62,#iGear,.kname){\n border:0!important;background:none!important;box-shadow:none!important;color:#fff7da!important;text-shadow:var(--ink78)!important;font:800 clamp(12px,1.55vw,15px)/1.1 system-ui!important;white-space:nowrap;letter-spacing:.1px;padding:0!important;min-width:0!important\n}\nhtml body #hud-top#hud-top .r1 .xpwrap{flex:none!important;min-width:0!important;display:flex;gap:12px;align-items:center;pointer-events:none}\nhtml body #hud-top#hud-top .r1 #crew62{position:static!important;display:flex!important;transform:none!important;height:30px;pointer-events:auto}\nhtml body #hud-top#hud-top .xpbar,html body #hud-top#hud-top #res .cap{display:none!important}\nhtml body #hud-top#hud-top .kname{max-width:19vw;overflow:hidden;text-overflow:ellipsis;padding:2px!important}\nhtml body #hud-top#hud-top #lv{font-size:12px!important;width:32px!important;height:32px!important}\nhtml body #hud-top#hud-top .r1 .pill{display:flex;gap:3px;align-items:center;height:29px}\nhtml body #hud-top#hud-top .r1 .pill img{width:18px!important;height:18px!important}\nhtml body #hud-top#hud-top #iGear{margin:0!important;width:32px!important;height:32px!important}\nhtml body #hud-top#hud-top #res{\n position:absolute;top:max(7px,var(--t76));right:max(10px,var(--r76));display:grid!important;grid-template-columns:auto!important;gap:0 10px!important;grid-auto-rows:var(--unit78);margin:0!important;width:max-content!important;min-width:0!important;pointer-events:none;background:none!important\n}\nhtml body #hud-top#hud-top #res .rp{\n display:flex!important;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:5px!important;margin:0!important;padding:0!important;cursor:pointer;pointer-events:auto;animation:none!important;\n font-variant-numeric:tabular-nums!important\n}\nhtml body #hud-top#hud-top #res .rp :is(.ico,.ico img){height:19px!important;width:19px!important;flex:none!important}\nhtml body #hud-top#hud-top #res .rp.full>div{color:#ffda78}\nhtml body #hud-top#hud-top img{filter:drop-shadow(0 1px 1px #140f1d)!important}\nhtml body #quest#quest.box,html body #quest#quest.box.done{\n background:none!important;border:0!important;box-shadow:none!important;animation:none!important;color:#fff6d7!important;text-shadow:0 1px 2px #111,1px 0 #191327,-1px 0 #191327,0 -1px #191327,0 2px 4px #100d16!important;max-width:min(225px,53vw)!important;font:750 13px/1.15 system-ui!important;padding:1px 3px!important\n}\nhtml body #quest#quest.box b,html body #quest#quest.box.done b{color:#ffe299!important;font:900 10px/1.2 system-ui!important}\nhtml body #quest#quest.box.done b{color:#89ff95!important}\nhtml body #quest#quest.box img{width:20px;height:20px;filter:drop-shadow(0 1px 2px #24172b)}\nhtml body #hud-bot#hud-bot{background:none!important}\nhtml body #hud-bot#hud-bot .rbtn{text-shadow:0 1px 2px #000,1px 0 #171220,-1px 0 #171220,0 -1px #171220!important}\n@media(max-width:820px){html body #hud-top#hud-top .kname{display:none!important}}\n@media(max-width:620px){\n html body #hud-top#hud-top .r1{display:grid!important;grid-template-columns:32px auto auto auto;gap:1px 8px!important}\n html body #hud-top#hud-top #pDay{grid-row:2;grid-column:1}\n html body #hud-top#hud-top #pHap{grid-row:2;grid-column:2}\n html body #hud-top#hud-top #pGems{grid-row:2;grid-column:3/5}\n html body #hud-top#hud-top .r1 .pill{height:23px}\n html body #hud-top#hud-top #iGear{grid-row:1;grid-column:4}\n html body #hud-top#hud-top .r1 .pill img{width:15px!important;height:15px!important}\n}\n@media(orientation:landscape) and (max-height:465px){\n html body #hud-top#hud-top #res{grid-template-columns:auto auto!important;grid-auto-rows:24px}\n html body #hud-top#hud-top #res .rp :is(.ico,.ico img){height:17px!important;width:17px!important}\n html body #hud-top#hud-top .kname{display:none!important}\n}\n@media(max-width:500px) and (max-height:465px){html body #hud-top#hud-top #res{grid-template-columns:auto!important;grid-auto-rows:21px}}\nhtml body #placebar.pending78{top:auto!important;bottom:calc(var(--b76) + 6px)!important;max-width:calc(100vw - var(--l76) - var(--r76));width:max-content;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border:none;background:#fff0c9;color:#281b2e}\nhtml body #placebar.pending78 #placetxt{font:bold 13px system-ui;white-space:normal;text-align:center}\nhtml body #placebar.pending78 #placetxt img{width:16px;vertical-align:middle}\nbody.preview78 #hud-bot,body.preview78 #quest{visibility:hidden!important}\nhtml body #modal #mbody .yard47 .can h3{color:#ffe294!important}\nhtml body #modal #mbody .yard47 .can h3:before{content:\"✓ \";color:#85ffc2}\n\r\n";document.head.append(css76);
+function edges82(side,atlas){
+ const col=side.querySelector(".gcol"),gear=$("iGear")
+ const rail=(name,items)=>{
+   const r=document.createElement("div");r.className="rail82 "+name
+   r.append(...items.filter(Boolean));col.append(r)
+ }
+ gear.classList.add("gbtn");gear.title="Configurações";gear.setAttribute("aria-label",gear.title)
+ atlas.id="atlas82"
+ rail("west82",[$("grp_rew"),$("grp_king"),atlas,$("bRaid")])
+ rail("east82",[$("grp_war"),$("grp_exp"),gear])
+ for(const btn of side.querySelectorAll(".grp>.gbtn"))btn.setAttribute("aria-label",btn.textContent.trim())
+ let scheduled=false
+ function measure(){
+  if(scheduled)return;scheduled=true
+  requestAnimationFrame(()=>{
+   scheduled=false
+   if(!side.getClientRects().length)return
+   const bottom=$("hud-bot").getBoundingClientRect().top||innerHeight
+   const start=Math.max($("hud-top").getBoundingClientRect().bottom,$("quest").getBoundingClientRect().bottom)+7
+   const east=$("res").getBoundingClientRect().bottom+10
+   for(const r of col.querySelectorAll(".rail82")){
+    const top=r.classList.contains("east82")?east:start
+    const n=Math.max(1,[...r.children].filter(x=>getComputedStyle(x).display!=="none").length)
+    const space=Math.max(0,bottom-top-5)
+    const step=Math.max(34,Math.min(74,Math.floor(space/n),Math.round(innerHeight*.119)))
+    r.style.setProperty("--step82",step+"px")
+    r.style.top=Math.round(top+Math.max(0,(space-step*n)*.47))+"px"
+    r.classList.toggle("mini82",step<42)
+   }
+  })
+ }
+ const obs=new ResizeObserver(measure)
+ for(const node of [side,$("res"),$("hud-top"),$("quest"),$("hud-bot"),$("bRaid"),...side.querySelectorAll(".grp")])if(node)obs.observe(node)
+ window.addEventListener("resize",measure)
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")side.querySelectorAll(".open").forEach(x=>x.classList.remove("open"))})
+ side.addEventListener("click",e=>{if(!e.target.closest(".grp"))side.querySelectorAll(".open").forEach(x=>x.classList.remove("open"))})
+ try{side.classList.toggle("plain82",localStorage.getItem("ok.plain82")==="1")}catch{}
+ measure()
+}
+function icons82(plain){
+ $("side").classList.toggle("plain82",plain)
+ try{localStorage.setItem("ok.plain82",plain?"1":"0")}catch{}
+ last.modal=null;renderUI()
+}
+function option82(){
+ const p=$("side").classList.contains("plain82")
+ return '<p>Atalhos nas bordas</p><div class="row"><button class="btn sm '+(p?'alt':'green')+'" onclick="icons82(false)">Com nomes</button><button class="btn sm '+(p?'green':'alt')+'" onclick="icons82(true)">Só ícones</button></div>'
+}
+const style82=document.createElement("style")
+style82.textContent=`
+html body #side#side{inset:0!important;width:100%!important;height:100%!important;background:none!important;border:none!important;box-shadow:none!important;transform:none!important;padding:0!important;pointer-events:none!important;overflow:visible!important;filter:none!important}
+html body:is(.ledit,.atk,.panorama52,.preview78) #side#side,html body.ledit :is(#hud-bot#hud-bot,#quest#quest){display:none!important}
+html body #side .gcol{display:contents!important}
+html body #side .gcol>:not(.rail82),html body #side #fold43{display:none!important}
+.rail82{position:absolute;display:flex;flex-direction:column;align-items:center;--step82:52px;--i82:clamp(24px,calc(var(--step82) * .61),39px)}
+.west82{left:max(4px,var(--l76))}
+.east82{right:max(4px,var(--r76))}
+html body #side#side .rail82 :is(.gbtn,#bRaid){
+ pointer-events:auto!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;
+ min-height:0!important;height:var(--step82)!important;width:clamp(44px,var(--step82),64px)!important;
+ font:900 clamp(9px,calc(var(--step82) * .19),11px)/1.1 system-ui!important;letter-spacing:0!important;
+ background:none!important;color:#fff8de!important;text-shadow:1px 1px 2px #111,-1px -1px 1px #171229,1px -1px 1px #171229,-1px 1px 1px #171229!important;
+ border:none!important;box-shadow:none!important;padding:0!important;margin:0!important;transform:none!important;animation:none!important;position:relative!important;inset:auto!important
+}
+html body #side#side .rail82 :is(.gbtn,#bRaid) img{width:var(--i82)!important;height:var(--i82)!important;object-fit:contain;filter:drop-shadow(0 2px 1px #170d25)!important}
+html body #side#side .rail82 #iGear:after{content:"Ajustes";display:block!important;color:#ffe389;position:static!important;background:none!important}
+html body #side#side .rail82 #iGear img{width:calc(var(--i82) + 3px)!important;height:calc(var(--i82) + 3px)!important}
+html body #side#side .rail82 #bRaid.hidden{display:none!important}
+html body #side#side.plain82 .rail82 :is(.gbtn,#bRaid),html body #side#side .rail82.mini82 :is(.gbtn,#bRaid){font-size:0!important;gap:0}
+html body #side#side .rail82 .gdot{right:0;top:3px;width:10px;height:10px}
+html body #side#side .rail82 .grp.open{z-index:10}
+html body #side#side .rail82 .grp.open .gpop{pointer-events:auto!important;background:radial-gradient(ellipse at center,#171422d9 18%,#17142288 55%,transparent 74%)!important;box-shadow:none!important;border:none!important;padding:10px!important}
+html body #side#side .west82 .gpop{left:100%!important;right:auto!important}
+html body #side#side .east82 .gpop{right:100%!important;left:auto!important}
+html body #side#side .rail82 .grp.open .sbtn{pointer-events:auto!important}
+html body #side#side .rail82 .grp.open .gbtn img{filter:drop-shadow(0 0 4px #ffd44c)!important}
+html body #side#side .rail82 button:active img{scale:.9}
+html body #side#side .rail82 button:focus-visible{outline:2px solid #ffea96}
+@media(max-height:465px) and (orientation:landscape){html body #hud-top#hud-top #res{grid-template-columns:auto auto!important;grid-auto-rows:21px!important}}
+`
+document.head.append(style82)
+style82.textContent+=`
+html body #modal #mbody:has(.trio82){overflow-x:hidden!important}
+html body #modal #mbody:has(.trio82) .tabs{width:100%!important;margin-inline:0!important;box-sizing:border-box!important}
+html body #modal #mbody .trio82 input{background:#fff4da!important;color:#361e24!important;border:2px solid #876440;min-width:0;box-sizing:border-box;font:bold 16px monospace!important}
+html body #modal #mbody .trio82 input::placeholder{color:#775c49!important}
+`
+
+// Arena 81/82. Only accept complete, bounded frames from the current match.
+function frame82(s,prev,team){
+ const within=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
+ const point=v=>v&&within(v.x,-50,1010)&&within(v.y,0,600)
+ const color=v=>typeof v==="string"&&/^#[a-f0-9]{6}$/i.test(v)
+ if(!s||!Number.isSafeInteger(s.tick)||s.tick<0||s.tick>10000||prev&&(s.tick<prev.tick||prev.w!==-9))return false
+ if(![-9,-1,0,1].includes(s.w)||!within(s.left,-60,154)||typeof s.reason!=="string"||s.reason.length>120)return false
+ if(!Array.isArray(s.names)||s.names.length!==2||!s.names.every(x=>typeof x==="string"&&x.length<=24))return false
+ if(!Array.isArray(s.u)||s.u.length!==6||!Array.isArray(s.lead)||s.lead.length!==2)return false
+ for(let i=0;i<6;i++){
+  const u=s.u[i]
+  if(!point(u)||u.i!==i||u.side!==Math.floor(i/3)||typeof u.id!=="string"||!Object.hasOwn(stats48,u.id)||u.max!==stats48[u.id][0]||!within(u.hp,0,u.max)||![-1,1].includes(u.face))return false
+  if(prev&&prev.u[i].id!==u.id||i>=3&&team[i-3]!==u.id)return false
+  for(const k of ["cd","skill","ult","rip","combo","dash","guard","inv","slow","stun","swing","flash"])if(!within(u[k],0,30))return false
+ }
+ for(let j=0;j<2;j++)if(!Number.isInteger(s.lead[j])||s.u[s.lead[j]]?.side!==j||!team48(s.u.slice(3*j,3*j+3).map(u=>u.id)))return false
+ if(s.fx!=null&&(!Array.isArray(s.fx)||s.fx.length>96||!s.fx.every(f=>point(f)&&within(f.r,0,200)&&within(f.t,0,12)&&color(f.c))))return false
+ if(s.shots!=null&&(!Array.isArray(s.shots)||s.shots.length>64||!s.shots.every(b=>point(b)&&within(b.vx,-700,700)&&within(b.vy,-700,700)&&color(b.col))))return false
+ return true
+}
+function preview81(t){
+ const hp=t.reduce((v,h)=>v+stats48[h][0],0),advice=t.length<3?"Faltam "+(3-t.length)+" para fechar o trio.":!t.some(h=>stats48[h][2]>200)?"Trio de contato · encurte a distância.":!t.some(h=>stats48[h][0]>=350)?"Equipe leve · preserve a distância.":"Formação mista · proteja a retaguarda."
+ return '<p style="margin:6px 0"><b>'+t.length+'/3 · '+hp+' de vida total</b><br>'+advice+'</p>'
+}
+function finish81(g,a,msg){
+ const tally=[a.side,1-a.side].map(side=>a.u.filter(u=>u.side===side&&u.hp>0).length)
+ const again=g.kind==="quick"?"Buscar outra partida":"Criar nova sala"
+ g.menu.hidden=false
+ g.menu.innerHTML='<strong>'+msg+'</strong>'+escH(a.reason)+'<p>Sobreviventes · Você '+tally[0]+' × '+tally[1]+' Rival<br>Amistoso · sem perdas</p><button class="btn green" data-again81>'+again+'</button> <button class="btn">Voltar à Arena</button>'
+}
+function clear81(g){
+ g.keys={};g.x=g.y=0;g.j=g.k=g.l=g.r=false
+ if($("pad65"))$("pad65").firstChild.style.transform=""
+}
+function waiting81(room,code,age){
+ return /^[0-9A-F]{6}$/.test(code)&&room&&room.st==="wait"&&!room.g&&typeof room.host==="string"&&room.host!==CLOUD.uid&&Number.isFinite(room.hb)&&Math.abs(now48()-room.hb)<age
+}
+function actor82(sess){return !sess.stopped&&CLOUD.uid===sess.owner82&&!CLOUD.paused}
+function halt82(sess){
+ if(sess.role==="host"&&sess.ref)sess.ref.remove().catch(()=>{})
+ if(sess.role==="guest"&&sess.ref)sess.ref.child("bye").set(true).catch(()=>{})
+ stop48(sess)
+}
+function settingsGear82(){
+ const teeth='<path fill="#f7c567" stroke="#201a34" stroke-width="1.5" d="M13 1h6v4l3 1 3-3 4 4-3 3 1 3h4v6h-4l-1 3 3 3-4 4-3-3-3 1v4h-6v-4l-3-1-3 3-4-4 3-3-1-3H1v-6h4l1-3-3-3 4-4 3 3 3-1z"/>'
+ return '<svg aria-hidden="true" viewBox="0 0 32 32" shape-rendering="crispEdges" style="width:var(--i82);height:var(--i82);filter:drop-shadow(0 2px 1px #141225)">'+teeth+'<path fill="#ffedaa" d="M10 8h12v2H10zM8 10h2v6H8z"/><path fill="#a34b2f" d="M9 22h14v2H9zM22 17h2v5h-2z"/><path fill="#332440" d="M12 10h8v2h2v8h-2v2h-8v-2h-2v-8h2z"/><path fill="#7eeaff" d="M13 13h6v6h-6z"/><path fill="#fff" d="M13 13h3v3h-3z"/></svg>'
+}
+async function waitRoom82(request,g){
+ let timer
+ try{return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>{
+ const sess=TRIO48.sess.get(g.sid)
+ if(sess&&!sess.stopped)halt82(sess)
+ reject({timeout82:true})
+ },22000)})])}finally{clearTimeout(timer)}
+}
+
 // Layout por aparelho, independente do progresso salvo na nuvem
 const root76=document.documentElement, hud76=$("hud-top"), phone76=matchMedia("(pointer:coarse),(max-width:680px),(max-height:520px)");
 let native76=false,full76=false,spacing76="auto";
@@ -17846,7 +17991,7 @@ function pref76(k){
  layout76();renderUI()
 }
 function options76(){
- return '<div class="card"><h3>Tela e controles</h3><p>'+sync78()+'</p><div class="row">'+(native76||document.fullscreenEnabled?'<button class="btn sm" id="full76" onclick="switch76()">'+(native76?(full76?'Usar barras do Android':'Tela cheia'):document.fullscreenElement?'Sair da tela cheia':'Tela cheia')+'</button>':apk75?'Tela cheia nativa disponível no APK 76.':'')+'</div><p>Margem dos controles</p><div class="row">'+Object.entries({small:"Mínima",auto:"Padrão",large:"Ampla"}).map(([key,label])=>'<button class="btn sm '+(spacing76===key?'green':'alt')+'" onclick="pref76(\''+key+'\')">'+label+'</button>').join("")+'</div></div>'
+ return '<div class="card"><h3>Tela e controles</h3><p>'+sync78()+'</p><div class="row">'+(native76||document.fullscreenEnabled?'<button class="btn sm" id="full76" onclick="switch76()">'+(native76?(full76?'Usar barras do Android':'Tela cheia'):document.fullscreenElement?'Sair da tela cheia':'Tela cheia')+'</button>':apk75?'Tela cheia nativa disponível no APK 76.':'')+'</div><p>Margem dos controles</p><div class="row">'+Object.entries({small:"Mínima",auto:"Padrão",large:"Ampla"}).map(([key,label])=>'<button class="btn sm '+(spacing76===key?'green':'alt')+'" onclick="pref76(\''+key+'\')">'+label+'</button>').join("")+'</div>'+option82()+'</div>'
 }
 layout76();
 const order76=[0,2,7,8,9,6,1,3,4,5,10,11,12];
@@ -17955,7 +18100,7 @@ updateConnection78(disconnected75);
 for(const ev of ["keydown","keyup","pointerdown","click","touchstart"])window.addEventListener(ev,e=>{
  if(disconnected75&&!veil75.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
 },{capture:true,passive:false});
-S = piers67(load()); try { applyDecoMoves("home", DECOR); } catch (e) {}
+S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
 safe("reparo", () => repairSave());
 if(S.raid?.left48!=null){S.raid.at=now()+(S.raid.left48||RAID_WARN);delete S.raid.left48} if (S.raid) S.raid.power = Math.min(S.raid.power, raidPower());   // saves antigos: ajusta ataque já agendado ao novo balanceamento
