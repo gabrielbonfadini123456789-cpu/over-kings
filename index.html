@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aurenhal</title>
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="claude:search" content="Aurenhal is a vibrant pixel-art isometric medieval kingdom-building strategy game for phones. Players drag and zoom a living village, build farms, houses, sawmills, quarries, walls and defense towers around a castle, recruit heroes with special bonuses, choose which troops to send into animated battles on a pixel campaign map, defend the village from timed enemy raids, open a daily treasure chest, move buildings, and enjoy a day and night cycle with chiptune music and sound effects.">
@@ -383,7 +383,7 @@ const CATS = [
 ];
 const catOf = t => (CATS.find(c => c.list.includes(t)) || CATS[0]).id;
 const isWallT = t => t === "muralha" || t === "portao";   // trechos de muralha (não usam construtores, se ligam aos vizinhos)
-const LIMIT = { portao: [0, 2, 3, 4, 4], castelo: [1,1,1,1,1], casa: [2,3,4,5,6], fazenda: [1,2,3,3,4], serraria: [1,2,2,3,3], pedreira: [1,1,2,2,3], armazem: [1,1,2,2,3], quartel: [0,1,1,1,1], mercado: [0,1,1,1,1], torre: [0,2,3,4,5], muralha: [0,12,20,28,36],
+const LIMIT = { portao: [0, 2, 3, 4, 4], castelo: [1,1,1,1,1], casa: [2,3,4,5,6], fazenda: [1,2,3,3,4], serraria: [1,2,2,3,3], pedreira: [1,1,2,2,3], armazem: [1,1,2,2,3], quartel: [1,1,1,1,1], mercado: [0,1,1,1,1], torre: [0,2,3,4,5], muralha: [0,12,20,28,36],
   moinho: [0,1,1,2,2], porto: [0,0,1,1,2], taverna: [0,1,1,1,1], igreja: [0,0,1,1,1], ferraria: [0,1,1,1,1],
   banco: [2,4,6,8,10], lampiao: [2,4,6,8,10], canteiro: [3,6,9,12,15], poco: [0,1,2,2,3], fonte: [0,0,1,1,2], estatua: [0,0,0,1,1],
   torremago: [0,0,1,1,2], canhao: [0,0,1,2,2], estacas: [0,3,5,7,9], bomba: [0,2,3,4,5], alcapao: [0,2,3,4,5], biblioteca: [0,0,0,1,1] };
@@ -476,7 +476,7 @@ function travel(to) {
   arrival48(CUR,to); CUR = to; deferred67=null;restoreDock67(S,CUR); applyTheme();
   DECOR = DECORS[to] || (DECORS[to] = genDecorFor(to)); if(CUR!=="home"){settle44();barracks68()}
   people.length = 0; animals = []; aniSig = "x"; for (const k in last) delete last[k]; hitList = [];
-  sea = null; ground = null; groundSig = ""; dirtyGround = true; hapC.t = 0; cancelPlace();
+  if(sea)sea.width=0;if(ground)ground.width=0;if(base44?.cv)base44.cv.width=0;base44=null;for(const k of SPR.keys())if(String(k).startsWith("px45/")&&String(k).includes("/"+CUR+"/"))SPR.delete(k);sea = null; ground = null; groundSig = ""; dirtyGround = true; hapC.t = 0; cancelPlace();
   ensureCatalyst();
   centerCam(); tick(); save();
   if (to !== "home" && !S.flags["isle_" + to]) { S.flags["isle_" + to] = true; openModal(ISLES[to].n, () => `<p class="story">${ISLES[to].story}</p><button class="btn" onclick="closeModal();${isPortalIsle(to) ? `valArrive('${to}')` : "valdricCheck()"}">Explorar</button>`); }
@@ -1418,12 +1418,12 @@ function repairSave() {
     if (best) { b.x = best.x; b.y = best.y; moved++; }
   }
   S.blds.forEach(b => { const f = fpOf(b.type); for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) if (DECOR.has((b.x + i) + "," + (b.y + j))) S.cleared[(b.x + i) + "," + (b.y + j)] = 1; });   // nada de árvore dentro de prédio
-  while (!tutForced()&&S.quest < QUESTS.length && QUESTS[S.quest].c()) { give(QUESTS[S.quest].r); S.quest++; quests++; }
+  while (!tutForced()&&S.quest < QUESTS.length && quests76()[S.quest].c()) { give(quests76()[S.quest].r); S.quest++; quests++; }
   if (moved || quests) { dirtyGround = true; save(); setTimeout(() => toast(`Vila conferida: ${moved ? moved + " construções arrumadas" : ""}${moved && quests ? " · " : ""}${quests ? quests + " missões já feitas contadas" : ""}`, "star"), 1200); }
   return { moved, quests };
 }
 function claimQuest() {
-  if(wallStop48()){guideTick();return} const q = QUESTS[S.quest]; if (!q || !q.c()) return;
+  if(wallStop48()){guideTick();return} const q = quests76()[S.quest]; if (!q || !q.c()) return;
   give(q.r); addXp(20); S.quest++;
   toast("Missão concluída!", "star"); sfx("build"); changed();
 }
@@ -1594,8 +1594,8 @@ function openArsenal(tab,hero72) {
   openModal(hero72?"Inventário · "+shortName(hero72):"Arsenal", () => {
     const tabs = `<div class="tabs" style="overflow-x:auto">${["todos", ...SLOT_KEYS].map(s => `<button class="tab ${arsTab === s ? "on" : ""}" onclick="arsTab='${s}';renderUI()">${icon(s === "todos" ? "chest" : ITEM_SLOTS[s].ic)}${s === "todos" ? "Todos" : ITEM_SLOTS[s].n}</button>`).join("")}</div>`;
     const L = maxLvl("ferraria"), list = S.items.filter(i => (arsTab === "todos" || i.slot === arsTab)&&(!hero72||fitsHero(i,hero72))&&(!filter51||fitsHero(i,filter51))&&(!class52||(i.cls||HERO_CLS[bind51(i)]||"cav")===class52)&&(!rare51||String(i.rar)===rare51)).sort((a, b) => b.rar - a.rar || (b.up || 0) - (a.up || 0));
-    list.sort((a,b)=>Number(!!itemOwner(b.id))-Number(!!itemOwner(a.id)));let h = tabs + (hero72?"":filters51())+`<p class="muted" style="margin:0 0 6px">${list.length} de ${S.items.length} itens. Aprimore na Ferraria (+1 até +20: cada nível dá +12% nos atributos). Itens <b class="rt5">Míticos</b> vêm dos chefes das ilhas e formam conjuntos.</p>`;
-    h += `<div class="card"><h3>Conjuntos</h3>${Object.keys(SETS).map(k => `<div class="muted"><b style="color:${SETS[k].c}">${SETS[k].n}</b> · 2 peças: ${SETS[k].b2} · 3 peças: ${SETS[k].b3}</div>`).join("")}</div>`;
+    list.sort((a,b)=>Number(!!itemOwner(b.id))-Number(!!itemOwner(a.id)));let h = tabs + (hero72?"":filters51())+`<p class="muted" style="margin:0 0 6px">${list.length} de ${S.items.length} itens.</p><details class="bag76"><summary>Conjuntos e melhorias</summary><p>Aprimore na Ferraria (+1 até +20: cada nível dá +12% nos atributos). Itens <b class="rt5">Míticos</b> vêm dos chefes das ilhas e formam conjuntos.</p>`;
+    h += `<div class="card"><h3>Conjuntos</h3>${Object.keys(SETS).map(k => `<div class="muted"><b style="color:${SETS[k].c}">${SETS[k].n}</b> · 2 peças: ${SETS[k].b2} · 3 peças: ${SETS[k].b3}</div>`).join("")}</div></details>`;
     if (!list.length) return h + `<div class="card muted">Nenhum item aqui ainda. Forje na Ferraria ou vença batalhas.</div>`;
     return h + list.map(it => { const o = itemOwner(it.id), c = upCost39(it), canUp = it.up < 20 && L >= upNeed(it);
       return `<div class="card li ${o?"worn72":""}">${itemIcon(it)}<div class="g"><b class="rt${it.rar}">${itemName(it)}</b><div class="muted" style="font-size:16px">${RARITY[it.rar]} · ${ITEM_SLOTS[it.slot].n} · ${itemTxt(it)}${o ? ` · <b class="wear72">✓ EM USO · ${shortName(o)}</b>` : ""}</div>
@@ -1851,7 +1851,7 @@ function claimAch(id) { const a = ACH.find(x => x.id === id); if (!a || S.ach[id
 let focusMark = null;
 function focusOn(gx, gy) { const p = iso(gx, gy); cam.x = p.x; cam.y = p.y - 30; cam.z = Math.max(cam.z, 1.1); clampCam(); focusMark = { x: gx, y: gy, t: performance.now() }; }
 function goQuest(i) {
-  const q = QUESTS[i === undefined ? S.quest : i]; if (!q) return;
+  const q = quests76()[i === undefined ? S.quest : i]; if (!q) return;
   closeModal(); closeCampaign();
   const [k, a] = (q.go || "").split(":");
   if (k === "build") return openBuildMenu(null, a);
@@ -1918,7 +1918,7 @@ function say(msg) { BT.log = msg; const el = $("btLog"); if (el) el.textContent 
 const getMission = id => id === "arena" ? arenaMission() : id === "tower" ? towerMission(S.tower.floor) : missionById(id);
 function startBattle(id) {
 if(!ready55())return need55();
-if(tutForced()&&S.quest===9&&id!=="m1")return fail("Conclua a primeira batalha de Aurenhal.");if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
+if(tutForced()&&S.quest===battle76()&&id!=="m1")return fail("Conclua a primeira batalha de Aurenhal.");if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
   const m = getMission(id);
   const bid = m.bossId || (BOSSES[id] ? id : null), bst = m.bossSt || BOSSES[bid];
   S.party = S.party.filter(h => S.heroes[h] && !heroBusy(h));
@@ -2503,15 +2503,15 @@ function pxCanvas(w, h, ox, oy, draw) {
 }
 class Sprites71 extends Map {
  set(key,value){
-  if(!this.has(key)&&this.size>=640){
-    for(const old of this.keys()){if(String(old).startsWith("px45/"))this.delete(old);if(this.size<=544)break}
-    if(this.size>=640)this.delete(this.keys().next().value)
+  const max78=navigator.maxTouchPoints>0||innerWidth<960?448:640;if(!this.has(key)&&this.size>=max78){
+    for(const old of this.keys()){if(String(old).startsWith("px45/"))this.delete(old);if(this.size<=max78-64)break}
+    if(this.size>=max78)this.delete(this.keys().next().value)
   }
   return super.set(key,value)
  }
  get(key){
   const value=super.get(key)
-  if(value&&this.size>512){this.delete(key);super.set(key,value)}
+  if(value&&this.size>360){this.delete(key);super.set(key,value)}
   return value
  }
 }
@@ -4357,14 +4357,14 @@ function computeRoads() {
 if(Object.keys(tiles54()).length)return;
   const castleB = S.blds.find(b => b.type === "castelo"); if (!castleB) return;
   const pass = (x, y) => x >= 0 && y >= 0 && x < N && y < N && inTerr(x, y) && !isWater(x, y) && !decorAt(x, y) && !(x === CHEST.x && y === CHEST.y) && (() => { const o = bldAt(x, y); return !o || o.type === "portao"; })();
-  const key = (x, y) => y * N + x, prev = new Map(), q = [];
-  doorsOf(castleB).forEach(t => { if (pass(t.x, t.y)) { prev.set(key(t.x, t.y), -1); q.push(t); } });
-  while (q.length) { const { x, y } = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!prev.has(k) && pass(nx, ny)) { prev.set(k, key(x, y)); q.push({ x: nx, y: ny }); } } }
+  const key = (x, y) => y * N + x, prev = new Map(), q = [], depth78=new Map();
+  doorsOf(castleB).forEach(t => { if (pass(t.x, t.y)) { prev.set(key(t.x, t.y), -1);depth78.set(key(t.x,t.y),0); q.push(t); } });
+  for(let i78=0;i78<q.length;i78++) { const { x, y } = q[i78]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!prev.has(k) && pass(nx, ny)) { prev.set(k, key(x, y));depth78.set(k,1+depth78.get(key(x,y)));q.push({ x: nx, y: ny }); } } }
   S.blds.forEach(b => {
     if (b.type === "castelo" || b.type === "muralha" || b.lvl < 1 || isTrap(b.type) || ["tocha","poste","estatua","banco","jardim","flor","placa"].includes(b.type)) return;
     const ds = doorsOf(b).filter(t => prev.has(key(t.x, t.y))); if (!ds.length) return;
-    let k = key(ds[0].x, ds[0].y);
-    computeRoads.ends64.set(k,b);while (k !== -1 && k !== undefined) { computeRoads.prev64.set(k,prev.get(k));ROADS.add(k); k = prev.get(k); }
+    const paths=ds.map(p=>key(p.x,p.y));let k=paths.reduce((a,b)=>depth78.get(a)<=depth78.get(b)?a:b);
+    if(!computeRoads.ends64.has(k))computeRoads.ends64.set(k,new Set());computeRoads.ends64.get(k).add(b);while (k !== -1 && k !== undefined) { computeRoads.prev64.set(k,prev.get(k));ROADS.add(k); k = prev.get(k); }
   });
   let i = 0;
   [...ROADS].sort((a, b) => a - b).forEach(k => { const x = k % N, y = Math.floor(k / N); if ((x * 7 + y * 13) % 11 === 0 && i++ < 10) TORCHES.push({ x, y }); });
@@ -4540,18 +4540,24 @@ function safe(where, fn) { try { return fn(); } catch (e) { showErr(where, e); }
 function frame(t) {
   requestAnimationFrame(frame);   // agenda o próximo quadro primeiro: o laço nunca morre
   const dt = Math.min(.05, Math.max(0, (t - lastT) / 1000)); lastT = t;
-  if(document.hidden||disconnected75)return;
+  if(document.hidden||disconnected75){frame.debt78=0;return}
   if(T65.g||CINE.on||DG.on||BT||$("gate")||!$("camp").classList.contains("hidden")){
-    if(raidAnim)safe("defesa",()=>updateRaid(dt));
+    frame.debt78=0;if(raidAnim)safe("defesa",()=>updateRaid(dt));
     return;
   }
-  if (dirtyGround || !ground) { try { buildGround(); } catch (e) { dirtyGround = false; showErr("chão", e); } }
-  safe("movimento", () => update(dt));
-if(!raidAnim&&!ATK){const ms=1000/[24,40,60][S?.opts?.quality52??2];if(t-(frame.draw52||0)<ms-.5)return;frame.draw52=t-(((t-(frame.draw52||0))+.5)%ms-.5)}
+  if(!raidAnim&&!ATK){
+    const ms=1000/Math.min($("modal").classList.contains("hidden")?60:20,[24,40,60][S?.opts?.quality52??2]),age=t-(frame.draw52||0);
+    frame.debt78=Math.min(.1,(frame.debt78||0)+dt);
+    if(age<ms-.5)return;
+    frame.draw52=t-((age+.5)%ms-.5)
+  }else frame.draw52=t;
+  const step=frame.debt78||dt;frame.debt78=0;
+  if(dirtyGround||!ground){try{buildGround()}catch(e){dirtyGround=false;showErr("chão",e)}}
+  safe("movimento",()=>update(step));
   try { draw(t / 1000); } catch (e) { showErr("desenho", e); try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } catch (_) {} }
 }
 function update(dt) {
-  spawnPeople();
+  if((update.isle78!==CUR)||(update.next78=(update.next78||0)-dt)<=0){spawnPeople();update.isle78=CUR;update.next78=.35}
 if(brush54&&(ATK||brush54.isle!==CUR||DG.on))end54();
   people.forEach(p => {
 if(flee53(p,raidAnim,dt))return;
@@ -4687,12 +4693,13 @@ function draw(time) {
   layout49();scene54(time,dk);paint54(time);links50(ctx);if (placing) {
     const fp = fpOf(placing.type), ign = placing.move;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (freeTile(x, y, ign)) { const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], "rgba(140,255,120,.2)"); }
-    if (placing.row) drawRowGhost(); else if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
+    if (placing.row) drawRowGhost(); else if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign,placing.type); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
   }
   atkGroundFx();
   const objs = [];
+  const reach78=W/2/cam.z+175, high78=H/2/cam.z+245;
   S.blds.forEach(b => { if (placing && (placing.move === b.id || (placing.row && placing.row.some(r => r.id === b.id)))) return; const f = fpOf(b.type); objs.push({ d: b.x + b.y + f * 2 - 1, b }); });
-  DECOR.forEach(d => { if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
+  DECOR.forEach(d => {const dx=(d.x-d.y)*TW/2,dy=(d.x+d.y+1)*TH/2;if(Math.abs(dx-cam.x)>reach78||Math.abs(dy-cam.y)>high78)return; if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
   if (CUR === "home") objs.push({ d: CHEST.x + CHEST.y + 1, chest: true });
   TORCHES.forEach(t => objs.push({ d: t.x + t.y + .9, torch: t }));
   people.forEach(p => objs.push({ d: p.x + p.y, p }));
@@ -4748,10 +4755,10 @@ if(brush54&&B[b.type].prod&&bonus54(b)>1)pixText("+5%",c.x,c.y-41,11,"#abff9f");
   } catch (e) { ctx.globalAlpha = 1; showErr(o.b ? "prédio " + o.b.type : o.p ? "aldeão" : o.a ? "animal" : o.dec ? "árvore" : "objeto", e); }
   arrival60(raidAnim,time);if(!view52)drawRanges(); atkDrawFx();if(raidAnim?.hp62)bars62(raidAnim);
   if (placing && placing.decor && hover) drawDecorGhost();
-  else if (placing && !placing.row && hover && canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move)) {
+  else if (placing && !placing.row && hover && (placing.pending78||canPlaceFp(hover.x, hover.y, fpOf(placing.type), placing.move))) {
     const f = fpOf(placing.type), c = iso(hover.x + f / 2, hover.y + f / 2), b0 = placing.move ? S.blds.find(b => b.id === placing.move) : null;
     const s = bldSprite(placing.type, b0 ? b0.lvl : 1, isWallT(placing.type) ? 5 : 0);
-    ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1;
+    ctx.save();ctx.globalAlpha=placing.pending78&&confirm78.disabled?.38:.83;ctx.drawImage(s.cv,c.x-s.ox,c.y-s.oy,s.w,s.h);ctx.restore();
   }
   if (raidAnim) raidAnim.shots.forEach(s => {
     const p = iso(s.r.x, s.r.y), arc = s.kind === "ball" ? 70 : s.kind === "magic" ? 10 : 30, x = s.x0 + (p.x - s.x0) * s.t, y = s.y0 + (p.y - 20 - s.y0) * s.t - Math.sin(s.t * Math.PI) * arc;
@@ -4818,11 +4825,12 @@ function pixText(t, x, y, size, col, noStroke, align) {
 const ptrs = new Map(); let downAt = null, moved = false, pinch = null;
 cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { downAt = { x: e.clientX, y: e.clientY }; moved = false; } if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; moved = true; } });
 cv.addEventListener("pointermove", e => {
-  const w = toWorld(e.clientX, e.clientY); hover = toGrid(w.x, w.y);
+  const w = toWorld(e.clientX, e.clientY); if(!placing?.pending78)hover = toGrid(w.x, w.y);
   if (!ptrs.has(e.pointerId)) return;
   const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; cam.z = pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d; clampCam(); return; }
   if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) moved = true;
+  if(moved&&drag78?.owner===placing&&drag78?.id===e.pointerId&&ptrs.size===1){const g=toGrid(w.x,w.y);if(g.x!==placing.pending78?.x||g.y!==placing.pending78?.y)select78(placing.type,g.x,g.y);return}
   if (moved && ptrs.size === 1 && !DRAG && !(ATK?.hold?.e>.3)) { cam.x -= (e.clientX - prev.x) / cam.z; cam.y -= (e.clientY - prev.y) / cam.z; clampCam(); }
 });
 function endPtr(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (ptrs.size === 0 && downAt && !moved) tapAt(e.clientX, e.clientY); if (ptrs.size === 0) downAt = null; }
@@ -4839,7 +4847,7 @@ function tapAt(sx, sy) {
       const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
       cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); changed(); return;
     }
-    if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
+    if(regular78(placing.type))return select78(placing.type,g.x,g.y);if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
     return;
   }
   for (let i = hitList.length - 1; i >= 0; i--) {
@@ -4873,11 +4881,11 @@ function startPlace(type) {
   if (count(type) >= limitOf(type)) return fail("Limite atingido. Evolua o Castelo.");
   if (!isWallT(type) && !instantT(type) && busyBuilders() >= maxBuilders()) return fail("Todos os construtores estão ocupados.");
   if (!canPay(costOf(type, 1))) return fail("Recursos insuficientes.");
-  placing = { type }; closeModal();
+  reset78();placing = { type }; closeModal();
   $("placetxt").textContent = isWaterB(type) ? coast56() : type === "muralha" ? "Toque para erguer muros" : isDeco(type) ? "Toque para enfeitar (pode pôr vários)" : isTrap(type) ? "Toque para armar (pode pôr várias)" : `Toque onde construir`;
   $("placebar").classList.remove("hidden");
 }
-function cancelPlace() { placing = null; $("placebar").classList.add("hidden"); }
+function cancelPlace() { reset78();placing = null; $("placebar").classList.add("hidden"); }
 
 /* =====================================================================
    INTERFACE
@@ -4902,10 +4910,10 @@ function renderUI() {
   const mo = S.merchant && S.merchant.offers;
   $("bShip").classList.toggle("hidden", !mo);
   if (mo) set($("bShip"), `${icon("ship")}<span data-end="${S.merchant.until}">${fmtT(S.merchant.until - now())}</span>`, "ship" + S.merchant.until);
-  $("qDot").classList.toggle("hidden", !((QUESTS[S.quest] && QUESTS[S.quest].c()) || achReady()));
+  $("qDot").classList.toggle("hidden", !((quests76()[S.quest] && quests76()[S.quest].c()) || achReady()));
   const cap = capRes();
-  set($("res"), [...Object.keys(RES), ...(CUR !== "home" ? [ISLES[CUR].sp] : []), ...((CUR === "mares" || CUR === "gelo") ? ["corais"] : [])].map(k => `<div role="button" tabindex="0" aria-label="${resName62(k)}" data-resource="${k}" class="pill rp rp-${k} ${S.res[k] >= cap ? "full" : ""}"><span class="ico">${icon(k)}</span><div>${fmt(S.res[k])}<span class="cap"><i style="width:${Math.min(100, S.res[k] / cap * 100)}%"></i></span></div></div>`).join(""), "res");
-  const q = QUESTS[S.quest], qd = q && q.c();
+  if(CUR==="home"||!REG[CUR])set($("res"), [...Object.keys(RES), ...(CUR !== "home" ? [ISLES[CUR].sp] : []), ...((CUR === "mares" || CUR === "gelo") ? ["corais"] : [])].map(k => `<div role="button" tabindex="0" aria-label="${resName62(k)}" data-resource="${k}" class="pill rp rp-${k} ${S.res[k] >= cap ? "full" : ""}"><span class="ico">${icon(k)}</span><div>${fmt(S.res[k])}</div></div>`).join(""), "res");
+  const q = quests76()[S.quest], qd = q && q.c();
   mark48(!!qd||!q); $("quest").className = "box" + (qd || !q ? " done" : "");
   set($("quest"), q ? `${icon(qd?"done48":"scroll")}<div><b>${qd ? "MISSÃO CUMPRIDA" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("done48")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
   set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news");
@@ -4948,7 +4956,7 @@ function openBuildMenu(g, focus) {
     const free = maxBuilders() - busyBuilders(), cat = CS.find(c => c.id === buildTab) || CS[0];
     const tabs = CS.map(ct => { const nc = ct.list.filter(k => bInfo(k, free).can).length; return `<button class="tab cat47 ${cat.id === ct.id ? "on" : ""}" onclick="buildTab='${ct.id}';S.opts.tab='${ct.id}';$('mbody').scrollTop=0;renderUI()">${icon("tab47_"+ct.id)}${ct.n}${nc ? `<span class="n">${nc}</span>` : ""}</button>`; }).join("");
     const cards = cat.list.filter(avail).map(k => {
-      const I = bInfo(k, free), act = tile && !isWallT(k) && (!instantT(k) || isWaterB(k)) && !!isWater(tile.x, tile.y) === isWaterB(k) ? `placeBuilding('${k}',${tile.x},${tile.y});closeModal()` : `startPlace('${k}')`;
+      const I = bInfo(k, free), act = tile && !isWallT(k) && (!instantT(k) || isWaterB(k)) && !!isWater(tile.x, tile.y) === isWaterB(k) ? `startPlace('${k}');select78('${k}',${tile.x},${tile.y})` : `startPlace('${k}')`;
       return `<div class="bcard plan47 ${I.lock ? "lock" : ""} ${I.can ? "can" : ""} ${buildFocus === k ? "focus" : ""}" id="bc_${k}">
         <div class="pic">${thumb47(k)}</div><span class="cnt">${I.n}/${I.lim}</span>
         <h3>${I.d.n}</h3><div class="muted" style="font-size:16px;line-height:1">${I.d.d}</div>
@@ -5116,13 +5124,13 @@ function openEquip(hero, slot) {
 }
 /* Missões: a principal fica no topo com o botão IR; concluídas vão para o fim */
 let questTab = "reino";
-function questCardTap() { const q = QUESTS[S.quest]; if (!q) return openQuests(); if (q.c()) return claimQuest(); goQuest(); }
+function questCardTap() { const q = quests76()[S.quest]; if (!q) return openQuests(); if (q.c()) return claimQuest(); goQuest(); }
 function openQuests(tab) {
   if (tab) questTab = tab;
   openModal("Missões", () => {
     const nAch = achReady(), hasTav = built("taverna") > 0, nOrd = hasTav ? ordersToday().filter(o => !o.done && S.res[o.res] >= o.amt).length : 0;
     let tabs = `<div class="tabs">
-      <button class="tab ${questTab === "reino" ? "on" : ""}" onclick="questTab='reino';renderUI()">${icon("scroll")}Reino${QUESTS[S.quest] && QUESTS[S.quest].c() ? `<span class="n">1</span>` : ""}</button>
+      <button class="tab ${questTab === "reino" ? "on" : ""}" onclick="questTab='reino';renderUI()">${icon("scroll")}Reino${quests76()[S.quest] && quests76()[S.quest].c() ? `<span class="n">1</span>` : ""}</button>
       <button class="tab ${questTab === "ach" ? "on" : ""}" onclick="questTab='ach';renderUI()">${icon("star")}Conquistas${nAch ? `<span class="n">${nAch}</span>` : ""}</button>
       <button class="tab ${questTab === "ped" ? "on" : ""}" onclick="questTab='ped';renderUI()">${icon("mug")}Pedidos${nOrd ? `<span class="n">${nOrd}</span>` : ""}</button>
       <button class="tab ${questTab === "dia" ? "on" : ""}" onclick="questTab='dia';renderUI()">${icon("calendar")}Diárias${dqReady() ? `<span class="n">${dqReady()}</span>` : ""}</button></div>`;
@@ -5141,28 +5149,28 @@ if(questTab==="reino")tabs+='<button class="btn sm alt" onclick="findShop43()">L
         <div class="g"><h3>${o.who} pede ${fmt(o.amt)} de ${RES[o.res].toLowerCase()}</h3><div class="cost">Prêmio: ${costHtml(o.rew, false)}<span>${icon("star")}${o.xp}</span></div></div>
         ${o.done ? `<b class="ok" style="font:8px var(--pf)">FEITO</b>` : `<button class="btn sm ${S.res[o.res] >= o.amt ? "green" : ""}" ${S.res[o.res] >= o.amt ? "" : "disabled"} onclick="deliverOrder(${i})">Entregar</button>`}</div>`).join("");
     }
-    const q = QUESTS[S.quest];
+    const q = quests76()[S.quest];
     let h = tabs;
     if (q) {
       const ok = q.c();
       h += `<div class="qsec">MISSÃO PRINCIPAL</div><div class="card qmain"><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="muted" style="font:7px var(--pf)">MISSÃO ${S.quest + 1} DE ${QUESTS.length}</div><div style="font-size:22px">${q.t}</div><div class="cost">${costHtml(q.r, false)}</div></div>
         ${ok ? `<button class="btn green" onclick="claimQuest()">Pegar</button>` : `<button class="btn" onclick="goQuest()">Ir ▸</button>`}</div></div>`;
-      const next = QUESTS.slice(S.quest + 1, S.quest + 4);
+      const next = quests76().slice(S.quest + 1, S.quest + 4);
       if (next.length) h += `<div class="qsec">PRÓXIMAS</div>` + next.map(n => `<div class="card li" style="opacity:.65"><div style="width:22px;text-align:center;font:10px var(--pf)">·</div><div class="g">${n.t}<div class="cost">${costHtml(n.r, false)}</div></div></div>`).join("");
     } else h += `<div class="card ok"><h3>A coroa é sua!</h3>Todas as missões do reino foram concluídas. Veja as Conquistas e a Torre de Desafio.</div>`;
-    if (S.quest > 0) h += `<div class="qsec">CONCLUÍDAS (${S.quest})</div>` + QUESTS.slice(0, S.quest).reverse().map(d => `<div class="card li qdone"><div class="ok" style="width:22px;text-align:center;font:10px var(--pf)">✔</div><div class="g">${d.t}</div></div>`).join("");
+    if (S.quest > 0) h += `<div class="qsec">CONCLUÍDAS (${S.quest})</div>` + quests76().slice(0, S.quest).reverse().map(d => `<div class="card li qdone"><div class="ok" style="width:22px;text-align:center;font:10px var(--pf)">✔</div><div class="g">${d.t}</div></div>`).join("");
     return h;
   });
 }
 function openSettings() {
-  openModal("Opções", () => `<div class="card"><div class="row"><button class="btn sm ${S.opts.music ? "green" : "alt"}" onclick="toggleOpt('music')">Música: ${S.opts.music ? "SIM" : "NÃO"}</button>
+  openModal("Opções", () => `${options76()}<div class="card"><div class="row"><button class="btn sm ${S.opts.music ? "green" : "alt"}" onclick="toggleOpt('music')">Música: ${S.opts.music ? "SIM" : "NÃO"}</button>
     <button class="btn sm ${S.opts.sfx ? "green" : "alt"}" onclick="toggleOpt('sfx')">Efeitos: ${S.opts.sfx ? "SIM" : "NÃO"}</button></div></div>
     <div class="card"><button class="btn sm" onclick="keyboard60()">Personalizar teclas</button><h3>Mistura de áudio</h3>${mixer54()}</div>
     <button class="btn sm" onclick="manual55()">Jasmine · Rever tutoriais</button>
     ${prefs52()}
     <div class="card">${acctHtml()}</div>
     <div class="card"><h3>Backup manual</h3><p class="muted" style="margin:0 0 6px">Um código com toda a sua vila, para guardar ou levar para outro lugar.</p><button class="btn sm alt" onclick="openBackup()">Código de backup</button></div>
-    <p class="story">${INTRO}</p>
+    <p class="story">${pf(INTRO)}</p>
     <button class="btn sm" style="margin-bottom:8px" onclick="closeModal();startIntro()">Rever a abertura com a Jasmine</button>
     <p class="muted">Arraste para mover o mapa; dois dedos (ou a roda do mouse) para zoom. Um dia no vale dura 8 minutos.</p>
     <button class="btn alt" onclick="resetGame()">Recomeçar do zero</button>`);
@@ -5183,7 +5191,7 @@ function campSite72(forge){
  toast(forge?"Construa ou repare a Ferraria em Aurenhal.":"Construa ou repare o Quartel.");
  openCampaign()
 }
-function openCampaign() { if(tutForced()&&S.quest===9)campCh=1; if(isleOcc(CUR))campCh=FACTION[CUR].ch;renderCampaign(); $("camp").classList.remove("hidden"); if (!S.flags.story1) { S.flags.story1 = true; openStory(1); } }
+function openCampaign() { if(tutForced()&&S.quest===battle76())campCh=1; if(isleOcc(CUR))campCh=FACTION[CUR].ch;renderCampaign(); $("camp").classList.remove("hidden"); if (!S.flags.story1) { S.flags.story1 = true; openModal("A Estrada Velha",()=>`<p class="story"><b>${escH(heroName())}</b>, bandidos fecharam a estrada. Vença a primeira batalha para abrir caminho aos sobreviventes.</p><button class="btn" onclick="closeModal()">Ver a rota</button>`); } }
 function closeCampaign() { $("camp").classList.add("hidden"); }
 let campCh = 1;
 const STORY_AFTER = { m10: 2, s10: 3, d10: 7 };
@@ -5193,7 +5201,7 @@ function setCampCh(ch) {
   campCh = ch; renderCampaign();
   if (ch >= 2 && !S.flags["story_ch" + ch] && !(ch === 2 && S.flags.story2)) { S.flags["story_ch" + ch] = true; if (ch === 2) S.flags.story2 = true; changed(); openStory(C.story); }
 }
-function openStory(ch) { openModal(STORY[ch].n, () => `<p class="story">${STORY[ch].t}</p><button class="btn" onclick="closeModal()">Avante!</button>`); }function campMarkers(list, unlocked, ink) {
+function openStory(ch) { openModal(STORY[ch].n, () => `<p class="story">${pf(STORY[ch].t)}</p><button class="btn" onclick="closeModal()">Avante!</button>`); }function campMarkers(list, unlocked, ink) {
   let s = "";
   list.forEach((m, i) => {
     const u = unlocked(i), w = (S.missions[m.id] || 0) > 0, r = m.boss ? 18 : 13;
@@ -5681,18 +5689,18 @@ const TUT = {
 };
 function tutCheck() { if($("book55")||DG.on||BT||!$("camp").classList.contains("hidden"))return;
   if (!S || !S.tut || !S.tut.on || !S.intro || CINE.on || $("gate") || $("jbox") || placing || raidAnim || !$("modal").classList.contains("hidden")) return;
-  const q = QUESTS[S.quest];
-  if(S.quest>GUIDE_LAST&&!S.tut.bye69&&CUR==="home"&&uiIdle()){S.tut.bye69=true;S.tut.on=false;guideClear();save();return jasSay("Você já sabe cuidar de Nova Aurenhal, <b>{nome}</b>! Agora é sua vez de escolher os próximos passos. Construa casas para receber mais famílias, aprimore o castelo e treine suas tropas no quartel. Na <b>Campanha</b>, cada vitória nos aproxima de retomar Aurenhal. Se precisar de mim, procure o guia nas opções. Que a Casa Valmont prospere!",'<button class="btn green" onclick="jasClose()">Pelo reino!</button>')}
+  const q = quests76()[S.quest];
+  if(S.quest>last76()&&!S.tut.bye69&&CUR==="home"&&uiIdle()){S.tut.bye69=true;S.tut.on=false;guideClear();save();return jasSay("O reino é seu, <b>{nome}</b>! Siga a Campanha ou amplie a vila. Em Missões, você encontra os próximos objetivos.",'<button class="btn green" onclick="jasClose()">Pelo reino!</button>')}
   if (q && S.quest <= 19 && q.c() && S.tut.claim !== S.quest) {   // missão cumprida: ensina a pegar a recompensa (só nas primeiras)
     S.tut.claim = S.quest; if (S.quest > 2) return;
     return jasSay(`Missão cumprida! Toque no <b>cartão da missão</b>, lá em cima à esquerda, para receber a recompensa.`, `<button class="btn sm green" onclick="jasClose();claimQuest()">Pegar recompensa</button>`);
   }
-  if (q?.c())return;if (S.tut.shown === S.quest || !TUT[S.quest] || S.quest > 20) return;
+  if (q?.c())return;if (S.tut.shown === S.quest || !hint76() || S.quest > 20) return;
   S.tut.shown = S.quest; save();
   if (S.quest === 20) { S.tut.on = false; save(); return jasSay(TUT[20], `<button class="btn green" onclick="jasClose()">Obrigado, Jasmine!</button>`); }
   if (q && q.c()) return;
-  if (S.quest <= GUIDE_LAST && CUR === "home") return jasSay(TUT[S.quest] + `<br><span style="color:#7a5a3a">Siga a <b>luz amarela</b>: eu mostro onde tocar.</span>`, `<button class="btn green" onclick="jasClose()">Vamos lá!</button>`);
-  jasSay(TUT[S.quest], `<button class="btn sm green" onclick="jasClose();goQuest()">Me mostre</button><button class="btn sm" onclick="jasClose()">Entendi</button><button class="jskip" onclick="tutSkip()">pular tutorial</button>`);
+  if (S.quest <= last76() && CUR === "home") return jasSay(hint76() + `<br><span style="color:#7a5a3a">Siga a <b>luz amarela</b>: eu mostro onde tocar.</span>`, `<button class="btn green" onclick="jasClose()">Vamos lá!</button>`);
+  jasSay(hint76(), `<button class="btn sm green" onclick="jasClose();goQuest()">Me mostre</button><button class="btn sm" onclick="jasClose()">Entendi</button><button class="jskip" onclick="tutSkip()">pular tutorial</button>`);
 }
 function tutSkip() { S.tut.on = false; save(); jasClose(); toast("Tutorial desligado. As missões continuam mostrando o caminho!", "star"); }
 setInterval(() => safe("tutorial", tutCheck), 700);
@@ -5921,7 +5929,7 @@ function gateConfirm() {
   if (TEST && GATE_SEL.mode === "tut") {   // teste: vila nova do zero para ver o tutorial
     resetMap(); S = newGame(); people.length = 0; raidAnim = null; dirtyGround = true; for (const k in last) delete last[k]; centerCam(); renderCampaign();
   }
-  S.profile = { g: GATE_SEL.g, name };
+  if(!S.profile&&!S.quest&&!S.intro)S.flags.path76=true; S.profile = { g: GATE_SEL.g, name };
   if (S.arena && !S.arena.name) S.arena.name = name;
   save(); renderUI(); sfx("win"); gateClose(); startFlow();
 }
@@ -5934,8 +5942,8 @@ function startFlow() {   // ordem: conta Google → príncipe/princesa e nome �
   if (!S.intro && !CINE.on) safe("abertura", () => startIntro());
 }
 /* ---------- tutorial guiado ---------- */
-const GUIDE_LAST = 12;   // até esta missão o tutorial é obrigatório
-const tutForced = () => !!(S && S.tut && S.tut.on && S.intro && S.profile && S.quest <= GUIDE_LAST && CUR === "home");
+    // até esta missão o tutorial é obrigatório
+const tutForced = () => !!(S && S.tut && S.tut.on && S.intro && S.profile && S.quest <= last76() && CUR === "home");
 const tutFast = () => tutForced();   // durante o tutorial as obras e o treino ficam rápidos
 const G = { el: null, map: null, text: "", block: false, key: "", tapOK: null };
 function hudBtn(i) { return $(["iQuest","iArmy","iBuild","iMap","iHero"][i])?.closest("button"); }
@@ -5963,7 +5971,7 @@ function guideSpot(type) {   // lugar livre bem visível, na frente do castelo
 function guideBuild(type) {
   const nm = B[type].n, mine = S.blds.filter(b => b.type === type);
   const wip = mine.find(b => b.until);
-  if(placing?.type==="muralha"&&type==="muralha")topUp(costOf(type,1),"para o próximo trecho."); if (placing && placing.type === type) return { map: { spot: guideSpot(type) }, soft: true, text: `Escolha onde colocar: <b>${nm}</b>. Toque em <b>qualquer espaço verde livre</b> dentro da linha amarela (o círculo é só uma sugestão).`, tapOK: () => true };
+  if(placing?.pending78&&placing.type===type)return {el:confirm78,soft:true,free:true,text:confirm78.disabled?"Escolha outro local livre.":"Confira o custo. Toque para mudar o local ou confirme a obra."};if(placing?.type==="muralha"&&type==="muralha")topUp(costOf(type,1),"para o próximo trecho."); if (placing && placing.type === type) return { map: { spot: guideSpot(type) }, soft: true, text: `Escolha onde colocar: <b>${nm}</b>. Toque em <b>qualquer espaço verde livre</b> dentro da linha amarela (o círculo é só uma sugestão).`, tapOK: () => true };
   if (wip) return { map: { b: wip }, text: `${icon("hammer")} Construindo: <b>${nm}</b>. Espere alguns segundos…`, wait: true };
   const o = guideOther(["CONSTRUIR"]); if (o) return o;
   topUp(costOf(type, 1), `para a ${nm}.`);
@@ -5984,7 +5992,7 @@ function guideUp(type, L) {
   return { map: { b }, text: `Toque no prédio que brilha no mapa: <b>${nm}</b>.`, act: () => tapBuilding(b), tapOK: h => h.b === b };
 }
 function guideStep() {
-  const q = QUESTS[S.quest]; if(!q?.c()&&S.quest>=8&&S.quest<=9&&!quartelLvl())return guideBuild("quartel");if (!q) return null;
+  const q = quests76()[S.quest]; if(!q?.c()&&S.quest>=battle76()-1&&S.quest<=battle76()&&!quartelLvl())return guideBuild("quartel");if (!q) return null;
   if (!$("camp").classList.contains("hidden") && !(q.go === "camp" && !q.c()) && modalTitle() === "")   // a Campanha cobre o cartão da missão: fecha primeiro
     return { el: document.querySelector("#camp .sheet-head .ibtn"), text: `Toque no <b>X</b> (no canto de cima) para fechar a Campanha e voltar para a vila.` };
   if(wallStop48())return {el:document.querySelector("#placebar button[onclick*=cancelPlace]"),text:"Os cinco trechos estão prontos! Toque em <b>Cancelar</b> para sair do modo de construção. Os muros ficam na vila."}; if (q.c()) { const o = guideOther([]); if (o && !placing) return o; return { el: $("quest"), text: `${icon("star")} Missão cumprida! Toque no <b>cartão da missão</b> (lá em cima) para pegar a recompensa.` }; }
@@ -6033,17 +6041,17 @@ const next55=guideFight55();if(next55)return next55;
 function guideClear() { clearFocus55(); G.el = null; G.map = null; G.block = false; G.tapOK = null; const s = $("gspot"), b = $("gbar"), d = $("gdim"); if (d) d.style.display = "none"; if (s) s.style.display = "none"; if (b) b.style.display = "none"; }
 function guideTick() {
   const battleOn = !$("battle").classList.contains("hidden");
-  if (!tutForced() || CINE.on || $("jbox") || $("gate") || raidAnim || battleOn || (uiIdle() && S.tut.shown !== S.quest && !QUESTS[S.quest].c())) return guideClear();
+  if (!tutForced() || CINE.on || $("jbox") || $("gate") || raidAnim || battleOn || (uiIdle() && S.tut.shown !== S.quest && !quests76()[S.quest].c())) return guideClear();
 if($("book55")||DG.on||STC.on)return guideClear();
   const st=resume69(); if(!st)return guideClear();
   G.el = st.el || null; G.map = st.map || null; G.tapOK = st.tapOK || null; G.act = st.act || null; G.block = !st.free&&!!(G.el||G.map||st.wait);
   let spot = $("gspot"); if (!spot) { spot = document.createElement("div"); spot.id = "gspot"; document.body.appendChild(spot); }
   let bar = $("gbar"); if (!bar) { bar = document.createElement("div"); bar.id = "gbar"; bar.className = "box"; document.body.appendChild(bar); }
-  const html = `<div class="gpic">${jasMini()}</div><div><b>Jasmine · ${S.quest+1}/13</b><br>${st.text}</div>`;
+  const html = `<div class="gpic">${jasMini()}</div><div><b>Jasmine · ${S.quest+1}/${last76()+1}</b><br>${st.text}</div>`;
   if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
   bar.style.display = "";
   const key = S.quest + "|" + st.text;
-  if (G.key !== key) { G.key = key; if (st.scroll && G.el) G.el.scrollIntoView({ block: "center" }); if (G.map) { const m = G.map, b = m.b, p = b ? { x: b.x + fpOf(b.type) / 2, y: b.y + fpOf(b.type) / 2 } : m.spot ? { x: m.spot.x + fpOf(placing.type) / 2, y: m.spot.y + fpOf(placing.type) / 2 } : { x: m.x + .5, y: m.y + .5 }; focusOn(p.x, p.y); } }
+  if (G.key !== key) { G.key = key; if (st.scroll && G.el) (G.el.closest(".plan47")||G.el).scrollIntoView({block:"center",inline:"nearest"}); if (G.map) { const m = G.map, b = m.b, p = b ? { x: b.x + fpOf(b.type) / 2, y: b.y + fpOf(b.type) / 2 } : m.spot ? { x: m.spot.x + fpOf(placing.type) / 2, y: m.spot.y + fpOf(placing.type) / 2 } : { x: m.x + .5, y: m.y + .5 }; focusOn(p.x, p.y); } }
   let r = null;
   if (G.el && G.el.getBoundingClientRect) { const q = G.el.getBoundingClientRect(); if (q.width) r = { x: q.left - 6, y: q.top - 6, w: q.width + 12, h: q.height + 12 }; }
   else if (G.map) {
@@ -6066,7 +6074,7 @@ function guideNudge() { const b = $("gbar"); if (!b) return; b.classList.remove(
 document.addEventListener("click", e => {   // bloqueia toques fora do lugar indicado
   if (!G.block || !tutForced()) return;
   const t = e.target;
-  if (t.closest("#book55,#gbar,#jbox,#gate,#battle,#cine")) return;
+  if (t.closest("#placebar.pending78,#book55,#gbar,#jbox,#gate,#battle,#cine")) return;
   if (G.el && (G.el === t || G.el.contains(t))) return;
   if (t === cv) return;   // o mapa tem o seu próprio filtro
   e.stopPropagation(); e.preventDefault(); guideNudge();
@@ -6211,7 +6219,7 @@ function drawRowGhost() {
     const x = hover.x + r.dx, y = hover.y + r.dy, T = iso(x, y), Rr = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1);
     poly(ctx, [[T.x, T.y], [Rr.x, Rr.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2);
   });
-  if (ok) placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (!w) return; const c = iso(hover.x + r.dx + .5, hover.y + r.dy + .5), s = bldSprite(w.type, w.lvl, 5); ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1; });
+  if (ok) placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (!w) return; const c = iso(hover.x + r.dx + .5, hover.y + r.dy + .5), s = bldSprite(w.type, w.lvl, 5); ctx.save();ctx.globalAlpha=placing.pending78&&confirm78.disabled?.38:.83;ctx.drawImage(s.cv,c.x-s.ox,c.y-s.oy,s.w,s.h);ctx.restore(); });
 }
 
 /* =====================================================================
@@ -6550,7 +6558,7 @@ function tapAt(sx, sy) {
       const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
       cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true; changed(); return;
     }
-    if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
+    if(regular78(placing.type))return select78(placing.type,g.x,g.y);if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
     return;
   }
   const h = hitPick(w, g); if(!h?.p?.hero&&!h?.p?.poi&&tapField44(w))return;
@@ -6615,7 +6623,7 @@ function startMove(id) {
   $("placetxt").textContent = b.type === "castelo" ? "Toque no novo lugar do castelo" : `Toque no novo lugar`;
   $("placebar").classList.remove("hidden");
 }
-function cancelPlace() { placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; }
+function cancelPlace() { reset78();placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; }
 /* --- girar a fileira de muros enquanto move --- */
 function startMoveRow(id, axis) {
   const b = S.blds.find(x => x.id === id); if (!b) return;
@@ -6806,7 +6814,7 @@ function placeDecor(x, y) {
 function drawDecorGhost() {
   const d = placing.decor, ok = decorFree(hover.x, hover.y), T = iso(hover.x, hover.y), R = iso(hover.x + 1, hover.y), Bt = iso(hover.x + 1, hover.y + 1), L = iso(hover.x, hover.y + 1);
   poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2);
-  if (ok) { const c = iso(hover.x + .5, hover.y + .5), s = decorSprite(d); ctx.globalAlpha = .7; ctx.drawImage(s.cv, c.x - s.ox, c.y - s.oy, s.w, s.h); ctx.globalAlpha = 1; }
+  if (ok) { const c = iso(hover.x + .5, hover.y + .5), s = decorSprite(d); ctx.save();ctx.globalAlpha=placing.pending78&&confirm78.disabled?.38:.83;ctx.drawImage(s.cv,c.x-s.ox,c.y-s.oy,s.w,s.h);ctx.restore(); }
 }
 /* =====================================================================
    v30: recursos rebalanceados, editor de layout (3 layouts, 1 principal), vários construtores
@@ -7071,7 +7079,7 @@ function startMove(id) {
   $("placetxt").textContent = b.type === "castelo" ? "Toque no novo lugar do castelo" : "Toque no novo lugar";
   $("placebar").classList.remove("hidden"); renderLE();
 }
-function cancelPlace() { placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; if (LE) renderLE(); }
+function cancelPlace() { reset78();placing = null; DRAG = null; $("placebar").classList.add("hidden"); const rb = $("rotBtn"); if (rb) rb.style.display = "none"; if (LE) renderLE(); }
 { const t0 = tapAt; tapAt = function (sx, sy) { return LE ? leTap(sx, sy) : t0(sx, sy); }; }
 { const r0 = startRaidAnim; startRaidAnim = function () { if(LE||ATK||DG.on||T65.g||BT||CINE.on||STC.on||$("sail")?.classList.contains("on"))return;return r0.apply(this, arguments); }; }
 /* o save nunca grava o layout em edição: grava sempre a vila de verdade */
@@ -7831,7 +7839,7 @@ function chooseSave(w) {
   if (w === "nuvem") safe("carregar vila", () => applySave(r, "Vila da conta carregada!")); else { closeModal(); toast("Vila deste aparelho salva na sua conta.", "star"); }
   cloudReady();
 }
-function cloudQueue() { if (!CLOUD.db || CLOUD.paused || CLOUD.state === "escolher") return; CLOUD.dirty = true; if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudPush, 25000); }
+function cloudQueue() { if (!CLOUD.db || CLOUD.paused || CLOUD.state === "escolher") return; CLOUD.dirty = true; if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudPush, 15000); }
 async function cloudPush() {
   clearTimeout(CLOUD.timer); CLOUD.timer = 0;
   if (!CLOUD.db || !CLOUD.dirty || CLOUD.paused || CLOUD.state === "escolher" || CLOUD.state === "conectando") return;
@@ -7851,9 +7859,9 @@ async function cloudPush() {
     }), 25000);
     else await cloudRef().set(data);
     if (lost) { S0.cloudT = prev; CLOUD.busy = false; return cloudPause(); }
-    CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";
+    CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";CLOUD.ok78=Date.now();CLOUD.retry78=0;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {}
-  } catch (e) { S0.cloudT = prev; CLOUD.state = "erro"; CLOUD.dirty = true; CLOUD.timer = setTimeout(cloudPush, 30000); }
+  } catch (e) { S0.cloudT = prev; CLOUD.state = "erro"; CLOUD.dirty = true; clearTimeout(CLOUD.timer);CLOUD.timer = setTimeout(cloudPush,Math.min(30000,3000*2**(CLOUD.retry78||0)));CLOUD.retry78=Math.min(4,(CLOUD.retry78||0)+1); }
   CLOUD.busy = false; renderCloud();
 }
 function cloudWatch() {   // avisa na hora quando a conta é aberta em outro aparelho
@@ -9992,7 +10000,7 @@ CATS.find(c => c.id === "recursos").list.push(...Object.keys(REGB));
   try { const el = $("res"); if (!el) return;
     if (CUR === "home" || !REG[CUR]) { el.classList.remove("eight"); return; }
     const cap = capRes(), ks = [...Object.keys(RES), ...REG[CUR]];
-    const html = `<i class="m38"></i>` + ks.map(k => { const mt = isMat(k), v = mt ? matOf(k) : (S.res[k] || 0); return `<div role="button" tabindex="0" aria-label="${resName62(k)}" data-resource="${k}" class="pill rp rp-${k} ${!mt && !SPECIAL[k] && v >= cap ? "full" : ""}" title="${MAT_NM[k] || RES[k] || SPECIAL[k] || k}"><span class="ico">${icon(k)}</span><div>${fmt(v)}${mt || SPECIAL[k] ? "" : `<span class="cap"><i style="width:${Math.min(100, v / cap * 100)}%"></i></span>`}</div></div>`; }).join("");
+    const html = `<i class="m38"></i>` + ks.map(k => { const mt = isMat(k), v = mt ? matOf(k) : (S.res[k] || 0); return `<div role="button" tabindex="0" aria-label="${resName62(k)}" data-resource="${k}" class="pill rp rp-${k} ${!mt && !SPECIAL[k] && v >= cap ? "full" : ""}" title="${MAT_NM[k] || RES[k] || SPECIAL[k] || k}"><span class="ico">${icon(k)}</span><div>${fmt(v)}</div></div>`; }).join("");
     if (!el.querySelector(".m38") || last.res38 !== html) { el.innerHTML = html; last.res38 = html; last.res = null; }
     el.classList.remove("five", "six"); el.classList.add("eight");
   } catch (e) {}
@@ -13911,7 +13919,7 @@ const sheet=document.createElement("style");sheet.textContent=`
 
 
 function wallStop48(){
- return placing?.type==="muralha"&&tutForced()&&QUESTS[S.quest]?.go==="build:muralha"&&built("muralha")>=5
+ return placing?.type==="muralha"&&tutForced()&&quests76()[S.quest]?.go==="build:muralha"&&built("muralha")>=5
 }
 function mark48(ready){
  const el=$("iQuest");if(!el)return;
@@ -15298,7 +15306,7 @@ function grant55(d,rew){if(DG.paid74===d)return "";DG.paid74=d;
  if(d.floor55<15)for(let [k,v] of Object.entries(pay55(d,d.floor55)))rew[k]=Math.floor(v*(first?1:.25)*(DG.run53.found?1.25:1));
  return (first&&d.floor55%5===0?"<p>◆ "+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
 }
-function ready55(){return homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)&&!(S.tut?.on&&S.quest<9)}
+function ready55(){return homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)&&!(S.tut?.on&&S.quest<battle76())}
 function need55(){return fail(!homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)?"Construa o Quartel em Aurenhal antes de lutar.":"Treine cinco lanceiros e receba a recompensa da missão antes de lutar.")}
 function guideFight55(){
  if(!quartelLvl())return guideBuild("quartel");
@@ -15322,7 +15330,7 @@ function guideFight55(){
 
 // Guias reutilizáveis da Jasmine
 const lessons55={
- army:["Quartel e exército","Construa o Quartel após evoluir o Castelo para o nível 2. Abra Exército e use +5 na linha dos Lanceiros.","O treino consome comida e ouro. Aumente o nível do Quartel para liberar novas unidades. A aba regional reúne tropas das ilhas libertadas."],
+ army:["Quartel e exército","O Quartel já está disponível no Castelo nível 1. Abra Exército e use +5 na linha dos Lanceiros.","O treino consome comida e ouro. Aumente o nível do Quartel para liberar novas unidades. A aba regional reúne tropas das ilhas libertadas."],
  hero:["Heróis","Recrute um herói e toque no retrato para abrir o arsenal individual. Escolha uma peça compatível e compare os atributos.","Distribua os pontos de habilidade. Na formação, escolha até dois heróis disponíveis. Um herói ocupado precisa voltar antes de lutar."],
  heir:["Príncipe e princesa","Abra Heróis e toque na Casa Valmont. Derrote chefes nos níveis 5, 10 e 15 das masmorras para obter botas, égides e colares exclusivos.","Nas masmorras você controla o herdeiro. Mova pela esquerda ou com WASD. Use J para atacar, K para o Golpe Real, L para esquivar e H para beber uma poção."],
  forge:["Ferraria e arsenal","Escolha herói, peça, raridade e modelo. Confira os atributos, o preço e confirme. Do lendário em diante, a peça faz parte do conjunto de classe e custa também gemas.","No Arsenal, filtre os itens pelo dono e pela raridade. Compare os atributos antes de equipar ou aprimorar. Evolua a Ferraria se faltar nível."],
@@ -16328,12 +16336,12 @@ function paths64(c,r){
  let links=[];
  for(let k of ROADS){let x=k%N+.5,y=Math.floor(k/N)+.5,a=iso(x,y),any=false;
  for(let [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
- if(!isRoad(x-.5+dx,y-.5+dy)){let b=bldAt(x-.5+dx,y-.5+dy);if(!b||isWallT(b.type)||isTrap(b.type)||computeRoads.ends64.get(k)!==b&&b.type!=="castelo")continue;dx*=.72;dy*=.72}
+ if(!isRoad(x-.5+dx,y-.5+dy)){let b=bldAt(x-.5+dx,y-.5+dy);if(!b||isWallT(b.type)||isTrap(b.type)||!computeRoads.ends64.get(k)?.has(b)&&b.type!=="castelo")continue;dx*=.96;dy*=.96}
  else if(computeRoads.prev64.get(k)!==k+dx+dy*N){any=true;continue}
  any=true;let b=iso(x+dx,y+dy),p=iso(x+dx*.5,y+dy*.5);links.push([a,{x:p.x+r()*6-3,y:p.y+r()*5-2},b])}
  if(!any)links.push([a,a,{x:a.x+3,y:a.y+1}])
  }
- for(let j=0;j<3;j++){c.strokeStyle=pal[j];c.lineWidth=[24,20,13][j];c.globalAlpha=[.55,.96,.52][j];c.beginPath();for(let [a,p,b] of links){c.moveTo(a.x,a.y);c.quadraticCurveTo(p.x,p.y,b.x,b.y)}c.stroke()}
+ for(let j=0;j<3;j++){c.strokeStyle=pal[j];c.lineWidth=[18,15,10][j];c.globalAlpha=[.55,.96,.52][j];c.beginPath();for(let [a,p,b] of links){c.moveTo(a.x,a.y);c.quadraticCurveTo(p.x,p.y,b.x,b.y)}c.stroke()}
  for(let [a,p,b] of links)for(let i=0;i<12;i++){let k=r(),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;c.fillStyle=pal[i%3];c.fillRect(x+r()*14-7,y+r()*14-7,2+4*r(),2)}
  c.restore()
 }
@@ -17098,7 +17106,7 @@ if(atlas67.naturalWidth)scenery69();else atlas67.addEventListener("load",scenery
 function cols69(){$("res").style.setProperty("--cols69",[...$("res").children].filter(e=>e.classList.contains("rp")).length||4)}
 new MutationObserver(cols69).observe($("res"),{childList:true});cols69();
 function resume69(){
- const modal=!$("modal").classList.contains("hidden"),camp=!$("camp").classList.contains("hidden"),q=QUESTS[S.quest];
+ const modal=!$("modal").classList.contains("hidden"),camp=!$("camp").classList.contains("hidden"),q=quests76()[S.quest];
  const close=()=>({el:closeBtn(),text:"Esta janela abriu antes da hora. Toque no <b>X</b> para fechá-la e retomar a missão."});
  if(!q)return null;
  if(modal&&(q.c()||S.tut.shown!==S.quest))return close();
@@ -17243,7 +17251,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "75";
+const BUILD_ID = "78";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17767,32 +17775,141 @@ api69 = async function (op, id) {
 
 
 
+const css76=document.createElement("style");css76.textContent=":root{\n --l76:max(var(--space76),env(safe-area-inset-left,0px),var(--native0,0px));\n --r76:max(var(--space76),env(safe-area-inset-right,0px),var(--native2,0px));\n --t76:max(calc(var(--space76)*.55),env(safe-area-inset-top,0px),var(--native1,0px));\n --b76:max(calc(var(--space76)*.55),env(safe-area-inset-bottom,0px),var(--native3,0px))\n}\nhtml body #hud-top{padding:var(--t76) var(--r76) 3px var(--l76)!important}\nhtml body #side{right:var(--r76)!important}\nhtml body #quest.box{left:max(6px,var(--l76))!important}\nhtml body #hud-bot{padding-inline:var(--l76) var(--r76)!important;padding-bottom:max(5px,var(--b76))!important}\nhtml body :is(#camp,#battle,#modal,#gate){padding:var(--t76) var(--r76) var(--b76) var(--l76)!important;box-sizing:border-box}\nhtml body #modal .sheet{max-height:calc(97dvh - var(--t76) - var(--b76))!important;max-width:calc(96vw - var(--l76) - var(--r76))!important}\nhtml body #dg #dgTop{inset:max(8px,var(--t76)) var(--r76) auto var(--l76)!important}\nhtml body #dg .dgB{margin-right:var(--r76);margin-bottom:var(--b76)}\nhtml body #gbar{max-width:calc(97vw - var(--l76) - var(--r76));margin-left:calc((var(--l76) - var(--r76))*.5)}\nhtml body #gbar[style*=\"top: 6px\"]{top:max(6px,var(--t76))!important}\nhtml.mobile76 body #hud-top #res{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))!important;display:grid!important;gap:3px!important}\nhtml.mobile76 body #hud-top #res .rp{min-width:0!important;padding:2px!important;font:700 11px monospace!important}\nhtml.mobile76 body #quest.box{font:600 12px/1.2 system-ui!important;max-width:min(60vw,240px)!important;padding:4px 7px!important;gap:4px!important;animation:none!important}\nhtml.mobile76 body #quest.box b{font:700 9px/1.1 system-ui!important}\nhtml.mobile76 body #quest.box img{width:19px;height:19px}\nhtml.mobile76 body #modal #mbody .yard47>.muted{color:#453024!important;font:600 14px/1.15 system-ui!important}\nhtml.mobile76 body #modal #mbody .yard47{max-width:100%;overflow:clip}\nhtml.mobile76 body #modal #mbody .yard47 .grid{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))!important;gap:6px!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47{min-width:0!important}\nhtml.mobile76 body #hud-bot .rbtn{min-width:0!important;max-width:19%;font-size:clamp(7px,2vw,10px)!important}\nhtml.mobile76 body #hud-bot .rbtn .c{max-width:100%;height:clamp(32px,9vw,43px)!important}\nhtml.mobile76 body #hud-bot .rbtn .c img{max-width:100%;max-height:100%;object-fit:contain}\nhtml.mobile76 body #hud-bot{gap:4px!important}\nhtml.mobile76 body #gbar{font:600 14px/1.24 system-ui;padding:4px 7px}\nhtml.mobile76 body #gbar .gpic{width:38px;height:38px;flex:none}\nhtml body #modal #mbody .bag76{color:#352331;margin:6px 0 10px;font:600 14px/1.4 system-ui}\n.bag76 summary{cursor:pointer;padding:5px}\n@media(max-height:540px){\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .pic{height:56px!important;min-height:0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .pic>*{max-height:54px!important;width:auto!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 h3{font:700 14px/1.05 system-ui!important;margin:3px 0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .cost{font-size:11px!important;margin:2px 0!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .muted{font:13px/1.05 system-ui!important}\nhtml.mobile76 body #modal #mbody .yard47 .plan47 .btn{min-height:32px!important;padding:3px!important;margin:2px 0!important}\nhtml.mobile76 body #hud-bot .rbtn .c{height:32px!important}\nhtml.mobile76 body #hud-bot .rbtn .c img{width:auto!important}\nhtml.mobile76 body #camp .sheet-head,html.mobile76 body #modal .sheet-head{min-height:36px!important;padding:3px 6px!important}\n}\n\r\nhtml.mobile76 body #quest.box:not(.done) b{color:#ffd784!important}\nhtml.mobile76 body #hud-top .r1{flex-wrap:wrap!important}\nhtml.mobile76 body #hud-top .r1 #iGear{margin-left:auto!important}\nhtml.mobile76 body #hud-top #res{width:100%!important;min-width:0!important}\nhtml.mobile76 body #hud-top #res .rp .ico img{max-width:19px!important;max-height:19px!important}\nhtml.mobile76 body #hud-bot .rbtn{min-height:46px!important;min-width:min(15vw,58px)!important}\n@media(max-width:600px){\nhtml.mobile76 body #hud-top #res{grid-template-columns:repeat(auto-fit,minmax(69px,1fr))!important}\n}\r\nhtml body #hud-top#hud-top{\n --ink78:0 1px 2px #100d19,1px 0 #171220,-1px 0 #171220,0 -1px #171220,0 2px 3px #000;\n --unit78:clamp(23px,3.9vh,31px);\n position:fixed;inset:0 0 auto;display:block!important;background:none!important;box-shadow:none!important;border:0!important;pointer-events:none;padding:max(6px,var(--t76)) max(9px,var(--r76)) 0 max(9px,var(--l76))!important;\n}\nhtml body #hud-top#hud-top .r1{\n display:flex!important;align-items:center!important;width:fit-content!important;gap:clamp(6px,1.6vw,18px)!important;flex:none!important;margin:0!important;flex-wrap:nowrap!important;pointer-events:none\n}\nhtml body #hud-top#hud-top .r1>*{pointer-events:auto}\nhtml body #hud-top#hud-top :is(.pill,.rp,#crew62,#iGear,.kname){\n border:0!important;background:none!important;box-shadow:none!important;color:#fff7da!important;text-shadow:var(--ink78)!important;font:800 clamp(12px,1.55vw,15px)/1.1 system-ui!important;white-space:nowrap;letter-spacing:.1px;padding:0!important;min-width:0!important\n}\nhtml body #hud-top#hud-top .r1 .xpwrap{flex:none!important;min-width:0!important;display:flex;gap:12px;align-items:center;pointer-events:none}\nhtml body #hud-top#hud-top .r1 #crew62{position:static!important;display:flex!important;transform:none!important;height:30px;pointer-events:auto}\nhtml body #hud-top#hud-top .xpbar,html body #hud-top#hud-top #res .cap{display:none!important}\nhtml body #hud-top#hud-top .kname{max-width:19vw;overflow:hidden;text-overflow:ellipsis;padding:2px!important}\nhtml body #hud-top#hud-top #lv{font-size:12px!important;width:32px!important;height:32px!important}\nhtml body #hud-top#hud-top .r1 .pill{display:flex;gap:3px;align-items:center;height:29px}\nhtml body #hud-top#hud-top .r1 .pill img{width:18px!important;height:18px!important}\nhtml body #hud-top#hud-top #iGear{margin:0!important;width:32px!important;height:32px!important}\nhtml body #hud-top#hud-top #res{\n position:absolute;top:max(7px,var(--t76));right:max(10px,var(--r76));display:grid!important;grid-template-columns:auto!important;gap:0 10px!important;grid-auto-rows:var(--unit78);margin:0!important;width:max-content!important;min-width:0!important;pointer-events:none;background:none!important\n}\nhtml body #hud-top#hud-top #res .rp{\n display:flex!important;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:5px!important;margin:0!important;padding:0!important;cursor:pointer;pointer-events:auto;animation:none!important;\n font-variant-numeric:tabular-nums!important\n}\nhtml body #hud-top#hud-top #res .rp :is(.ico,.ico img){height:19px!important;width:19px!important;flex:none!important}\nhtml body #hud-top#hud-top #res .rp.full>div{color:#ffda78}\nhtml body #hud-top#hud-top img{filter:drop-shadow(0 1px 1px #140f1d)!important}\nhtml body #quest#quest.box,html body #quest#quest.box.done{\n background:none!important;border:0!important;box-shadow:none!important;animation:none!important;color:#fff6d7!important;text-shadow:0 1px 2px #111,1px 0 #191327,-1px 0 #191327,0 -1px #191327,0 2px 4px #100d16!important;max-width:min(225px,53vw)!important;font:750 13px/1.15 system-ui!important;padding:1px 3px!important\n}\nhtml body #quest#quest.box b,html body #quest#quest.box.done b{color:#ffe299!important;font:900 10px/1.2 system-ui!important}\nhtml body #quest#quest.box.done b{color:#89ff95!important}\nhtml body #quest#quest.box img{width:20px;height:20px;filter:drop-shadow(0 1px 2px #24172b)}\nhtml body #hud-bot#hud-bot{background:none!important}\nhtml body #hud-bot#hud-bot .rbtn{text-shadow:0 1px 2px #000,1px 0 #171220,-1px 0 #171220,0 -1px #171220!important}\n@media(max-width:820px){html body #hud-top#hud-top .kname{display:none!important}}\n@media(max-width:620px){\n html body #hud-top#hud-top .r1{display:grid!important;grid-template-columns:32px auto auto auto;gap:1px 8px!important}\n html body #hud-top#hud-top #pDay{grid-row:2;grid-column:1}\n html body #hud-top#hud-top #pHap{grid-row:2;grid-column:2}\n html body #hud-top#hud-top #pGems{grid-row:2;grid-column:3/5}\n html body #hud-top#hud-top .r1 .pill{height:23px}\n html body #hud-top#hud-top #iGear{grid-row:1;grid-column:4}\n html body #hud-top#hud-top .r1 .pill img{width:15px!important;height:15px!important}\n}\n@media(orientation:landscape) and (max-height:465px){\n html body #hud-top#hud-top #res{grid-template-columns:auto auto!important;grid-auto-rows:24px}\n html body #hud-top#hud-top #res .rp :is(.ico,.ico img){height:17px!important;width:17px!important}\n html body #hud-top#hud-top .kname{display:none!important}\n}\n@media(max-width:500px) and (max-height:465px){html body #hud-top#hud-top #res{grid-template-columns:auto!important;grid-auto-rows:21px}}\nhtml body #placebar.pending78{top:auto!important;bottom:calc(var(--b76) + 6px)!important;max-width:calc(100vw - var(--l76) - var(--r76));width:max-content;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border:none;background:#fff0c9;color:#281b2e}\nhtml body #placebar.pending78 #placetxt{font:bold 13px system-ui;white-space:normal;text-align:center}\nhtml body #placebar.pending78 #placetxt img{width:16px;vertical-align:middle}\nbody.preview78 #hud-bot,body.preview78 #quest{visibility:hidden!important}\nhtml body #modal #mbody .yard47 .can h3{color:#ffe294!important}\nhtml body #modal #mbody .yard47 .can h3:before{content:\"✓ \";color:#85ffc2}\n\r\n";document.head.append(css76);
+// Layout por aparelho, independente do progresso salvo na nuvem
+const root76=document.documentElement, hud76=$("hud-top"), phone76=matchMedia("(pointer:coarse),(max-width:680px),(max-height:520px)");
+let native76=false,full76=false,spacing76="auto";
+try{spacing76=localStorage.getItem("ok.margin76")||"auto"}catch{}
+function layout76(){
+ root76.classList.toggle("mobile76",phone76.matches);
+ root76.style.setProperty("--space76",spacing76==="large"?"26px":spacing76==="small"?"5px":phone76.matches?"13px":"0px");
+ place69()
+}
+phone76.addEventListener?.("change",layout76);
+window.addEventListener("orientationchange",layout76);
+function screen76(full,l,t,r,b){
+ native76=true;full76=full;
+ [l,t,r,b].forEach((v,i)=>root76.style.setProperty("--native"+i,Math.ceil(v/(devicePixelRatio||1))+"px"));
+ if($("full76"))$("full76").textContent=full?"Usar barras do Android":"Tela cheia";
+}
+function switch76(){
+ if(native76){location.href=full76?"overkings://fit":"overkings://full";return}
+ const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+ if(!p||!p.catch)return toast("Tela cheia indisponível neste navegador.");
+ p.catch(()=>toast("Não foi possível alterar a tela neste aparelho."))
+}
+document.addEventListener("fullscreenchange",()=>{if($("full76"))$("full76").textContent=document.fullscreenElement?"Sair da tela cheia":"Tela cheia"});
+function pref76(k){
+ spacing76=k;try{localStorage.setItem("ok.margin76",k)}catch{}
+ layout76();renderUI()
+}
+function options76(){
+ return '<div class="card"><h3>Tela e controles</h3><p>'+sync78()+'</p><div class="row">'+(native76||document.fullscreenEnabled?'<button class="btn sm" id="full76" onclick="switch76()">'+(native76?(full76?'Usar barras do Android':'Tela cheia'):document.fullscreenElement?'Sair da tela cheia':'Tela cheia')+'</button>':apk75?'Tela cheia nativa disponível no APK 76.':'')+'</div><p>Margem dos controles</p><div class="row">'+Object.entries({small:"Mínima",auto:"Padrão",large:"Ampla"}).map(([key,label])=>'<button class="btn sm '+(spacing76===key?'green':'alt')+'" onclick="pref76(\''+key+'\')">'+label+'</button>').join("")+'</div></div>'
+}
+layout76();
+const order76=[0,2,7,8,9,6,1,3,4,5,10,11,12];
+const path76=order76.map(i=>QUESTS[i]).concat(QUESTS.slice(order76.length));
+function modern76(){return !!S?.flags?.path76}
+function quests76(){return modern76()?path76:QUESTS}
+function last76(){return modern76()?5:12}
+function battle76(){return modern76()?4:9}
+function hint76(){return TUT[modern76()?order76[S.quest]??S.quest:S.quest]}
+TUT[0]="Vamos alimentar a vila. Construa uma <b>Fazenda</b> na área livre.";
+TUT[2]="Toque no balão da Fazenda para recolher comida para seus soldados.";
+TUT[7]="Construa o <b>Quartel</b> na aba Militar para preparar a defesa.";
+TUT[8]="Abra <b>Exército</b> e treine cinco Lanceiros com o botão <b>+5</b>.";
+TUT[9]="Vença os bandidos na primeira fase da <b>Campanha</b>. A estrada precisa ficar livre.";
+TUT[6]="Evolua o <b>Castelo</b> para ampliar o território e liberar novas construções.";
+
+
 let disconnected75=navigator.onLine===false||location.protocol!=="https:"&&!["localhost","127.0.0.1"].includes(location.hostname);
 const veil75=document.createElement("div");
 veil75.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#0d1833f7;color:#ffe8ad;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:20px";
-veil75.innerHTML='<div><b>Over Kings</b><p>Conecte-se à internet para jogar.</p><button class="btn">Tentar novamente</button></div>';
+veil75.innerHTML='<div><b>Over Kings</b><p>Conecte-se à internet para jogar.</p><p id="sync78"></p><button class="btn">Tentar novamente</button></div>';
 document.body.appendChild(veil75);
-function network75(b){
- disconnected75=b;veil75.style.display=b?"grid":"none";
- if(!b&&typeof CLOUD!=="undefined"&&CLOUD.state==="offline")cloudRetry()
+// A prévia pertence somente à sessão visual. O custo é conferido de novo na confirmação.
+const confirm78=document.createElement("button");
+confirm78.className="btn sm green";confirm78.id="confirm78";confirm78.hidden=true;
+confirm78.textContent="Confirmar";$("placebar").insertBefore(confirm78,$("rotBtn"));
+function regular78(k){return !!k&&!isWallT(k)&&!instantT(k)&&!isDeco(k)&&!isTrap(k)}
+function reset78(){
+ document.body.classList.remove("preview78");$("placebar").classList.remove("pending78");
+ confirm78.hidden=true;confirm78.style.display="none";hover=null
 }
-network75(disconnected75);
-let ping75=false;
+reset78();
+function select78(k,x,y){
+ if(!placing||placing.type!==k||placing.move||placing.row||placing.decor)return;
+ hover={x,y};placing.pending78={x,y,id:CUR};
+ const valid=canPlaceFp(x,y,fpOf(k),undefined,k);
+ document.body.classList.add("preview78");$("placebar").classList.add("pending78");
+ confirm78.hidden=false;confirm78.style.display="";confirm78.disabled=!valid;
+ $("placetxt").innerHTML=valid?escHtml(B[k].n)+" · "+costHtml(costOf(k,1)):"Local bloqueado. Escolha outro espaço.";
+ if(tutForced())guideTick()
+}
+function accept78(){
+ const p=placing?.pending78,k=placing?.type;
+ if(!p||p.id!==CUR||!regular78(k)||placing.move)return;
+ if(!canPlaceFp(p.x,p.y,fpOf(k),undefined,k))return select78(k,p.x,p.y);
+ placeBuilding(k,p.x,p.y)
+}
+confirm78.onclick=accept78;
+let drag78=null;
+cv.addEventListener("pointerdown",e=>{
+ if(!placing||!regular78(placing.type)||placing.move||placing.decor||placing.row||ATK||ptrs.size>1){drag78=null;return}
+ const w=toWorld(e.clientX,e.clientY),g=toGrid(w.x,w.y);
+ if(canPlaceFp(g.x,g.y,fpOf(placing.type),undefined,placing.type))drag78={id:e.pointerId,owner:placing}
+});
+for(const ev of ["pointerup","pointercancel","lostpointercapture"])cv.addEventListener(ev,()=>drag78=null);
+function sync78(){
+ if(!CLOUD.uid)return "Entre na conta para sincronizar";
+ const at=CLOUD.ok78,when=at?" · Último envio confirmado às "+new Date(at).toLocaleTimeString("pt-BR"):"";
+ return (CLOUD.paused?"Sincronização pausada":CLOUD.busy?"Enviando progresso":CLOUD.dirty?"Envio pendente":at?"Sincronizado":"Conta conectada")+when
+}
+let retry78=0,miss78=0;
+function schedule78(){
+ if(retry78||document.hidden)return;
+ retry78=setTimeout(()=>{retry78=0;check75()},Math.min(20000,2500*Math.pow(2,Math.min(3,miss78))))
+}
+function updateConnection78(lost,reason){
+ disconnected75=lost;veil75.style.display=lost?"grid":"none";
+ if(lost){
+  veil75.querySelector("p").textContent=reason||"Conecte-se à internet para jogar.";
+  $("sync78").textContent=sync78();schedule78();return
+ }
+ clearTimeout(retry78);retry78=0;miss78=0;
+ if(CLOUD.state==="offline"&&!CLOUD.db)cloudRetry();
+ else if(CLOUD.db&&CLOUD.dirty&&!CLOUD.busy&&!CLOUD.paused&&CLOUD.state==="erro")cloudPush()
+}
 async function check75(){
  if(ping75)return;
- if(!navigator.onLine||location.protocol==="file:")return network75(true);
+ if(!navigator.onLine||location.protocol==="file:")return updateConnection78(true);
  ping75=true;
- const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8500);
  try{
- const res=await fetch("https://gabrielbonfadini123456789-cpu.github.io/over-kings/versao.txt?online="+Date.now(),{cache:"no-store",signal:ac.signal});
- if(!res.ok||!Number((await res.text()).trim()))throw Error();
- network75(!navigator.onLine)
- }catch(e){network75(true)}finally{clearTimeout(timer);ping75=false}
+  const res=await withT(fetch("https://gabrielbonfadini123456789-cpu.github.io/over-kings/versao.txt?online="+Date.now(),{cache:"no-store"}).then(async r=>r.ok&&Number((await r.text()).trim())),6500);
+  if(!res)throw Error();
+  updateConnection78(!navigator.onLine)
+ }catch(e){
+  if(!navigator.onLine)return updateConnection78(true);
+  try{
+   if(CLOUD.db&&CLOUD.uid&&CLOUD.kind==="google")await withT(cloudRef().get({source:"server"}),5500);
+   else await withT(fetch("https://over-kings.firebaseapp.com/__/firebase/init.json",{cache:"no-store",mode:"no-cors"}),5500);
+   updateConnection78(!navigator.onLine)
+  }catch(second){
+   miss78++;
+   if(miss78>=2||disconnected75)updateConnection78(true,"Sem resposta dos serviços online. Tentando reconectar…");
+   else schedule78()
+  }
+ }finally{ping75=false}
 }
+let ping75=false;
+addEventListener("offline",()=>updateConnection78(true));
+addEventListener("online",()=>{check75();if(CLOUD.db&&CLOUD.dirty&&!CLOUD.busy&&!CLOUD.paused)cloudPush()});
 veil75.querySelector("button").onclick=check75;
-addEventListener("offline",()=>network75(true));addEventListener("online",check75);
 setInterval(()=>{if(!document.hidden)check75()},45000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)check75()});
+updateConnection78(disconnected75);
+
+
 for(const ev of ["keydown","keyup","pointerdown","click","touchstart"])window.addEventListener(ev,e=>{
  if(disconnected75&&!veil75.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
 },{capture:true,passive:false});
