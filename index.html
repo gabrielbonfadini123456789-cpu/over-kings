@@ -995,7 +995,7 @@ function testVillage() {
   s.savedAt = t;
   return s;
 }
-function save() { S.savedAt = Date.now(); try { if(TEST)localStorage.setItem(SAVE_KEY+"_v",TEST_V);localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {} cloudQueue(); }
+function save(){ S.savedAt=Date.now();persist84();cloudQueue() }
 function load() {
   if (TEST) { try { const source=[SAVE_KEY,SAVE_KEY.replace(/v69$/,"v68"),SAVE_KEY.replace(/v69$/,"v67"),SAVE_KEY.replace(/v69$/,"v66"),SAVE_KEY.replace(/v69$/,"v65"),SAVE_KEY.replace(/v69$/,"v64"),SAVE_KEY.replace(/v69$/,"v63"),SAVE_KEY.replace(/v69$/,"v62"),SAVE_KEY.replace(/v69$/,"v61"),SAVE_KEY.replace(/v69$/,"v60"),SAVE_KEY.replace(/v69$/,"v59"),SAVE_KEY.replace(/v69$/,"v58"),SAVE_KEY.replace(/v69$/,"v57"),SAVE_KEY.replace(/v69$/,"v56"),SAVE_KEY.replace(/v69$/,"v55"),SAVE_KEY.replace(/v69$/,"v54"),SAVE_KEY.replace(/v69$/,"v53"),SAVE_KEY.replace(/v69$/,"v52"),SAVE_KEY.replace(/v69$/,"v51"),SAVE_KEY.replace(/v69$/,"v50")].find(k=>localStorage.getItem(k))||SAVE_KEY;const raw = localStorage.getItem(source); if (localStorage.getItem(source + "_v") !== TEST_V) return testVillage(); if (raw) { const s = migrate(JSON.parse(raw)); if (s) return s; } } catch (e) {} return testVillage(); }
   for (const k of [SAVE_KEY, "overkings_v3", "overkings_v2", "overkings_v1"]) {
@@ -4347,7 +4347,7 @@ let sea = null;
 function buildSea() {
  const padX=Math.ceil((W/.9+144)/128)*128,padY=Math.ceil((H/.9+144)/128)*128;
  const w=N*TW+2*padX,h=N*TH+2*padY;
- sea=ocean63(null,w,h,null,padY);
+if(sea)sea.width=0; sea=ocean63(null,w,h,null,padY);
  sea.origin67={x:-w/2,y:-padY,w,h,padX,padY,id:CUR};
 }
 /* estradas de terra: do castelo até a porta de cada prédio (só em chão livre, dentro do território) */
@@ -5749,11 +5749,11 @@ function arenaBots() {
 function heroStatsLvl(id, lvl) { const H = HEROES[id]; if (!H) return { hp: 100, atk: 10, def: 2, crit: 5, spd: 5 }; const st = H.st, k = 1 + (lvl - 1) * .12; return { hp: Math.round(st.hp * k), atk: Math.round(st.atk * k), def: st.def, crit: 5, spd: st.spd, ranged: !!st.ranged, reach: !!st.reach }; }
 async function arenaLoad() {
   if (!arenaOnline()) { ARENA.list = []; ARENA.logs = []; return; }
-  ARENA.loading = true; ARENA.err = ""; renderUI();
+if(ARENA.loading)return;const uid84=CLOUD.uid;  ARENA.loading = true; ARENA.err = ""; renderUI();
   const tm = setTimeout(() => { if (ARENA.loading) { ARENA.loading = false; ARENA.err = "A arena demorou para responder. Tente de novo."; renderUI(); } }, 10000);
   try {
     const [a, g] = await Promise.all([CLOUD.db.collection("arena").limit(200).get(), CLOUD.db.collection("arenalog").limit(200).get()]);
-    ARENA.list = a.docs.map(d => cleanCard(d.data(), d.id)).filter(c => c && c.uid && c.uid !== CLOUD.uid);
+if(CLOUD.uid!==uid84){clearTimeout(tm);ARENA.loading=false;return}    ARENA.list = a.docs.map(d => cleanCard(d.data(), d.id)).filter(c => c && c.uid && c.uid !== CLOUD.uid);
     ARENA.logs = [];
     g.docs.forEach(d => { const x = d.data() || {}; (Array.isArray(x.fights) ? x.fights : []).forEach(f => { if (f && f.target === CLOUD.uid) ARENA.logs.push({ who: String(x.name || "Alguém").slice(0, 20), t: +f.t || 0, win: !!f.win, pts: Math.min(60, Math.max(0, +f.pts || 0)) }); }); });
     ARENA.logs.sort((x, y) => y.t - x.t);
@@ -5774,7 +5774,7 @@ function openArena() {
   if (CUR !== "home") return fail("A Arena fica em Nova Aurenhal. Volte de navio.");
   if (!S.arena.name) S.arena.name = "Casa " + ["Valmont", "do Leão", "da Aurora", "do Falcão", "de Prata"][Math.floor(Math.random() * 5)];
   if (ARENA.list === null) arenaLoad();
-  arenaPush(true);
+arenaPush(false);
   openModal("Arena", () => {
     const me = { name: S.arena.name, pts: S.arena.pts, castle: castleLvl(), power: arenaPower(S.army, arenaHeroes(), castleLvl()) };
     const all = [...(ARENA.list || []), ...arenaBots()].sort((x, y) => y.pts - x.pts);
@@ -6374,7 +6374,7 @@ function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let 
 const brand = () => BT && BT.rng ? BT.rng() : Math.random();
 const clean = o => JSON.parse(JSON.stringify(o));
 function logDoc() { return clean({ name: S.arena.name || "", fights: S.arena.log || [], duel: DUEL.me || null }); }
-function duelWrite() { if (!duelOnline()) return Promise.resolve(); DUEL.me && (DUEL.me.t = Date.now()); return CLOUD.db.collection("arenalog").doc(CLOUD.uid).set(logDoc()).catch(() => {}); }
+function duelWrite() { if (!duelOnline()) return Promise.resolve(); DUEL.me && (DUEL.me.t = Date.now()); return CLOUD.db.collection("arenalog").doc(CLOUD.uid).set(logDoc()).then(()=>true,()=>false); }
 function duelUnits() {
   const party = S.party.filter(h => S.heroes[h] && HEROES[h] && !heroBusy(h)).slice(0, 2), u = [];
   party.forEach(h => u.push(heroUnit(0, h, heroStats(h), HEROES[h].n)));
@@ -6391,8 +6391,8 @@ function cleanUnits(arr) {   // unidades do outro jogador: nunca confiar
     return { kind: hero ? "hero" : "sq", hero: hero || undefined, type: hero ? "x" : sq, n0: hero ? 1 : n0, hpE: hero ? hpMax : hpE, hp: hpMax, hpMax, atk: n(x.atk, 5000), def: n(x.def, 300), spd: Math.max(1, n(x.spd, 20)), ranged: !!x.ranged, reach: !!x.reach, row: x.ranged ? 1 : 0, name: String((hero ? HEROES[hero].n : U[sq].n)).slice(0, 30), cd: hero ? 1 : 0, aoe: false, crit: n(x.crit, 80) };
   }).filter(Boolean);
 }
-async function duelDocs() { const a = await CLOUD.db.collection("arenalog").limit(200).get(); return a.docs.map(d => ({ uid: d.id, d: d.data() || {} })); }
-async function duelDoc(uid) { const s = await CLOUD.db.collection("arenalog").doc(uid).get(); return s.exists ? s.data() || {} : {}; }
+
+
 function duelAlive(uid, t) { const s = DUEL.seen[uid], nw = Date.now(); if (!s || s.t !== t) DUEL.seen[uid] = { t, at: nw }; return Math.abs(nw - t) < 5 * 60000 && nw - DUEL.seen[uid].at < 14000; }
 function duelSearch() {
 if(!ready55())return need55();
@@ -6402,24 +6402,24 @@ if(!ready55())return need55();
   if (!S.arena.name) S.arena.name = "Casa " + heroName();
   DUEL.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); DUEL.st = "search"; DUEL.t0 = Date.now(); DUEL.seen = {}; DUEL.host = false; DUEL.opp = null;
   DUEL.me = { st: "wait", sid: DUEL.sid, card, t: Date.now() };
-  duelWrite(); clearInterval(DUEL.tm); DUEL.tm = setInterval(() => safe("duelo", duelPoll), 2500); renderUI();
+duelWrite();clearInterval(DUEL.tm);DUEL.tm=setInterval(()=>safe("duelo",duelPoll),2500);watch84();renderUI();
 }
 function duelCancel(silent) {
-  clearInterval(DUEL.tm); DUEL.st = "idle"; DUEL.me = { st: "idle", t: Date.now() }; DUEL.opp = null; duelWrite();
+stopSearch84();DUEL.stop84?.();  clearInterval(DUEL.tm); DUEL.st = "idle"; DUEL.me = { st: "idle", t: Date.now() }; DUEL.opp = null; duelWrite();
   if (!silent) renderUI();
 }
 async function duelPoll() {
   if (DUEL.st !== "search" && DUEL.st !== "confirm") return clearInterval(DUEL.tm);
   if (Date.now() - DUEL.t0 > 5 * 60000) { duelCancel(); return toast("Ninguém apareceu para duelar agora. Tente de novo mais tarde!", "sword"); }
   if (Date.now() - DUEL.hb > 4000) { DUEL.hb = Date.now(); duelWrite(); }
-  const search82=DUEL.sid,docs=await duelDocs();if(search82!==DUEL.sid)return; if (DUEL.st !== "search" && DUEL.st !== "confirm") return;
+  const search82=DUEL.sid,docs=DUEL.docs84||[];if(search82!==DUEL.sid)return; if (DUEL.st !== "search" && DUEL.st !== "confirm") return;
   const me = CLOUD.uid;
   // 1) alguém me escolheu: eu sou o convidado e a luta começa
   const inv = docs.find(x => x.uid !== me && x.d.duel && x.d.duel.st === "match" && x.d.duel.opp === me && x.d.duel.osid === DUEL.sid && duelAlive(x.uid, x.d.duel.t));
   if (inv && DUEL.st === "search") {
     DUEL.host = false; DUEL.oppUid = inv.uid; DUEL.opp = { name: String(inv.d.name || inv.d.duel.card && inv.d.duel.card.name || "Adversário").slice(0, 20), sid: inv.d.duel.sid, card: inv.d.duel.card, seed: inv.d.duel.seed >>> 0 };
     DUEL.me = { st: "match", sid: DUEL.sid, opp: inv.uid, osid: inv.d.duel.sid, card: DUEL.me.card, cmds: [] }; DUEL.cmds = DUEL.me.cmds;
-    await duelWrite(); clearInterval(DUEL.tm); return duelStart();
+    DUEL.st="joining";stopSearch84();try{if(!await withT(duelWrite(),12000))throw Error()}catch(e){if(DUEL.sid===search82)duelCancel();return}if(search82!==DUEL.sid||DUEL.st!=="joining")return; clearInterval(DUEL.tm); return duelStart();
   }
   const waiting = docs.filter(x => x.uid !== me && x.d.duel && x.d.duel.st === "wait" && duelAlive(x.uid, x.d.duel.t));
   DUEL.online = waiting.length;
@@ -6436,12 +6436,12 @@ async function duelPoll() {
   // 3) eu escolhi: espero o outro confirmar
   if (DUEL.st === "confirm") {
     const o = docs.find(x => x.uid === DUEL.oppUid), od = o && o.d.duel;
-    if (od && (od.st === "match" || od.st === "done") && od.opp === me && od.osid === DUEL.sid) { DUEL.opp.card = od.card; clearInterval(DUEL.tm); return duelStart(); }
+    if (od && od.sid===DUEL.opp.sid && (od.st === "match" || od.st === "done") && od.opp === me && od.osid === DUEL.sid) { DUEL.opp.card = od.card; clearInterval(DUEL.tm); return duelStart(); }
     if (Date.now() - DUEL.cT > 12000) { DUEL.st = "search"; DUEL.me = { st: "wait", sid: DUEL.sid, card: DUEL.me.card, t: Date.now() }; duelWrite(); renderUI(); }
   }
 }
 function duelStart() {
-  const mine = cleanUnits(DUEL.me.card.units), theirs = cleanUnits(DUEL.opp.card && DUEL.opp.card.units);
+stopSearch84();  const mine = cleanUnits(DUEL.me.card.units), theirs = cleanUnits(DUEL.opp.card && DUEL.opp.card.units);
   if (!mine.length || !theirs.length) { duelCancel(); return fail("O duelo não pôde começar. Tente de novo."); }
   const hostU = DUEL.host ? mine : theirs, guestU = DUEL.host ? theirs : mine;
   const units = [...hostU, ...guestU].map((u, i) => ({ ...u, side: (i < hostU.length) === DUEL.host ? 0 : 1, id: i, ox: 0, oy: 0, shake: 0 }));
@@ -6469,11 +6469,11 @@ function duelTurn(u) {
   BT.mode = "wait"; say(`Vez de ${escH(DUEL.opp.name)} (${u.name})…`); renderBattleUI();
   const battle82=BT,turn82=BT.act;duelWaitCmd(BT.act).then(async c=>{
     if (!BT||BT!==battle82||BT.over||BT.act!==turn82||BT.cur!==u) return;
-    if (!c) { say(`${escH(DUEL.opp.name)} saiu do duelo.`); return endBattle(true); }
+if(!c)return voidDuel84();
     BT.act++;
     const a = BT.units.find(x => x.id === c.u), t = validTargets(u).find(x => x.id === c.t);
     if (c.a === "flee") { say(`${escH(DUEL.opp.name)} desistiu!`); return endBattle(true); }
-    if (!a||a!==u||!["atk","skill","def"].includes(c.a)) return nextTurn();
+if(!a||a!==u||!["atk","skill","def"].includes(c.a))return voidDuel84();
     BT.mode = "wait";
     if (c.a === "def") { u.defending = true; say(`${u.name} se defende: recebe metade do dano.`); await wait(600); }
     else if (c.a === "skill" && u.kind === "hero" && u.cd === 0) await useSkill(u, t && t.hp > 0 ? t : (HEROES[u.hero].sk.tgt ? validTargets(u)[0] : null));
@@ -6481,24 +6481,24 @@ function duelTurn(u) {
     if (BT===battle82&&!battle82.over) nextTurn();
   });
 }
-async function duelWaitCmd(n) {
-  const battle82=BT,other82=DUEL.oppUid,t0 = Date.now();
-  while (BT===battle82&&DUEL.oppUid===other82&&BT && !BT.over && Date.now() - t0 < 75000) {
-    try {
-      const d = await duelDoc(DUEL.oppUid), od = d.duel;
-      if (od && od.sid === DUEL.opp.sid) {
-        const c = (Array.isArray(od.cmds) ? od.cmds : []).find(x => x && x.n === n);
-        if(c&&Number.isInteger(c.u)&&Number.isInteger(c.t)&&typeof c.a==="string") return { n: +c.n, u: +c.u, a: String(c.a), t: +c.t };
-        if (od.st === "idle" || od.st === "done") return null;
-      }
-    } catch (e) {}
-    await wait(1200);
-  }
-  return BT && !BT.over ? null : { a: "none" };
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function duelHpWin() { const f = s => BT.units.filter(u => u.side === s).reduce((a, u) => a + Math.max(0, u.hp) / u.hpMax, 0); return f(0) > f(1); }
 function duelResult(win, fled) {
-  const L = castleLvl(); let rew = null, xp = win ? 25 : 8;
+DUEL.stop84?.();  const L = castleLvl(); let rew = null, xp = win ? 25 : 8;
   S.duel = S.duel || { w: 0, l: 0, day: 0 };
   if (win) {
     rew = { ouro: 150 * L, comida: 100 * L, madeira: 80 * L };
@@ -6515,7 +6515,7 @@ function duelHtml() {
   const head = `<div class="card"><h3>${icon("sword")} Duelo ao vivo: 1 contra 1</h3><p class="muted" style="margin:4px 0">Lute agora contra outro jogador <b>online</b>. Cada um escolhe as próprias jogadas, em turnos, ao mesmo tempo. Suas tropas <b>não morrem</b> no duelo. Vitória: recursos, e a primeira do dia dá ${icon("gems")} 10.</p>
     <div class="muted">Seu time: os heróis do seu grupo e todo o exército da vila · ${icon("sword")} <b>${fmt(card.power)}</b></div><div class="muted">Duelos: ${d.w} vitórias · ${d.l} derrotas</div></div>`;
   if (!on) return head + `<div class="warn">${TEST ? "Na versão de teste não há outros jogadores. O duelo ao vivo funciona no jogo de verdade, com a conta conectada." : "Entre na sua conta (botão ENTRAR) para duelar contra outros jogadores."}</div>`;
-  if (DUEL.st === "search" || DUEL.st === "confirm") return head + `<div class="card qmain"><h3>${DUEL.st === "confirm" ? "Adversário encontrado! Conectando…" : "Procurando adversário…"}</h3><div class="muted">Esperando há ${Math.round((Date.now() - DUEL.t0) / 1000)}s · ${DUEL.online ? `${DUEL.online} jogador(es) procurando agora` : "ninguém mais procurando ainda"}. Pode deixar esta janela aberta: quando alguém entrar, a luta começa sozinha.</div><button class="btn sm alt" style="margin-top:6px" onclick="duelCancel()">Cancelar</button></div>`;
+  if (DUEL.st === "joining" || DUEL.st === "search" || DUEL.st === "confirm") return head + `<div class="card qmain"><h3>${DUEL.st === "confirm" ? "Adversário encontrado! Conectando…" : "Procurando adversário…"}</h3><div class="muted">Esperando há ${Math.round((Date.now() - DUEL.t0) / 1000)}s · ${DUEL.online ? `${DUEL.online} jogador(es) procurando agora` : "ninguém mais procurando ainda"}. Pode deixar esta janela aberta: quando alguém entrar, a luta começa sozinha.</div><button class="btn sm alt" style="margin-top:6px" onclick="duelCancel()">Cancelar</button></div>`;
   return head + `<button class="btn green" onclick="duelSearch()">Procurar adversário</button><p class="muted">Dica: combine com um amigo para os dois tocarem em “Procurar” ao mesmo tempo.</p>`;
 }
 /* =====================================================================
@@ -7842,11 +7842,11 @@ function chooseSave(w) {
 function cloudQueue() { if (!CLOUD.db || CLOUD.paused || CLOUD.state === "escolher") return; CLOUD.dirty = true; if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudPush, 15000); }
 async function cloudPush() {
   clearTimeout(CLOUD.timer); CLOUD.timer = 0;
-  if (!CLOUD.db || !CLOUD.dirty || CLOUD.paused || CLOUD.state === "escolher" || CLOUD.state === "conectando") return;
+  if(!navigator.onLine){if(CLOUD.dirty&&!CLOUD.paused)CLOUD.state="erro";return} if (!CLOUD.db || !CLOUD.dirty || CLOUD.paused || CLOUD.state === "escolher" || CLOUD.state === "conectando") return;
   if (CLOUD.busy) { CLOUD.timer = setTimeout(cloudPush, 3000); return; }
   if (isFresh(S)) { CLOUD.dirty = false; return; }
   CLOUD.busy = true; CLOUD.dirty = false;
-  if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(); backupSave(S, "automático"); }
+try{  if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(); backupSave(S, "automático"); }}catch(e){console.warn("Backup local indisponível")}
   const prev = S.cloudT, S0 = S,uid82=CLOUD.uid;
   try { const ref82=cloudRef();
     const t = Math.max(Date.now(), (prev || 0) + 1, CLOUD.seenT + 1); S.cloudT = t; S.dev = SESS; S.owner = CLOUD.uid;
@@ -7860,7 +7860,7 @@ async function cloudPush() {
     else await ref82.set(data); if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return}
     if (lost) { S0.cloudT = prev; CLOUD.busy = false; return cloudPause(); }
     CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";CLOUD.ok78=Date.now();CLOUD.retry78=0;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {}
+persist84();
   } catch (e) { S0.cloudT = prev;if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return} CLOUD.state = "erro"; CLOUD.dirty = true; clearTimeout(CLOUD.timer);CLOUD.timer = setTimeout(cloudPush,Math.min(30000,3000*2**(CLOUD.retry78||0)));CLOUD.retry78=Math.min(4,(CLOUD.retry78||0)+1); }
   CLOUD.busy = false; renderCloud();
 }
@@ -10741,20 +10741,20 @@ function mercSpot() {
 
 /* ---------- 5) energia: comprar e recuperar ---------- */
 const ENERGY_PACK = [[5, 8], [10, 15]];
-function energyFullCost() { return Math.max(2, (ENERGY_MAX - S.energy) * 2); }
+function energyFullCost(){const n=Math.max(0,ENERGY_MAX-S.energy);return Math.min(n*2,...ENERGY_PACK.map(([k,g])=>g+2*Math.max(0,n-k)))}
 function openEnergy() {
   openModal("Energia", () => `<div class="card"><h3>${icon("energy")} ${S.energy}/${ENERGY_MAX}</h3><div class="muted">A energia volta sozinha: +1 a cada ${Math.round(ENERGY_MS / 60000)} minutos. Cada batalha da Campanha gasta 2.</div></div>
     ${S.energy < ENERGY_MAX ? `<div class="card li"><div class="pic" style="width:48px;height:48px">${icon("energy")}</div><div class="g"><h3>Encher tudo</h3><div class="muted">Volta para ${ENERGY_MAX}/${ENERGY_MAX} na hora.</div></div><button class="btn sm gem" onclick="buyEnergy('full')">${icon("gems")} ${energyFullCost()}</button></div>` : ""}
     ${ENERGY_PACK.map(([n, g], i) => `<div class="card li"><div class="pic" style="width:48px;height:48px">${icon("energy")}</div><div class="g"><h3>+${n} de energia</h3><div class="muted">Pode passar do máximo (até ${ENERGY_MAX * 3}).</div></div><button class="btn sm gem" ${S.energy + n > ENERGY_MAX * 3 ? "disabled" : ""} onclick="buyEnergy(${i})">${icon("gems")} ${g}</button></div>`).join("")}
-    <div class="card li"><div class="pic" style="width:48px;height:48px">${icon("perolas")}</div><div class="g"><h3>Poção de energia</h3><div class="muted">+5 de energia trocando <b>600 Pérolas</b> (recurso raro da Ilha das Sereias).</div></div><button class="btn sm" ${(homeRes().perolas || 0) >= 600 && S.energy + 5 <= ENERGY_MAX * 3 ? "" : "disabled"} onclick="buyEnergy('pearl')">${icon("perolas")} 600</button></div>`);
+    <div class="card li"><div class="pic" style="width:48px;height:48px">${icon("perolas")}</div><div class="g"><h3>Poção de energia</h3><div class="muted">+5 de energia trocando <b>600 Pérolas do Viveiro</b> (recurso raro da Ilha das Sereias).</div></div><button class="btn sm" ${(homeRes().perolas || 0) >= 600 && S.energy + 5 <= ENERGY_MAX * 3 ? "" : "disabled"} onclick="buyEnergy('pearl')">${icon("perolas")} 600</button></div>`);
 }
 function buyEnergy(k, ok) {
   let n, g = 0, pearl = 0;
   if (k === "full") { n = ENERGY_MAX - S.energy; g = energyFullCost(); } else if (k === "pearl") { n = 5; pearl = 600; } else { [n, g] = ENERGY_PACK[k]; }
   if (n <= 0||S.energy+n>ENERGY_MAX*3) return;
   if (g && S.gems < g) return fail("Gemas insuficientes.", "gems");
-  if (pearl && (homeRes().perolas || 0) < pearl) return fail("Pérolas insuficientes.", "perolas");
-  if (!ok) return askConfirm(`Comprar <b>+${n} de energia</b> por <b>${g ? g + " gemas" : pearl + " Pérolas"}</b>?`, `buyEnergy(${typeof k === "string" ? `'${k}'` : k},true)`);
+  if (pearl && (homeRes().perolas || 0) < pearl) return fail("Pérolas do Viveiro insuficientes.", "perolas");
+  if (!ok) return askConfirm(`Comprar <b>+${n} de energia</b> por <b>${g ? g + " gemas" : pearl + " Pérolas do Viveiro"}</b>?`, `buyEnergy(${typeof k === "string" ? `'${k}'` : k},true)`);
   if (g) S.gems -= g; if (pearl) homeRes().perolas -= pearl; S.energy += n; sfx("win"); toast(`+${n} de energia!`, "energy"); changed(); openEnergy();
 }
 setInterval(() => { const e = $("pEnergy"); if (e && !e.dataset.v40) { e.dataset.v40 = 1; e.style.cursor = "pointer"; e.onclick = openEnergy; } }, 1000);
@@ -12406,7 +12406,7 @@ function canvas44(w,h){let b=document.createElement("canvas");b.width=w;b.height
 let base44,foam44=[],fall44=[];
 function terrain44(){
  const w=N*TW/2+260,h=N*TH/2+260,b=canvas44(w,h),c=b.getContext("2d");
- const id=CUR,key=id+seasonIdx();if(base44?.key===key){c.drawImage(base44.cv,0,0);return b}
+release84(); const id=CUR,key=id+seasonIdx();if(base44?.key===key){c.drawImage(base44.cv,0,0);return b}
  const pal={home:[0x74ab49,0xad8456,0x446c32],mares:[0x62b865,0xc48859,0xf5d892],gelo:[0xccedfa,0x6190bc,0x93cbe3],lava:[0x754042,0x66323c,0xe7642b],sombra:[0x504577,0x49365e,0x26716f]}[id];
  const data=c.createImageData(w,h),buf=data.data,r=rng(453),s=Math.sin;
  function px(x,y,k,l){let j=4*(y*w+x);buf[j]=(k>>16)*l;buf[j+1]=(k>>8&255)*l;buf[j+2]=(k&255)*l;buf[j+3]=255}
@@ -12477,11 +12477,11 @@ function live44(t){
 
 const art44={},ready44=[],office44={9:"fazenda",10:"viveiro",11:"pesca",12:"mercado",13:"ferraria",14:"pedreira",15:"castelo"};
 function loadArt44(k,url,rows){
- const im=new Image();im.src=url;
+ const im=new Image();if(k==="intro")im.fetchPriority="high";im.src=url;
  ready44.push(im.decode().then(()=>{
  if(!rows){art44[k]=im;return}
 
- }).catch(e=>console.error(k,e)))
+ }).catch(e=>console.error(k,e)));if(k==="intro")ready44.intro=ready44.at(-1)
 }
 const native44={aldric:"Espada",lyra:"Arco",brom:"Lança",durgan:"Martelo",sylwen:"Cajado",grukk:"Machado",orin:"Cajado",vesper:"Adaga",hilda:"Lança",zarek:"Tridente",corvin:"Espada ou foice"};
 
@@ -16808,7 +16808,7 @@ function stone67(l){
 
 const wallTiles71=new Map()
 function segment67(c,p,q,l,lo=0,hi=0){
- const width=q.x-p.x,rise=q.y-p.y;
+p={x:Math.round(p.x),y:Math.round(p.y)};q={x:Math.round(q.x),y:Math.round(q.y)}; const width=q.x-p.x,rise=q.y-p.y;
  if(width<=0)return;
  if(width>150||Math.abs(rise)>120||![width,rise,p.x,p.y].every(Number.isInteger))return paintWall71(c,p,q,l,lo,hi);
  const key=[CUR,l,width,rise,lo,hi].join('/');
@@ -17252,7 +17252,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "82";
+const BUILD_ID = "84";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17262,7 +17262,7 @@ const BUILD_ID = "82";
   let el = $("cine"); if (!el) { el = document.createElement("div"); el.id = "cine"; document.body.appendChild(el); }
   el.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0e0820;color:#ffe6a6;font:16px var(--pf,monospace)">Carregando…</div>`;
   const run = () => { if (go) return; go = true; si44.apply(t, a); };
-  Promise.all(ready44).then(run, run); setTimeout(run, 8000);
+  (ready44.intro||Promise.all(ready44)).then(run, run); setTimeout(run, 8000);
 }; }
 // Se o navegador abriu uma cópia guardada antiga do site, troca pela versão nova.
 (function () {
@@ -18050,7 +18050,7 @@ for(const ev of ["pointerup","pointercancel","lostpointercapture"])cv.addEventLi
 function sync78(){
  if(!CLOUD.uid)return "Entre na conta para sincronizar";
  const at=CLOUD.ok78,when=at?" · Último envio confirmado às "+new Date(at).toLocaleTimeString("pt-BR"):"";
- return (CLOUD.paused?"Sincronização pausada":CLOUD.busy?"Enviando progresso":CLOUD.dirty?"Envio pendente":at?"Sincronizado":"Conta conectada")+when
+ return (localFail84?"Sem cópia local · ":"")+(CLOUD.paused?"Sincronização pausada":CLOUD.busy?"Enviando progresso":CLOUD.dirty?"Envio pendente":at?"Sincronizado":"Conta conectada")+when
 }
 let retry78=0,miss78=0;
 function schedule78(){
@@ -18090,7 +18090,7 @@ async function check75(){
 }
 let ping75=false;
 addEventListener("offline",()=>updateConnection78(true));
-addEventListener("online",()=>{check75();if(CLOUD.db&&CLOUD.dirty&&!CLOUD.busy&&!CLOUD.paused)cloudPush()});
+addEventListener("online",()=>{check75();if(navigator.onLine&&CLOUD.db&&CLOUD.dirty&&!CLOUD.busy&&!CLOUD.paused)cloudPush()});
 veil75.querySelector("button").onclick=check75;
 setInterval(()=>{if(!document.hidden)check75()},45000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)check75()});
@@ -18100,6 +18100,71 @@ updateConnection78(disconnected75);
 for(const ev of ["keydown","keyup","pointerdown","click","touchstart"])window.addEventListener(ev,e=>{
  if(disconnected75&&!veil75.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
 },{capture:true,passive:false});
+let localFail84=false,expire84;
+function persist84(){
+ try{if(TEST)localStorage.setItem(SAVE_KEY+"_v",TEST_V);localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));localFail84=false}
+ catch(e){const warn=!localFail84;localFail84=true;if(warn)toast("Cópia local indisponível. Confira a sincronização antes de sair.")}
+}
+function release84(){
+ clearTimeout(expire84);
+ expire84=setTimeout(()=>{if(base44?.cv){base44.cv.width=0;base44=null}},15000)
+}
+function back84(){
+ if($("book55")){$("book55").remove();return true}
+ if(DG.on){if(!DG.paused&&!DG.end)dgAskExit();return true}
+ if(T65.g){$("bar65")?.lastChild?.click?.();return true}
+ if(BT){if(BT.over)closeBattle();else toast("Use Fugir para abandonar a batalha.");return true}
+ if(ATK||CINE.on||STC.on||$("sail")?.classList.contains("on"))return true;
+ if(CLOUD.state==="escolher"||CLOUD.paused)return false;
+ if(!$("modal").classList.contains("hidden")){if(["confirm","search","joining"].includes(DUEL.st))duelCancel(true);closeModal();return true}
+ if(LE){leQuit();return true}
+ if(placing){cancelPlace();return true}
+ if(!$("camp").classList.contains("hidden")){closeCampaign();return true}
+ const opened=document.querySelectorAll("#side .open");if(opened.length){opened.forEach(el=>el.classList.remove("open"));return true}
+ if(CLOUD.dirty&&!CLOUD.busy)cloudPush();
+ if(localFail84&&(CLOUD.dirty||CLOUD.busy)){toast("Aguarde o envio do progresso.");return true}
+ return false
+}
+function watch84(){
+ DUEL.off84?.();DUEL.docs84=[];
+ const sid=DUEL.sid;
+ function error(){if(sid===DUEL.sid&&["search","confirm"].includes(DUEL.st)){duelCancel();toast("Falha ao conectar à fila de duelos.")}}
+ try{
+ DUEL.off84=CLOUD.db.collection("arenalog").where("duel.t",">=",Date.now()-300000).orderBy("duel.t","desc").limit(60).onSnapshot({includeMetadataChanges:true},s=>{
+ if(sid!==DUEL.sid||s.metadata?.fromCache)return;
+ DUEL.docs84=s.docs.map(d=>({uid:d.id,d:d.data()}))
+ },error)
+ }catch(e){error()}
+}
+function stopSearch84(){clearInterval(DUEL.tm);DUEL.off84?.();DUEL.off84=null;DUEL.docs84=[]}
+function voidDuel84(){
+ if(!BT?.duel||BT.over)return;
+ BT.over=true;BT.mode="end";clearTimeout(DUEL.myT);DUEL.st="idle";DUEL.me={...DUEL.me,st:"done"};duelWrite();
+ BT.result='<h3>Duelo sem resultado</h3><p>O turno não foi confirmado. Nenhuma vitória, derrota ou recompensa registrada.</p><button class="btn" onclick="closeBattle()">Voltar à Arena</button>';renderBattleUI()
+}
+function duelWaitCmd(n){
+ DUEL.stop84?.();
+ const battle=BT,other=DUEL.oppUid,sid=DUEL.sid,opp=DUEL.opp?.sid;
+ return new Promise(resolve=>{
+ let off,closed=false;
+ function finish(cmd){if(closed)return;closed=true;clearTimeout(timer);off?.();if(DUEL.stop84===cancel)DUEL.stop84=null;resolve(cmd)}
+ const cancel=()=>finish(null),timer=setTimeout(cancel,75000);DUEL.stop84=cancel;
+ try{
+ off=CLOUD.db.collection("arenalog").doc(other).onSnapshot({includeMetadataChanges:true},sn=>{
+ if(BT!==battle||sid!==DUEL.sid||other!==DUEL.oppUid||BT?.over)return cancel();
+ if(sn.metadata?.fromCache||sn.metadata?.hasPendingWrites)return;
+ const d=sn.exists&&sn.data()?.duel;
+ if(!d||d.sid!==opp||d.osid!==sid||d.opp!==CLOUD.uid)return cancel();
+ const c=Array.isArray(d.cmds)&&d.cmds.find(x=>x&&x.n===n);
+ if(c&&Number.isInteger(c.u)&&Number.isInteger(c.t)&&["atk","skill","def","flee"].includes(c.a))return finish(c);
+ if(d.st!=="match")cancel()
+ },cancel);
+ if(closed)off()
+ }catch(e){cancel()}
+ })
+}
+
+
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
 safe("reparo", () => repairSave());
