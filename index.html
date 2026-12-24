@@ -625,7 +625,7 @@ function init57(){
  
  const el=document.createElement("button");el.id="burst57";el.className="btn";el.style="position:absolute;right:12px;top:26%;z-index:5;font-size:13px;padding:8px;touch-action:none;background:#a03821;color:white";el.textContent=((DG.kit57[2]?skills64[DG.kit57[2]-1][2][0]:"Coroa")+" · "+key60(binds60().r));el.onpointerdown=e=>{e.stopPropagation();burst57()};DG.el.append(el)
 }
-function burst57(){
+function burst57(){if(DG.train88)return;
  if(!DG.on||DG.end||DG.paused||DG.cd57>0||DG.pl.dead)return;
  const p=DG.pl,t=DG.kit57[2],a=DG.ents.filter(e=>e.team===1&&!e.dead&&e.spawn<=0).sort((x,y)=>dist36(p,x)-dist36(p,y));
  if(!a.length)return;
@@ -645,7 +645,7 @@ function pulse57(dt){
  DG.fx.push({k:"ring",x:p.x,y:p.y-10,r0:8,r1:60,t:.6,m:.6,c:"#71eaff"});DG.txt.push({x:p.x,y:p.y-45,s:"Égide",c:"#8ffaff",t:1})
  }
 }
-function boots57(p){
+function boots57(p){if(DG.train88)return;
  const t=DG.kit57[0];if(!t)return;
  const r=68+10*t;p.inv+=t*.025;magic64(0,t,p,targets64().filter(e=>dist36(e,p)<r+30));
  DG.fx.push({k:"ring",x:p.x,y:p.y-10,r0:10,r1:r,t:.28,m:.28,c:"#ffe190"});
@@ -1235,23 +1235,23 @@ function maxLvl(type) { return srcFor(type).reduce((m, b) => b.type === type ? M
 function limitOf(type) { return limTab(type)[mapLvl() - 1] || 0; }
 function busyBuilders() { return S.blds.filter(b => b.until && !isWallT(b.type)).length; }   // muros não ocupam construtores
 /* Curva de dificuldade: níveis 1–3 fáceis e rápidos, 4 mediano, 5 difícil. */
-const COST_G = [0, 1, 1.5, 2.3, 4.5, 9], TIME_G = [0, 1, 1.6, 3, 12, 40];
+const COST_G=[0,1,1.45,2.25,3.85,6.8],TIME_G=[0,1,1.65,3.6,9,21];
 const CASTLE_UP = {
   2: { cost: { ouro: 250, madeira: 250, pedra: 150 }, t: 30 },
   3: { cost: { ouro: 600, madeira: 600, pedra: 450 }, t: 120 },
   4: { cost: { ouro: 1800, madeira: 1800, pedra: 1400 }, t: 900 },
   5: { cost: { ouro: 4500, madeira: 4500, pedra: 4000 }, t: 2700 },
-  6: { cost: { ouro: 15000, madeira: 14000, pedra: 13000 }, t: 7200 },
+ 6:{cost:{ouro:10200,madeira:9600,pedra:8900},t:5400},
   // v18: níveis reais 7 a 10
-  7: { cost: { ouro: 26000, madeira: 24000, pedra: 22000 }, t: 10800 },
-  8: { cost: { ouro: 40000, madeira: 38000, pedra: 36000, perolas: 300 }, t: 14400 },
-  9: { cost: { ouro: 60000, madeira: 56000, pedra: 54000, cristais: 400, obsidiana: 300 }, t: 21600 },
-  10: { cost: { ouro: 90000, madeira: 85000, pedra: 80000, essencia: 500 }, t: 28800 },
+ 7:{cost:{ouro:18800,madeira:17600,pedra:16800},t:9000},
+  8: { cost: { ouro: 32000, madeira: 30500, pedra: 29500, perolas: 300 }, t: 14400 },
+  9: { cost: { ouro: 54000, madeira: 51500, pedra: 49500, cristais: 400, obsidiana: 300 }, t: 21600 },
+  10: { cost: { ouro: 82000, madeira: 78000, pedra: 75000, essencia: 500 }, t: 28800 },
 };
 function costOf(type, L) { if (type === "cabana" && HUT_UP[L]) return { ...HUT_UP[L].cost }; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; } if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost }; const c = {}; for (const k in B[type].cost) c[k] = Math.round(B[type].cost[k] * COST_G[L]); return c; }
 function timeOf(type, L) { if (isWallT(type) && castleLvl() <= 10) return 0; const e = (1 - .08 * rsc("engenharia")) * hutMult(); if (type === "cabana" && HUT_UP[L]) return Math.round(HUT_UP[L].t * e) * 1000; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
 function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(B[b.type].rate * b.lvl * prodMult(b,isle)*bonus54(b,isle) * 10) / 10 : 0; }
-function capOfBuilding(b) { return B[b.type].prod ? B[b.type].rate * b.lvl * 30 : 0; }   // guarda 30 min de produção
+function capOfBuilding(b){return B[b.type].prod&&b.lvl?Math.ceil(B[b.type].rate*b.lvl*(36+6*(b.lvl-1))):0}
 function capRes() { let c = 400 + castleLvl() * 300; allBlds().forEach(b => { if (b.type === "armazem") c += b.lvl * 500; }); return TEST ? Math.max(c, 99999) : c; }
 function quartelLvl(){const local=maxLvl("quartel");return CUR!=="home"&&!local?homeBlds().reduce((n,b)=>b.type==="quartel"?Math.max(n,b.lvl):n,0):local}
 function armyCap() { return TEST?1000:10 + Math.max(quartelLvl(),...homeBlds().filter(b=>b.type==="quartel").map(b=>b.lvl)) * 10 + 5 * rsc("logistica"); }
@@ -1626,8 +1626,8 @@ const RESEARCH = {
 };
 const RES_RSC = { comida: "agricultura", madeira: "lenhadores", pedra: "mineracao", ouro: "cunhagem" };
 const rsc = id => (S && S.research && S.research[id]) || 0;
-const resCost = L => ({ ouro: Math.round(500 * Math.pow(L, 1.7)), pedra: Math.round(400 * Math.pow(L, 1.7)), madeira: Math.round(400 * Math.pow(L, 1.7)) });
-const resTime = L => Math.round(4 * Math.pow(L, 1.8)) * 60000;   // 4, 14, 29, 48 e 72 minutos
+const resCost=L=>({ouro:[0,410,1100,2050,3700,6100][L],pedra:[0,290,820,1600,3050,4850][L],madeira:[0,330,840,1700,3050,4850][L]});
+const resTime=L=>[0,3,10,22,40,66][L]*60000;
 function startResearch(id) {
   const B0 = maxLvl("biblioteca"); if (B0 < 1) return fail("Construa uma Biblioteca.");
   if (S.lab) return fail("Os sábios já estão pesquisando.");
@@ -1734,7 +1734,7 @@ function dqToday() {
   return S.dq;
 }
 function dq(k, n = 1) { if (!S) return; const D = dqToday(); if (D.list.includes(k)) D.p[k] = (D.p[k] || 0) + n; }
-const dqRew = i => { const L = castleLvl(); return [{ gems: 3, ouro: 150 * L }, { gems: 3, madeira: 150 * L }, { gems: 4, pedra: 150 * L }, { gems: 5, comida: 200 * L }][i]; };
+const dqRew = i => { const lvl=castleLvl(),L=lvl+Math.max(0,lvl-4)*.6; return [{ gems: 3, ouro: 150 * L }, { gems: 3, madeira: 150 * L }, { gems: 4, pedra: 150 * L }, { gems: 5, comida: 200 * L }][i]; };
 function claimDq(i) { const D = dqToday(), k = D.list[i], q = DQ_POOL.find(x => x.k === k); if (!q || D.got.includes(k) || (D.p[k] || 0) < q.g) return; D.got.push(k); give(dqRew(i)); addXp(25); toast("Missão diária concluída!", "star"); sfx("coin"); changed(); }
 function claimDqBonus() { const D = dqToday(); if (D.bonus || D.got.length < D.list.length) return; D.bonus = true; give({ gems: 15 }); const it = itemsOpen() ? makeItem(null, Math.max(2, rollRarity(40))) : null; toast(`Baú diário completo! +15${it ? " e " + itemName(it) : ""}`, "gift"); sfx("chest"); changed(); }
 function dqReady() { const D = dqToday(); return D.list.filter(k => !D.got.includes(k) && (D.p[k] || 0) >= DQ_POOL.find(q => q.k === k).g).length + (!D.bonus && D.got.length >= D.list.length ? 1 : 0); }
@@ -1934,7 +1934,7 @@ if(tutForced()&&S.quest===battle76()&&id!=="m1")return fail("Conclua a primeira 
   units.push(...makeSquads(m.e, 1, m.mods || null, 6 - (bid ? 1 : 0) - (m.heroes || []).length, m.race));
   units.forEach((u, i) => { u.id=i;if(regional50[u.type])u.cd=0;if(u.side&&u.kind==="sq"&&foe50(m,u.type)){u.look=foe50(m,u.type);u.name=foeName50(m,u.type)} u.ox = 0; u.oy = 0; u.shake = 0; });
   layoutUnits(units);
-  BT = { m, sent, units, round: 0, queue: [], qi: 0, mode: "wait", cur: null, auto: false, fx: [], floats: [], log: "Prepare-se!", over: false, shield: null };
+  BT = { m, sent, units, round: 0, queue: [], qi: 0, mode: "wait", cur: null, auto: false, fx: [], floats: [], log: "Prepare-se!", over: false, shield: null };if(campaign88(m)){BT.rate88=1;BT.start88=alive(0).reduce((s,u)=>s+cnt(u),0)}
   closeModal(); closeCampaign(); $("battle").classList.remove("hidden");
   requestAnimationFrame(battleFrame); renderBattleUI(); setTimeout(nextTurn, 700);
 }
@@ -1949,10 +1949,10 @@ async function nextTurn() {
   BT.cur = u; u.defending = false; BT.fleeAsk = false;
   if (BT.shield === u) BT.shield = null;
   if (u.cd > 0) u.cd--;
-  if (u.stun) { u.stun = false; say(`${u.name} está atordoado e perde a vez!`); BT.mode = "wait"; renderBattleUI(); await wait(800); return nextTurn(); }
+  if (u.stun) { u.stun = false; say(`${u.name} está atordoado e perde a vez!`); BT.mode = "wait"; renderBattleUI(); await tempo88(800); return nextTurn(); }
   if (BT.duel) return duelTurn(u);
   if (u.side === 0 && !BT.auto) { BT.mode = "choose"; say(`Vez de ${u.name}. Escolha uma ação.`); renderBattleUI(); return; }
-  BT.mode = "wait"; renderBattleUI(); await wait(450);
+  BT.mode = "wait"; renderBattleUI(); await tempo88(450);
   if (!BT) return;
   await aiAct(u); nextTurn();
 }
@@ -1969,42 +1969,42 @@ if(!BT.duel&&!u.side&&regional50[u.type]&&!u.cd)return useSkill(u,pick);
   }
   return doAttack(u, pick, 1);
 }
-function calcDmg(a, t, mult) {
-  let d = (a.kind === "sq" ? cnt(a) * a.atk : a.atk) * mult * (.85 + brand() * .3);
+function calcDmg(a, t, mult,preview=false) {
+  let d = (a.kind === "sq" ? cnt(a) * a.atk : a.atk) * mult * (preview?1:.85 + brand() * .3);
   if (a.kind === "sq" && t.kind === "sq" && U[a.type].beats === t.type) d *= 1.5;
   if (a.hero === "grukk") d *= 1 + .6 * (1 - a.hp / a.hpMax);   // berserker: mais ferido, mais forte
   const def = a.hero === "orin" ? t.def / 2 : t.def;            // magia atravessa armadura
   d *= 1 - def / (def + 20);
   if (t.defending) d *= .5;
   if (BT.shield && t.side === BT.shield.side) d *= .5;
-  if (a.crit && brand() * 100 < a.crit) { d *= 1.6; BT.critHit = true; }   // golpe crítico (itens)
+  if (!preview&&a.crit && brand() * 100 < a.crit) { d *= 1.6; BT.critHit = true; }   // golpe crítico (itens)
   return Math.max(1, Math.round(d));
 }
 function hurt(t, d, crit) {
-  const before = cnt(t); const hit80=Math.min(t.hp,d); if(t.side===1)BT.dealt80=(BT.dealt80||0)+hit80;else BT.hurt80=(BT.hurt80||0)+hit80;
+  const before = cnt(t); const hit80=Math.min(t.hp,d); if(t.side===1)BT.dealt80=(BT.dealt80||0)+hit80;else BT.hurt80=(BT.hurt80||0)+hit80;if(BT.rate88&&BT.cur){let a=BT.cur;a.out88=(a.out88||0)+hit80;t.in88=(t.in88||0)+hit80;let ice=a.hero==="hilda",fire=["orin","zarek"].includes(a.hero),toxin=regional50[a.type]?.i===9;if(crit||fire||ice||toxin)t.hit88={at:performance.now(),ice,col:ice?"#9ffaff":fire?"#ff732c":toxin?"#abff55":"#ffda52"}}
   t.hp = Math.max(0, t.hp - d); t.shake = performance.now();
   const lost = before - cnt(t);
   BT.floats.push({ x: t.x, y: t.y - 62, txt: (crit?"CRÍTICO −":"−") + hit80 + (t.kind === "sq" && lost ? ` (${lost}†)` : ""), t0: performance.now(), col: crit ? "#ffd23f" : "#ffffff" });
   if (t.hp <= 0) t.deadT = performance.now();  t.flash43=performance.now();
 }
-function tween(u, tx, ty, dur) { u.tw = { fx: u.ox, fy: u.oy, tx, ty, t0: performance.now(), dur }; return wait(dur); }
-function shoot(a, t) { const round45=BT;return wait(130).then(()=>{if(!BT||BT!==round45||BT.over)return;BT.fx.push({ magic:a.hero?weapon43(gearLook(a.hero).held43||{})==="arcane"||["sylwen","orin"].includes(a.hero):a.type==="magobat",x0: a.x, y0: a.y - 30, x1: t.x, y1: t.y - 25, t0: performance.now(), dur: 195 }); return wait(200)}) }
+function tween(u, tx, ty, dur) { u.tw = { fx: u.ox, fy: u.oy, tx, ty, t0: performance.now(), dur:dur/speed88() }; return tempo88(dur); }
+function shoot(a, t) { const round45=BT;return tempo88(130).then(()=>{if(!BT||BT!==round45||BT.over)return;BT.fx.push({ magic:a.hero?weapon43(gearLook(a.hero).held43||{})==="arcane"||["sylwen","orin"].includes(a.hero):a.type==="magobat",x0: a.x, y0: a.y - 30, x1: t.x, y1: t.y - 25, t0: performance.now(), dur: 195/speed88() }); return tempo88(200)}) }
 async function doAttack(a, t, mult, label) {
   if (!t) return;
   say(label ? `${a.name}: ${label}!` : `${a.name} ataca ${t.name}`);
   const fight43=BT; charge43(a,t,a.ranged?330:260); if (a.ranged) await shoot(a, t); else {const dx=t.x-a.x,dy=t.y-a.y,step=Math.max(0,1-36/Math.max(1,Math.hypot(dx,dy)));await tween(a,dx*step,dy*step,260)}
   if (!BT || fight43!==BT) return;
   if(!a.ranged&&a.tw){a.ox=a.tw.tx;a.oy=a.tw.ty;a.tw=null;}BT.critHit = false; const dm = calcDmg(a, t, mult); hurt(t, dm, mult > 1 || BT.critHit); if (BT.critHit) BT.floats.push({ x: t.x, y: t.y - 84, txt: "CRÍTICO!", t0: performance.now(), col: "#ffd23f" }); sfx("hit");
-  if (a.ranged) await wait(250); else await tween(a, 0, 0, 220);
+  if (a.ranged) await tempo88(250); else await tween(a, 0, 0, 220);
   if(BT===fight43)renderBattleUI();
 }
 async function aoeAttack(a, mult, label) {
   say(`${a.name}: ${label}!`);
   const foes = alive(1 - a.side);
-  const fight43=BT;charge43(a,foes[0],390,true);await wait(130);if(!BT||fight43!==BT)return;foes.forEach(t => BT.fx.push({ magic:a.hero!=="lyra",x0: a.x, y0: a.y - 30, x1: t.x, y1: t.y - 25, t0: performance.now(), dur: 255 }));
-  await wait(260); if (!BT || fight43!==BT) return;
+  const fight43=BT;charge43(a,foes[0],390,true);await tempo88(130);if(!BT||fight43!==BT)return;foes.forEach(t => BT.fx.push({ magic:a.hero!=="lyra",x0: a.x, y0: a.y - 30, x1: t.x, y1: t.y - 25, t0: performance.now(), dur: 255/speed88() }));
+  await tempo88(260); if (!BT || fight43!==BT) return;
   foes.forEach(t => hurt(t, calcDmg(a, t, mult), true)); sfx("hit");
-  await wait(350); if(BT===fight43)renderBattleUI();
+  await tempo88(350); if(BT===fight43)renderBattleUI();
 }
 async function useSkill(u, t) {
   u.cd = 3;
@@ -2016,12 +2016,12 @@ if(u.hero){
 }
   if (u.hero === "aldric") await doAttack(u, t, 1.8, "Carga");
   else if (u.hero === "lyra") await aoeAttack(u, .6, "Chuva de Flechas");
-  else if (u.hero === "brom") { BT.shield = u; say("Brom: Muralha de Escudos! Aliados recebem metade do dano."); sfx("build"); await wait(800); }
+  else if (u.hero === "brom") { BT.shield = u; say("Brom: Muralha de Escudos! Aliados recebem metade do dano."); sfx("build"); await tempo88(800); }
   else if (u.hero === "durgan") { await doAttack(u, t, 1.4, "Martelo Sísmico"); if (t && t.hp > 0) { t.stun = true; BT.floats.push({ x: t.x, y: t.y - 80, txt: "ATORDOADO", t0: performance.now(), col: "#a463ff" }); } }
   else if (u.hero === "sylwen") {
     say("Sylwen: Bênção da Floresta! Aliados curados."); sfx("chest");
     alive(u.side).forEach(a => { const h = Math.min(a.hpMax - a.hp, Math.round(a.hpMax * .3)); if (h > 0) { a.hp += h; BT.floats.push({ x: a.x, y: a.y - 62, txt: "+" + h, t0: performance.now(), col: "#7dff8a" }); } });
-    await wait(900); renderBattleUI();
+    await tempo88(900); renderBattleUI();
   }
   else if (u.hero === "grukk") { await doAttack(u, t, 2, "Fúria Sangrenta"); if (BT && u.hp > 1) { const self = Math.min(u.hp - 1, Math.round(u.hpMax * .1)); u.hp -= self; BT.floats.push({ x: u.x, y: u.y - 62, txt: "-" + self, t0: performance.now(), col: "#f0443a" }); } }
   else if (u.hero === "orin") await aoeAttack(u, .9, "Bola de Fogo");
@@ -2036,7 +2036,7 @@ function btAction(a) {
   const u = BT.cur, mine = u && u.side === 0 && (BT.mode === "choose" || BT.mode === "target");
   if (a === "auto" && BT.duel) return;
   if (a === "auto") { BT.auto = !BT.auto; renderBattleUI(); if (BT.auto && mine) runPlayer(() => aiAct(u)); return; }
-  if (a === "flee") { if (!BT.fleeAsk) { BT.fleeAsk = true; say("Toque em “Confirmar fuga” para recuar. As tropas vivas voltam."); renderBattleUI(); return; } if (BT.duel) duelSend("flee", null, null); return endBattle(false, true); }
+  if (a === "flee") { if(BT.duel&&!mine)return toast("Aguarde sua vez para recuar.");if (!BT.fleeAsk) { BT.fleeAsk = true; say("Toque em “Confirmar fuga” para recuar. As tropas vivas voltam."); renderBattleUI(); return; } if (BT.duel) duelSend("flee", null, null); return endBattle(false, true); }
   if (!mine) return;
   if (a === "atk") { BT.mode = "target"; BT.pending = "atk"; say("Toque num inimigo marcado com a seta."); }
   else if (a === "skill") {
@@ -2045,7 +2045,7 @@ function btAction(a) {
     if (sk.tgt) { BT.mode = "target"; BT.pending = "skill"; say(`${sk.n}: toque num inimigo.`); }
     else { if (BT.duel) duelSend("skill", u, null); return runPlayer(() => useSkill(u, null)); }
   }
-  else if (a === "def") { if (BT.duel) duelSend("def", u, null); return runPlayer(async () => { u.defending = true; say(`${u.name} se defende: recebe metade do dano.`); sfx("click"); await wait(600); }); }
+  else if (a === "def") { if (BT.duel) duelSend("def", u, null); return runPlayer(async () => { u.defending = true; say(`${u.name} se defende: recebe metade do dano.`); sfx("click"); await tempo88(600); }); }
   renderBattleUI();
 }
 function btPoint(e) {
@@ -2064,7 +2064,7 @@ function btTap(e) {
   runPlayer(() => skill ? useSkill(u, hit) : doAttack(u, hit, 1));
 }
 function endBattle(win, fled) {
-  if (!BT || BT.over) return;
+  if (!BT || BT.over) return;if(BT.duel&&!BT.approved91)return settle91(BT,win,fled);
   BT.over = true; BT.mode = "end";
   const m = BT.m, id = m.id, left = Object.fromEntries(Object.keys(U).map(k => [k, 0])), lost = {};
   BT.units.forEach(u => { if (u.side === 0 && u.kind === "sq") left[u.type] += cnt(u); });
@@ -2081,7 +2081,7 @@ function endBattle(win, fled) {
     ({rew,xp}=award80(m,first));
 
 
-    give(rew); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;if(first&&id==="m1")pending85=true;
+    give(rew); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;if(first&&id==="m1")pending85=true;if(BT.rate88)award88();
     if(first&&ALLM.some(list=>list.at(-1).id===id))liberate62(id); if (first && STORY_AFTER[id]) setTimeout(() => openStory(STORY_AFTER[id]), 2500);
     else if (first && m.after) setTimeout(() => openModal(m.n, () => `<p class="story">${pf(m.after)}</p><button class="btn" onclick="closeModal()">Continuar</button>`), 2500);
     const chi = ALLM.findIndex(L => L.includes(m)), mi = chi >= 0 ? ALLM[chi].indexOf(m) : 0;
@@ -2090,19 +2090,19 @@ function endBattle(win, fled) {
     else if(first&&/^[ms](5|10)$/.test(id)){drop=makeItem(null,id[0]==="m"?2:3);drop.cset=drop.cls}
     dq("win");
   }
-  S.party.forEach(h => heroXp(h, win ? 40 + (BT.m.race ? 30 : 0) : 15)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew);
+  S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew);
   changed(); renderCampaign(); sfx(win ? "win" : "lose");
-  BT.result = `<h3 class="${win ? "ok" : "bad"}" style="font:14px var(--pf);margin:0 0 6px">${win ? "VITÓRIA!" : fled ? "RECUO" : "DERROTA"}</h3>
+  BT.result = `<h3 class="${win ? "ok" : "bad"}" style="font:14px var(--pf);margin:0 0 6px">${win ? "VITÓRIA!" : fled ? "RECUO" : "DERROTA"}</h3>${BT.approved91?"<p>Resultado confirmado pelo servidor</p>":""}
     ${rew ? `<div class="cost">${costHtml(rew, false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">Treine mais tropas, leve heróis e aproveite as vantagens: Lanceiro vence Cavaleiro, Cavaleiro vence Arqueiro, Arqueiro vence Lanceiro.</p>`}
     <p class="muted" style="margin:6px 0">${BT.round} rod. · Dano causado ${BT.dealt80||0} · Recebido ${BT.hurt80||0}<br><b>Baixas:</b> ${Object.keys(lost).filter(k => lost[k]).map(k => `${U[k].n} ${lost[k]}`).join(" · ") || "nenhuma"}${S.party.length ? " · heróis ganharam XP" : ""}</p>
-    <button class="btn" onclick="closeBattle()">Continuar</button>`;
+    ${report88()}    <button class="btn" onclick="closeBattle()">Continuar</button>`;
   renderBattleUI();
 }
-function closeBattle() { const tw = BT && BT.m.tower, ar = BT && (BT.m.arena || BT.m.duel); BT = null; $("battle").classList.add("hidden"); if (ar) return openArena(); if(isleOcc(CUR)&&won(LIB_BOSS[CUR])){closeCampaign();return}openCampaign(); if (tw) openTower(); }
+function closeBattle() { if(BT?.pending91)return;const tw = BT && BT.m.tower, ar = BT && (BT.m.arena || BT.m.duel); BT = null; $("battle").classList.add("hidden"); if (ar) return openArena(); if(isleOcc(CUR)&&won(LIB_BOSS[CUR])){closeCampaign();return}openCampaign(); if (tw) openTower(); }
 function portrait(u, max) { const id = u.hero || u.look || ""; return cropImg(`bt2:${u.type}:${u.side}:${id}:${id?key44(id):""}`, unitSpr(u.type, u.side, 0, id, 1.2).cv, max || 26); }
 function renderBattleUI() {
   if (!BT) return;
-  $("btRound").textContent = "RODADA " + Math.max(1, BT.round);
+  $("btRound").textContent = "RODADA " + Math.max(1, BT.round);rateUI88();
   const next = [BT.cur, ...BT.queue.slice(BT.qi)].filter(u => u && u.hp > 0);
   const nextRound = BT.units.filter(u => u.hp > 0).sort((a, b) => b.spd - a.spd || a.side - b.side || a.id - b.id);
   const list = next.concat(nextRound).slice(0, 9);
@@ -2178,7 +2178,7 @@ function getBattleBg(th) {
       c.fillStyle = "#24142a"; c.fillRect(x - 17, y + 7, 34, 7);
       c.fillStyle = u.side ? "#f0443a" : "#3cc84a"; c.fillRect(x - 16, y + 8, Math.max(1, Math.round(32 * u.hp / u.hpMax)), 5);
       c.font = '8px "Press Start 2P", monospace'; c.textAlign = "center";
-      if(u.kind==="sq"){const label="×"+cnt(u);c.font="bold 11px Segoe UI";c.lineWidth=3;c.strokeStyle="#142136";let X=x+(u.side?1:-1)*29;c.strokeText(label,X,y+10);c.fillStyle="#fffbe0";c.fillText(label,X,y+10)}
+      if(u.kind==="sq"){const label="×"+cnt(u);c.font="bold 11px Segoe UI";c.lineWidth=3;c.strokeStyle="#142136";let X=x+(u.side?1:-1)*29;c.strokeText(label,X,y+10);c.fillStyle="#fffbe0";c.fillText(label,X,y+10)}if(BT.rate88)tell88(c,u,x,y,valid.includes(u));
     }
     if (valid.includes(u) && Math.floor(t / 260) % 2) { c.fillStyle = "#24142a"; c.fillRect(x - 8, y - 88, 16, 4); c.fillRect(x - 5, y - 84, 10, 4); c.fillRect(x - 2, y - 80, 4, 4); c.fillStyle = "#f0443a"; c.fillRect(x - 6, y - 87, 12, 2); c.fillRect(x - 3, y - 83, 6, 2); }
     c.restore();c.globalAlpha = 1;
@@ -4934,7 +4934,7 @@ function renderUI() {
 function updateTimers() { const t = now(); document.querySelectorAll("[data-end]").forEach(el => { if(!el.firstElementChild){const v=fmtT(+el.dataset.end-t);if(v!==el.textContent)el.textContent=v} }); }
 function toast(msg, ic) { const d = document.createElement("div"); d.className = "dk"; d.innerHTML = (ic ? icon(ic) : "") + `<span>${msg}</span>`; const host=$("toast");if(host.lastElementChild?.textContent===d.textContent)return;while(host.children.length>=2)host.firstElementChild.remove();host.appendChild(d); setTimeout(() => d.remove(), 2600); }
 function openModal(title, fn) { $("mtitle").textContent = title.toUpperCase(); modalFn = fn; last.modal = null; $("modal").classList.remove("hidden"); renderUI(); }
-function closeModal() { modalFn = null; $("modal").classList.add("hidden"); }
+function closeModal() { $("book55")?.remove();modalFn = null; $("modal").classList.add("hidden"); }
 function askConfirm(msg, action) { openModal("Confirmar", () => `<p class="story">${msg}</p><div class="row"><button class="btn red" onclick="${action}">Sim</button><button class="btn alt" onclick="closeModal()">Cancelar</button></div>`); }
 
 /* Menu de construção com abas por categoria e cartões em grade */
@@ -4970,7 +4970,7 @@ function openBuildMenu(g, focus) {
   });
 }
 function openBuilding(id) {
-  const b0 = S.blds.find(x => x.id === id);
+  const b0 = S.blds.find(x => x.id === id);if(b0?.type==="ferraria"&&b0.lvl&&!tutForced())teach88("forge");
   openModal(B[b0.type].n, () => {
     const b = S.blds.find(x => x.id === id); if (!b) { setTimeout(closeModal); return ""; }
     const d = B[b.type];
@@ -5284,7 +5284,7 @@ function renderCampaign() {
   s += campMarkers(MISSIONS, unlocked, "#24142a");
   $("campsvg").innerHTML = s;
 }
-function openMission(id) {
+function openMission(id) {if(ALLM.some(l=>l.some(m=>m.id===id))&&!tutForced())teach88("turn88");
 if(!ready55())return need55();
 if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
   const m = getMission(id), bid = m.bossId || (BOSSES[id] ? id : null), boss = m.bossSt || BOSSES[bid];
@@ -5295,7 +5295,7 @@ if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
     for (const k in U) sendSel[k] = Math.min(sendSel[k], S.army[k]);
     const heroPow = S.party.reduce((s, h) => { const st = heroStats(h); return s + st.atk + Math.round(st.hp / 3); }, 0);
     const mine = power(sendSel, partyMods()) + heroPow, foe = power(m.e, null, m.race) + (boss ? boss.atk + Math.round(boss.hp / 3) : 0) + (m.heroes || []).reduce((s, h) => s + h.st.atk + Math.round(h.st.hp / 3), 0);
-    return `${tutForced()?"":lesson55(m.tower?"tower":m.arena?"arena":CUR!=="home"?"island":"camp")}<p class="story">${pf(m.s)}</p>${brief80(m,mine,foe)}
+    return `${tutForced()?"":lesson55(m.tower?"tower":m.arena?"arena":CUR!=="home"?"island":"camp")}<p class="story">${pf(m.s)}</p>${brief80(m,mine,foe)}${campaign88(m)?"<p>Recorde "+stars88(S.flags.stars88?.[m.id]||(S.missions[m.id]?1:0))+" · Vitória / 70% vivos / até 8 rodadas<br>↑ vantagem · ↓ desvantagem · ≈ dano · ✦ especial pronto no próximo turno</p>":""}
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Inimigo</h3><span class="cost">${icon("sword")} ${foe}</span></div><div class="row">${enemyRow(m.e)}${boss ? `<span class="row" style="gap:2px">${cropImg("bt2:x:1:" + bid, unitSpr("x", 1, 0, bid, 1.2).cv, 48)}<b style="font:8px var(--pf);color:#c0241c">CHEFE</b></span>` : ""}${(m.heroes || []).map(h => `<span class="row" style="gap:2px">${cropImg("bt2:x:1:" + h.id, unitSpr("x", 1, 0, h.id, 1.2).cv, 44)}<b style="font:8px var(--pf)">${h.name} ${h.lvl}</b></span>`).join("")}</div>
       ${faction50(m)|| (m.race ? `<div class="muted">Raça: <b>${RACES[m.race].n}</b> · ${Object.keys(m.e).map(k => RACES[m.race].units[k].n).join(", ")}</div>` : "")}${boss ? `<div class="warn">Chefe: ${boss.n}</div>` : ""}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Enviar até 6 tipos</h3><span class="cost ${mine >= foe ? "ok" : "bad"}">${icon("sword")} ${mine}</span></div>
@@ -6472,7 +6472,7 @@ function duelTurn(u) {
 if(!c)return voidDuel84();
     BT.act++;
     const a = BT.units.find(x => x.id === c.u), t = validTargets(u).find(x => x.id === c.t);
-    if (c.a === "flee") { say(`${escH(DUEL.opp.name)} desistiu!`); return endBattle(true); }
+    if (c.a === "flee") { BT.quit91=true;say(`${escH(DUEL.opp.name)} desistiu!`); return endBattle(true); }
 if(!a||a!==u||!["atk","skill","def"].includes(c.a))return voidDuel84();
     BT.mode = "wait";
     if (c.a === "def") { u.defending = true; say(`${u.name} se defende: recebe metade do dano.`); await wait(600); }
@@ -6497,7 +6497,7 @@ if(!a||a!==u||!["atk","skill","def"].includes(c.a))return voidDuel84();
 
 
 function duelHpWin() { const f = s => BT.units.filter(u => u.side === s).reduce((a, u) => a + Math.max(0, u.hp) / u.hpMax, 0); return f(0) > f(1); }
-function duelResult(win, fled) {
+function duelResult(win, fled) {if(!BT?.approved91)return {rew:null,xp:0};
 DUEL.stop84?.();  const L = castleLvl(); let rew = null, xp = win ? 25 : 8;
   S.duel = S.duel || { w: 0, l: 0, day: 0 };
   if (win) {
@@ -6512,7 +6512,7 @@ DUEL.stop84?.();  const L = castleLvl(); let rew = null, xp = win ? 25 : 8;
 }
 function duelHtml() {
   const on = duelOnline(), d = S.duel || { w: 0, l: 0 }, card = duelCard();
-  const head = `<div class="card"><h3>${icon("sword")} Duelo ao vivo: 1 contra 1</h3><p class="muted" style="margin:4px 0">Lute agora contra outro jogador <b>online</b>. Cada um escolhe as próprias jogadas, em turnos, ao mesmo tempo. Suas tropas <b>não morrem</b> no duelo. Vitória: recursos, e a primeira do dia dá ${icon("gems")} 10.</p>
+  const head = `<div class="card"><h3>${icon("sword")} Duelo ao vivo: 1 contra 1</h3><p class="muted" style="margin:4px 0">Lute agora contra outro jogador <b>online</b>. Cada um escolhe as próprias jogadas, em turnos alternados. Use a versão 91 ou posterior nos dois aparelhos. O servidor precisa confirmar os dois resultados para conceder recompensas. Suas tropas <b>não morrem</b> no duelo. Vitória: recursos, e a primeira do dia dá ${icon("gems")} 10.</p>
     <div class="muted">Seu time: os heróis do seu grupo e todo o exército da vila · ${icon("sword")} <b>${fmt(card.power)}</b></div><div class="muted">Duelos: ${d.w} vitórias · ${d.l} derrotas</div></div>`;
   if (!on) return head + `<div class="warn">${TEST ? "Na versão de teste não há outros jogadores. O duelo ao vivo funciona no jogo de verdade, com a conta conectada." : "Entre na sua conta (botão ENTRAR) para duelar contra outros jogadores."}</div>`;
   if (DUEL.st === "joining" || DUEL.st === "search" || DUEL.st === "confirm") return head + `<div class="card qmain"><h3>${DUEL.st === "confirm" ? "Adversário encontrado! Conectando…" : "Procurando adversário…"}</h3><div class="muted">Esperando há ${Math.round((Date.now() - DUEL.t0) / 1000)}s · ${DUEL.online ? `${DUEL.online} jogador(es) procurando agora` : "ninguém mais procurando ainda"}. Pode deixar esta janela aberta: quando alguém entrar, a luta começa sozinha.</div><button class="btn sm alt" style="margin-top:6px" onclick="duelCancel()">Cancelar</button></div>`;
@@ -6668,7 +6668,7 @@ function useLayout(i, ok) {
   toast(`Vila arrumada como no Layout ${i + 1}${moved ? ` (${moved} ajustadas)` : ""}!`, "star");
 }
 /* --- tropas: prontas na hora, gastando só recursos --- */
-function train(type, n, quiet) {
+function train(type, n, quiet) {if(!Number.isSafeInteger(n)||n<1||!Object.hasOwn(U,type))return false;
   const u = U[type];
 if(!ready50(type))return fail("Liberte a ilha desta tropa primeiro.");
   if (quartelLvl() < 1) return fail("Construa um Quartel primeiro.");
@@ -6720,7 +6720,7 @@ if(!shown50(k))continue;
   });
 }
 /* --- limite de recursos que acompanha o preço do castelo --- */
-const CAP_BASE = [0, 700, 1000, 2200, 5000, 12000, 20000, 32000, 48000, 72000, 100000];
+const CAP_BASE=[0,700,1000,2200,5000,12000,20000,32000,52000,80000,105000];
 const armMult = () => Math.max(1, castleLvl() / 2);
 function capRes() { const L = castleLvl(); let c = CAP_BASE[L] || 400 + L * 300; allBlds().forEach(b => { if (b.type === "armazem") c += Math.round(b.lvl * 500 * armMult()); }); return TEST ? Math.max(c, 99999) : c; }
 /* --- Corvos: vão atrás dos prédios de recursos e fogem com sacos --- */
@@ -7435,7 +7435,7 @@ function atkHit(b, d) {
   if (b.hp <= 0) atkDestroy(b);
 }
 function atkDestroy(b) {
-  const A = ATK; b.dead = true; b.brk = 1; b.hp = 0; const c = bCenter(b);
+  const A = ATK; b.dead = true; b.brk = 1; b.hp = 0; const c = bCenter(b);A.rev88=(A.rev88||0)+1;
   boom(b.x + fpOf(b.type) / 2, b.y + fpOf(b.type) / 2, isWallT(b.type) ? .5 : 1); sfx("hit");
   if (countsB(b)) A.dead++;
   if (b.type === "castelo") { A.castleDown = true; toast("O castelo caiu! +1 estrela", "star"); }
@@ -7451,11 +7451,11 @@ function atkTick(dt) {
   for (const u of A.units) {
     if (!u.alive) { u.die += dt; continue; }
     if (u.tgt && u.tgt.dead) u.tgt = null; if (u.wall && u.wall.dead) u.wall = null;
-    separate62(A,u);if (!u.tgt) u.tgt = atkPick(u);
+    separate62(A,u);if (!u.tgt) u.tgt = atkPick(u);if(u.tgt&&!u.wall)route88(A,u);
     const T = u.wall || u.tgt; if (!T) { u.step += dt * 2; continue; }
-    if(u.range<1.6&&!u.wall){const wall=intersect62(u,T);if(wall){u.wall=wall;continue}}if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u.cd = 1; u.swing43={at:performance.now(),dir:T.x-T.y>u.x-u.y?1:-1,far:u.range>1.5};atkHit(T, u.dps * (u.gob && isLootB(T) ? 2 : 1) * (u.type === "ogro" && isWallT(T.type) ? 3 : 1)); } }
+if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u.cd = 1; u.swing43={at:performance.now(),dir:T.x-T.y>u.x-u.y?1:-1,far:u.range>1.5};atkHit(T, u.dps * (u.gob && isLootB(T) ? 2 : 1) * (u.type === "ogro" && isWallT(T.type) ? 3 : 1)); } }
     else {
-      const f = fpOf(T.type), dx = T.x + f / 2 - u.x, dy = T.y + f / 2 - u.y, dd = Math.hypot(dx, dy) || 1, s = u.sp * dt, nx = u.x + dx / dd * s, ny = u.y + dy / dd * s;
+      const f = fpOf(T.type), point=u.wall?null:u.path88?.[0],dx=(point?.x??T.x+f/2)-u.x,dy=(point?.y??T.y+f/2)-u.y, dd = Math.hypot(dx, dy) || 1, s = u.sp * dt, nx = u.x + dx / dd * s, ny = u.y + dy / dd * s;if(point&&dd<.18)u.path88.shift();
       const wb = bldAt(Math.floor(nx), Math.floor(ny));
       if (wb && !isTrap(wb.type) && !wb.dead && wb !== T) u.wall = wb; else { u.x = nx; u.y = ny; u.step += dt * 10; }
     }
@@ -7495,7 +7495,7 @@ function atkEnd() {
   const used = Object.keys(A.used).filter(k => A.used[k]).map(k => `${U[k].n} ${A.used[k]}`).join(" · ");
   openModal(st ? "Vitória!" : "Derrota", () => `<div style="text-align:center;font:30px var(--pf);color:#e8a020;margin:4px 0">${"★".repeat(st)}<span style="color:#9a8a7a">${"☆".repeat(3 - st)}</span></div>
     <p class="story" style="text-align:center;margin:0">${escH(A.v.name)} · <b>${pct}%</b> destruído</p>
-    <div class="card"><h3>Saque</h3><div class="cost">${Object.keys(A.got).length ? costHtml(A.got, false) : "Nada desta vez."}</div></div>
+    <div class="card"><h3>Saque</h3><div class="cost">${Object.keys(A.got).length ? costHtml(A.got, false) : "Nada desta vez."}</div></div>${loss88()}
     <div class="card muted">Tropas usadas: ${used || "nenhuma"}${A.hero ? ` · ${HEROES[(ATK?.hero72||S.leader)].n}` : ""}. Tropas usadas num ataque não voltam: treine de novo no Quartel (ou ligue o Exército fixo).</div>
     <button class="btn green" onclick="atkExit()">Voltar para a vila</button>`);
 }
@@ -7526,7 +7526,7 @@ function atkGroundFx() {
   A.red.forEach(k => { const [x, y] = k.split(",").map(Number); if (x < 0 || y < 0 || x >= N || y >= N) return; const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); ctx.beginPath(); ctx.moveTo(T.x, T.y); ctx.lineTo(R.x, R.y); ctx.lineTo(Bt.x, Bt.y); ctx.lineTo(L.x, L.y); ctx.closePath(); ctx.fill(); });
 }
 function atkDrawFx() {
-  const A = ATK; if (!A) return;
+  const A = ATK; if (!A) return;raidFx88(A);
   S.blds.forEach(b => { if (b.dead || b.hp >= b.max) return; const c = bCenter(b), y = c.y - B[b.type].h - 4; ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 22), px(y), 44, 8); ctx.fillStyle = "#5cd04a"; ctx.fillRect(px(c.x - 20), px(y + 2), px(40 * b.hp / b.max), 4); });
   A.units.forEach(u => { if (!u.alive || u.hp >= u.max) return; const c = iso(u.x, u.y); ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 12), px(c.y - 50), 24, 6); ctx.fillStyle = "#ffd23f"; ctx.fillRect(px(c.x - 11), px(c.y - 49), px(22 * u.hp / u.max), 4); });
   A.shots.forEach(s => {
@@ -8759,7 +8759,7 @@ const DUNG = [
     s: "A biblioteca da antiga Aurenhal, escondida na Ilha das Sombras. Os espíritos conscientes guardam a porta e deixam você entrar." },
 ];
 const dgById = id => DUNG.find(d => d.id === id);
-const dgOk = d => (TEST&&!TRIAL50)||!!S.rpg.done[d.id]||(!prior50(d)&&d.req());
+const dgOk = d => (d.cat!=="dg"||castleLvl()>=5)&&((TEST&&!TRIAL50)||!!S.rpg.done[d.id]||(!prior50(d)&&d.req()));
 
 /* ---------- histórias e missões pessoais dos heróis ---------- */
 const LORE = {
@@ -8897,9 +8897,9 @@ function dgCss() {
 }
 function mkE(o) { return Object.assign({ x: 0, y: 0, r: 15, hp: 100, max: 100, atk: 10, def: 0, crit: 4, spd: 90, team: 1, face: 1, cd: 0, hit: 0, inv: 0, kx: 0, ky: 0, mv: 0, ph: Math.random() * 6, dead: false, spawn: 0, wind: 0 }, o); }
 function dgOpen(cfg) {
-if(!ready55())return need55();if(DUNG.includes(cfg)&&!dgOk(cfg))return fail("Conclua os requisitos em Campanha.");
+if(cfg.cat==="dg"&&(cfg.floor55||DUNG.includes(cfg))&&castleLvl()<5)return fail("Requer Castelo de Nova Aurenhal no nível 5.");DG.train88=null;if(!ready55())return need55();if(DUNG.includes(cfg)&&!dgOk(cfg))return fail("Conclua os requisitos em Campanha.");
 if(cfg.cat==="dg"&&DUNG.includes(cfg))return levels55(cfg);
-  if (DG.on) return; try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {}
+if(!DG.on)$("book55")?.remove();  if (DG.on) return; try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {}
   dgCss();
   const el = document.createElement("div"); el.id = "dg";
   el.innerHTML = `<canvas></canvas><div id="dgTop"><div><div class="dgNm" id="dgNm"></div><div class="dgBar" style="width:190px"><i id="dgHp"></i></div><div class="dgPt" id="dgPt"></div></div><div style="flex:1"></div><div id="dgRm" style="font:9px var(--pf);margin-top:6px"></div><button class="dgX" id="dgX">SAIR</button></div>
@@ -8928,7 +8928,7 @@ if(cfg.cat==="dg"&&DUNG.includes(cfg))return levels55(cfg);
   bt("dgA", dgAttack, true); bt("dgS", dgSkill); bt("dgD", dgDodge); bt("dgP", dgPotion);
   $("dgX").onclick = dgAskExit;
   dgRoom(0);
-  dgPanel(`<h3>${cfg.n}</h3><p style="margin:0">${pf(cfg.s || "")}</p><p class="muted" style="font-size:16px">Você controla ${isPrincess() ? "a princesa" : "o príncipe"} (nível ${S.rpg.lvl}). ${DG.team.length > 1 ? "Seus heróis seguem você e lutam sozinhos." : "Leve heróis na aba Heróis para lutarem com você."} Fuja das áreas vermelhas: são os ataques do inimigo.</p>`, [["Começar", () => { DG.paused = false; dgPanel(); }], ["Voltar", () => dgClose()]]);
+  dgPanel(`<h3>${cfg.n}</h3><p style="margin:0">${pf(cfg.s || "")}</p><p class="muted" style="font-size:16px">Você controla ${isPrincess() ? "a princesa" : "o príncipe"} (nível ${S.rpg.lvl}). ${DG.team.length > 1 ? "Seus heróis seguem você e lutam sozinhos." : "Leve heróis na aba Heróis para lutarem com você."} Fuja das áreas vermelhas: são os ataques do inimigo.</p>`, [[DG.run53&&!S.flags.practice88?"Treinar":"Começar",()=>start88(false)],...(DG.run53&&S.flags.practice88?[["Rever treino",()=>start88(true)]]:[]), ["Voltar", () => dgClose()]]);
   requestAnimationFrame(dgFrame);
 }
 function dgPanel(html, btns) {
@@ -8937,14 +8937,14 @@ function dgPanel(html, btns) {
   (btns || []).forEach(([l, fn], i) => { const b = document.createElement("button"); b.className = "btn" + (i ? " alt" : " green"); b.innerHTML = l; b.onclick = fn; row.appendChild(b); });
   p.classList.remove("hidden");
 }
-function dgAskExit() { if (DG.end) return; DG.paused = true; DG.hold = false; dgPanel(`<h3>Sair da ${DG.cfg.cat === "ru" ? "ruína" : "masmorra"}?</h3><p>Se sair agora, você perde as recompensas desta tentativa.</p>`, [["Continuar lutando", () => { DG.paused = false; dgPanel(); }], ["Sair", () => dgClose()]]); }
-function dgClose() {
+function dgAskExit() { if (DG.end||DG.paused) return; DG.paused = true; DG.hold = false; dgPanel(`<h3>Sair da ${DG.cfg.cat === "ru" ? "ruína" : "masmorra"}?</h3><p>Se sair agora, você perde as recompensas desta tentativa.</p>`, [["Continuar lutando", () => { DG.paused = false; dgPanel(); }], ["Sair", () => dgClose()]]); }
+function dgClose() {DG.train88=null;
   DG.on = false; window.removeEventListener("keydown", DG.onKey); window.removeEventListener("keyup", DG.onKey); window.removeEventListener("resize", DG.onRs);
   if (DG.el) DG.el.remove(); DG.el = null; try { changed(); } catch (e) {}
   const after = DG.after; DG.after = null; if (after) setTimeout(after, 200);
 }
 function dgSay(who, txt) { const el = $("dgSay"); if (!el) return; el.innerHTML = `<b>${who}:</b> ${pf(txt)}`; el.classList.remove("hidden"); DG.sayT = 3.2; }
-function dgRoom(i) {
+function dgRoom(i) {DG.zones89=[];
   const c = DG.cfg, R = c.rooms[i]; DG.ri=i;DG.fx=[];DG.txt=[];DG.sayT=0;$("dgSay").classList.add("hidden");DG.exit48=false;DG.change48=i ? .34 : 0; DG.camX = null; DG.cleared = false; DG.wq = (R.w || []).slice(); DG.wDelay = .4; DG.proj = []; DG.chest = null; DG.relicRoom = !!R.relic;
 if(!i)DG.run53=DUNG.some(d=>d.id===c.id&&d.cat==="dg")?{}:null;
   DG.team.forEach((e, k) => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); } e.x = e.kind === "pl" ? 194 : 139; e.y = DGH / 2 + (e.kind === "pl" ? 0 : (k % 2 ? 1 : -1) * (40 + 30 * Math.floor(k / 2))); e.dash=0;e.kx = e.ky = 0; e.tele = null; });
@@ -8969,17 +8969,17 @@ if(!i)DG.run53=DUNG.some(d=>d.id===c.id&&d.cat==="dg")?{}:null;
   $("dgRm").textContent = DG.ri===c.rooms.length-1?"SALA FINAL":`SALA ${i + 1}/${c.rooms.length}`;
 room53(i,R);
 }
-function dgFoeStats() { const T = DG.cfg.tier; return { hp: Math.round(55 * (DG.cfg.scale55||1) * Math.pow(1.75, T - 1)), atk: Math.round(9 * (DG.cfg.scale55||1) * Math.pow(1.6, T - 1)) }; }
+function dgFoeStats() { const T = DG.cfg.tier; return { hp: Math.round(55 * (DG.cfg.scale55||1) * Math.pow((DG.cfg.floor55?1.67:1.75), T - 1)), atk: Math.round(9 * (DG.cfg.scale55||1) * Math.pow((DG.cfg.floor55?1.5:1.6), T - 1)) }; }
 function dgMob(fk, x, y, mul) {
   const F = FOE[fk](), b = dgFoeStats(), T = DG.cfg.tier, m = mul || 1;
   const e = mkE({ kind: "mob", team: 1, x, y, r: F.big ? 20 : 14, hp: Math.round(b.hp * (F.hp || 1) * m), atk: Math.round(b.atk * m), def: 2 * T, spd: (F.slow ? 72 : 98) + T * 4, ranged: !!F.ranged, look: F.look || { type: "lanceiro" }, skey: "f" + fk, name: F.n, cd: 1 + Math.random(), spawn: 2.5, big: F.big });
   if(F.role64){e.role64=F.role64;e.wait64=2+Math.random()*2} e.max = e.hp; DG.ents.push(e); return e;
 }
-function dgSpot() { for (let k = 0; k < 30; k++) { const x = DGW * .45 + Math.random() * (DGW * .55 - 148), y = 211 + Math.random() * 253; if (Math.hypot(x - DG.pl.x, y - DG.pl.y) > 230 && (!DG.run53?.bridge||x>704||y>285&&y<345) && !DG.ents.some(e=>e.spawn>0&&Math.hypot(e.x-x,e.y-y)<68)&& !DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 50)) return [x, y]; } return [DGW - 154, DGH / 2]; }
+function dgSpot() { for (let k = 0; k < 30; k++) { const x = DGW * .45 + Math.random() * (DGW * .55 - 148), y = 211 + Math.random() * 253; if (Math.hypot(x - DG.pl.x/z88(), y - DG.pl.y/z88()) > 230 && (!DG.run53?.bridge||x>704||y>285&&y<345) && !DG.ents.some(e=>e.spawn>0&&Math.hypot(e.x/z88()-x,e.y/z88()-y)<68)&& !DG.pil.some(p => Math.hypot(p.x - x, p.y - y) < 50)) return [x, y]; } return [DGW - 154, DGH / 2]; }
 function dgWave(n){
  const f=DG.cfg.foes,m=Math.min(5,Math.floor((DG.cfg.floor55||0)/3));
  for(let k=0;k<n;k++){const [x,y]=dgSpot();let j=m&&k%3===0?1+((m-1+Math.floor(k/3))%m):0;
- dgMob(j?mob64(j):f[Math.floor(Math.random()*f.length)],x,y)}
+ const elite=dgMob(j?mob64(j):f[Math.floor(Math.random()*f.length)],x*z88(),y*z88());if(DG.run53&&DG.cfg.floor55>=4&&k===0&&DG.ri>0){elite.elite89=true;elite.hp=elite.max=Math.round(elite.max*1.2)}}
 }
 function dgSpawnBoss() {
   const c = DG.cfg, B0 = c.boss, b = dgFoeStats(), T = c.tier;
@@ -8988,7 +8988,7 @@ function dgSpawnBoss() {
 }
 function dgNear(e, team, maxD) { let b = null, bd = maxD || 1e9; for (const o of DG.ents) { if (o.team !== team || o.dead || o.spawn > 0) continue; const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; b = o; } } return b; }
 const dist36 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function mvTo(e, tx, ty, dt, sp) { if(DG.run53?.bridge&&Math.min(tx,e.x)<680&&Math.max(tx,e.x)>340&&Math.abs(tx-e.x)>35&&Math.abs(e.y-320)>50)ty=320;const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 4) { e.mv = 0; return d; } const v = Math.min(d, (sp || e.spd) * dt); e.x += dx / d * v; e.y += dy / d * v; e.mv = 1; if (Math.abs(dx) > 2) e.face = dx < 0 ? -1 : 1; return d; }
+function mvTo(e, tx, ty, dt, sp) { if(DG.run53?.bridge&&Math.min(tx,e.x)<680*z88()&&Math.max(tx,e.x)>340*z88()&&Math.abs(tx-e.x)>35&&Math.abs(e.y-320*z88())>50)ty=320*z88();const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 4) { e.mv = 0; return d; } const v = Math.min(d, (sp || e.spd) * dt); e.x += dx / d * v; e.y += dy / d * v; e.mv = 1; if (Math.abs(dx) > 2) e.face = dx < 0 ? -1 : 1; return d; }
 function dgHit(a, t, m, noKb) {
   if(t&&t===DG.pl&&t.inv>=.18&&t.dash>0&&a.team===1&&!(t.rip74>DG.t)){
  DG.stats80.evade++; t.rip74=DG.t+1.5;t.cdA=0;DG.txt.push({x:t.x,y:t.y-52,s:"Esquiva perfeita!",c:"#85ffff",t:1,big:true})
@@ -9005,7 +9005,7 @@ function dgHit(a, t, m, noKb) {
 }
 function dgDie(t) {
   t.hp = 0; t.dead = true; t.df = .45; const T = DG.cfg.tier;
-  if (t.team === 1) { DG.kills++; DG.xp += t.boss ? 60 * T : 5 * T; for (let k = 0; k < 10; k++) DG.fx.push({ k: "sp", x: t.x, y: t.y - 16, vx: (Math.random() - .5) * 260, vy: -Math.random() * 220, t: .6, m: .6, c: DG.th.acc });
+  if (t.team === 1) { DG.kills++; DG.xp += t.boss ? (60+3*(DG.cfg.floor55||0))*T : (t.elite89?10:5)*T; for (let k = 0; k < 10; k++) DG.fx.push({ k: "sp", x: t.x, y: t.y - 16, vx: (Math.random() - .5) * 260, vy: -Math.random() * 220, t: .6, m: .6, c: DG.th.acc });
     if (t.boss) { DG.shake = .7; DG.boss = null; DG.ents.forEach(o => { if (o.team === 1 && !o.dead) { o.hp = 0; o.dead = true; o.df = .45; } }); DG.proj = []; dgSay(t.name, DG.cfg.boss.die || "Não... impossível..."); } }
   else if (t.kind === "pl") { DG.loseT = 1; }
   else dgSay(t.name, "Estou fora... continue sem mim!");
@@ -9014,7 +9014,7 @@ function dgShoot(a, tx, ty, sp, m, col, r) { const dx = tx - a.x, dy = (ty - 14)
 /* ações do jogador */
 function dgAttack() {
   const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdA > 0 || P.dash > 0) return; const combo=P.until74>DG.t?P.combo74%3+1:1,rip=P.rip74>DG.t;
- P.cdA=combo===3?.36:.26;
+ P.cdA=combo===3?.36:.26;step88(1);
   let ang = Math.atan2(P.ay, P.ax); const T = dgNear(P, 1, 160); if (T) ang = Math.atan2(T.y - P.y, T.x - P.x); P.face = Math.cos(ang) < 0 ? -1 : 1; P.at45=DG.t;
   DG.fx.push({ k: "arc", x: P.x, y: P.y - 18, a: ang, r: 58, t: .16, m: .16, c: "#fff6c8" }); strike53("heir");
   let hitAny = false;
@@ -9027,16 +9027,16 @@ function dgAttack() {
  }
 }
 function dgSkill() {
-  const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdS > 0) return; P.cdS = 7;
+  const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdS > 0) return; P.cdS = DG.train88?.4:7;
   DG.fx.push({ k: "ring", x: P.x, y: P.y - 10, r0: 20, r1: 140, t: .4, m: .4, c: "#ffd23f" }); DG.shake = .3; sfx("boom");
-  DG.ents.forEach(e => { if (e.team === 1 && !e.dead && e.spawn <= 0 && dist36(e, P) < 140 + e.r) { dgHit(P, e, 2.2, true); if (!e.boss) { const d = dist36(e, P) || 1; e.kx = (e.x - P.x) / d * 320; e.ky = (e.y - P.y) / d * 320; } } });
+  DG.ents.forEach(e => { if (e.team === 1 && !e.dead && e.spawn <= 0 && dist36(e, P) < 140 + e.r) { dgHit(P, e, 2.2, true); if (!e.boss) { const d = dist36(e, P) || 1; e.kx = (e.x - P.x) / d * 320; e.ky = (e.y - P.y) / d * 320; } } });step88(3);
 }
 function dgDodge() {
   const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || P.cdD > 0) return; P.cdD = .58;
   let dx = P.mx || 0, dy = P.my || 0; if (!dx && !dy) { dx = P.face; dy = 0; } const d = Math.hypot(dx, dy) || 1;
-  P.dvx = dx / d * 470; P.dvy = dy / d * 470; P.dash = .22; P.inv = .32;boots57(P); for (let k = 0; k < 6; k++) DG.fx.push({ k: "sp", x: P.x, y: P.y - 8, vx: -P.dvx * .2 + (Math.random() - .5) * 60, vy: -P.dvy * .2 + (Math.random() - .5) * 60, t: .3, m: .3, c: "#c8f0ff" });
+  P.dvx = dx / d * 470; P.dvy = dy / d * 470; P.dash = .22; P.inv = .32;boots57(P); for (let k = 0; k < 6; k++) DG.fx.push({ k: "sp", x: P.x, y: P.y - 8, vx: -P.dvx * .2 + (Math.random() - .5) * 60, vy: -P.dvy * .2 + (Math.random() - .5) * 60, t: .3, m: .3, c: "#c8f0ff" });step88(2);
 }
-function dgPotion() { const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || DG.pot <= 0 || P.hp >= P.max) return; DG.pot--; const h = Math.round(P.max * .45); P.hp = Math.min(P.max, P.hp + h); DG.txt.push({ x: P.x, y: P.y - 50, s: "+" + h, c: "#6aff6a", t: 1 }); DG.fx.push({ k: "ring", x: P.x, y: P.y - 10, r0: 10, r1: 50, t: .4, m: .4, c: "#6aff6a" }); sfx("coin"); }
+function dgPotion() { const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.dead || DG.pot <= 0 || P.hp >= P.max) return; if(!DG.train88)DG.pot--;else step88(4); const h = Math.round(P.max * .45); P.hp = Math.min(P.max, P.hp + h); DG.txt.push({ x: P.x, y: P.y - 50, s: "+" + h, c: "#6aff6a", t: 1 }); DG.fx.push({ k: "ring", x: P.x, y: P.y - 10, r0: 10, r1: 50, t: .4, m: .4, c: "#6aff6a" }); sfx("coin"); }
 /* inteligência */
 function dgAllyAI(e, dt) {
   e.cd -= dt; e.sk -= dt; const P = DG.pl;
@@ -9056,14 +9056,14 @@ if(e.heroId){e.at45=DG.t;spell52(DG,e.heroId,T,kind==="heal"||kind==="shield"?DG
   else if (kind === "aoe") { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 10, r1: 120, t: .45, m: .45, c: e.heroId === "orin" ? "#ff8a20" : DG.th.acc }); DG.ents.forEach(o => { if (o.team === 1 && !o.dead && dist36(o, T) < 120) dgHit(e, o, 1.5, true); }); }
   else { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 6, r1: 50, t: .3, m: .3, c: "#ffffff" }); dgHit(e, T, 2.8); }
 }
-function dgMobAI(e, dt) {if(e.ice64>DG.t){e.mv=0;return}if(e.role64)action64(e,dt);
-  const T = dgNear(e, 0); if (!T) { e.mv = 0; return; }
+function dgMobAI(e, dt) {if(e.ice64>DG.t){e.mv=0;return}if(e.role64)action64(e,dt);if(e.elite89)field89(e,true);
+  const T = dgNear(e, 0); if (!T) { e.mv = 0; return; }if(DG.run53?.bridge&&Math.min(e.x,T.x)<660*z88()&&Math.max(e.x,T.x)>360*z88()&&Math.abs(e.x-T.x)>120&&Math.abs(e.y-320*z88())>48){mvTo(e,e.x,320*z88(),dt);return}
   const d = dist36(e, T); e.cd -= dt; e.face = T.x < e.x ? -1 : 1; if(e.aim80){e.mv=0;const aim=e.aim80;if((aim.t-=dt)<=0){e.aim80=null;dgShoot(e,aim.x,aim.y,250,1)}return}
   if (e.wind > 0) { e.wind -= dt; e.mv = 0; if (e.wind <= 0 && d < e.r + T.r + 30) { dgHit(e, T, 1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 16, a: Math.atan2(T.y - e.y, T.x - e.x), r: 40, t: .14, m: .14, c: "#ff6a5a" }); } return; }
   if (e.ranged) { if (d > 300) mvTo(e, T.x, T.y, dt); else if (d < 170) mvTo(e, e.x - (T.x - e.x), e.y - (T.y - e.y), dt, e.spd * .8); else e.mv = 0; if (e.cd <= 0 && d < 420) { e.aim80={x:T.x,y:T.y,t:DG.cfg.floor55<5?.58:.4};e.mv=0; e.cd = 1.8 + Math.random() * .7; } }
   else { if (d > e.r + T.r + 10) mvTo(e, T.x, T.y, dt); else if (e.cd <= 0) { e.wind = DG.cfg.floor55<5?.48:.34; e.cd = 1.15 + Math.random() * .4; } else e.mv = 0; }
 }
-function dgBossAI(e, dt) {
+function dgBossAI(e, dt) {if(DG.run53)field89(e);
   const P = DG.pl, T = dgNear(e, 0) || P, last53=DG.run53&&e.hp<e.max*.25, ph2 = e.hp < e.max / 2, tt = ph2 ? .6 : .85;
   if (!e.ph2 && ph2) { e.ph2 = 1; dgSay(e.name, DG.cfg.boss.rage || "Agora chega de brincadeira!"); DG.shake = .4; }
 if(last53&&!e.rage53){e.rage53=true;dgSay(e.name,"Última fase! Fujam do círculo!");e.pt=.05;e.pi=0;e.pats=["ring",...e.pats]}
@@ -9074,7 +9074,7 @@ if(last53&&!e.rage53){e.rage53=true;dgSay(e.name,"Última fase! Fujam do círcul
     if (k === "charge") e.tele = { k, t: tt, a: Math.atan2(T.y - e.y, T.x - e.x) };
     else if (k === "ring") e.tele = { k, t: tt };
     else if (k === "slam") e.tele = { k, t: tt + .1, x: T.x, y: T.y, r: 95 };
-    else e.tele = { k, t: tt * .8, pts: [0, 1, 2].slice(0, ph2 ? 3 : 2).map(() => dgSpot()) };
+    else e.tele = { k, t: tt * .8, pts: [0, 1, 2].slice(0, ph2 ? 3 : 2).map(() => dgSpot().map(v=>v*z88())) };
     return; }
   const d = dist36(e, T); e.face = T.x < e.x ? -1 : 1;
   if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0 && d < e.r + T.r + 36) { dgHit(e, T, 1.1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 24, a: Math.atan2(T.y - e.y, T.x - e.x), r: 60, t: .16, m: .16, c: "#ff6a5a" }); } return; }
@@ -9099,9 +9099,9 @@ function dgUpdate(dt) {if(disconnected75)return;
     if (P.dash > 0) { P.dash -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt; P.mv = 1; }
     else { if(P.slow53>DG.t){mx*=.5;my*=.5} P.x += mx * P.spd * dt; P.y += my * P.spd * dt; P.mv = ml > .1 ? 1 : 0; if (ml > .1) { P.ax = mx; P.ay = my; if (Math.abs(mx) > .15) P.face = mx < 0 ? -1 : 1; } }
   }
-  hud60();pulse57(dt);P.cdA -= dt; P.cdS -= dt; P.cdD -= dt; DG.shield -= dt; if (DG.shake > 0) DG.shake -= dt;
+  hud60();if(!DG.train88)pulse57(dt);P.cdA -= dt; P.cdS -= dt; P.cdD -= dt; DG.shield -= dt; if (DG.shake > 0) DG.shake -= dt;
   if (DG.hold && P.cdA <= 0) dgAttack();
-  // ondas
+if(DG.train88){practice88(P,dt,ml);return}
   const foes = DG.ents.filter(e => e.team === 1 && !e.dead);
   if (!foes.length && DG.wq.length) { DG.wDelay -= dt; if (DG.wDelay <= 0) { dgWave(DG.wq.shift()); DG.wDelay = .8; } }
   // inteligência
@@ -9118,24 +9118,24 @@ function dgUpdate(dt) {if(disconnected75)return;
     if (e.hit > 0) e.hit -= dt; if (e.inv > 0) e.inv -= dt;
   });
   // projéteis
-  DG.proj = DG.proj.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (!shot48(p)||p.life <= 0 || p.x < 30 || p.x > DGW - 30 || p.y < 50 || p.y > DGH) return false;
+  DG.proj = DG.proj.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (!shot48(p)||p.life <= 0 || p.x < 30 || p.x > DGW*z88() - 30 || p.y < 50 || p.y > DGH*z88()) return false;
     if (DG.pil.some(q => Math.hypot(q.x - p.x, q.y - p.y + 18) < q.r)) return false;
     for (const e of DG.ents) { if (e.team === p.team || e.dead || e.spawn > 0) continue; if (Math.hypot(e.x - p.x, e.y - 18 - p.y) < e.r + p.r) { dgHit(p.src, e, p.m, true); return false; } }
     return true; });
   // armadilhas
   DG.traps.forEach(t => { const ph = (DG.t + t.o) % 2.4; t.on = ph > 1.8; t.warn = ph > 1.2 && !t.on; if (t.on) DG.ents.forEach(e => { if (e.team === 0 && !e.dead && e.x > t.x && e.x < t.x + 40 && e.y > t.y && e.y < t.y + 40 && !(e.tcd > DG.t)) { e.tcd = DG.t + .65;trap53(e); dgHit({ atk: dgFoeStats().atk * 1.2, crit: 0 }, e, 1, true); } }); });
-find53(P);
+find53(P);update89();
   // baú da relíquia
   if (!DG.run53?.secret && DG.chest && !DG.chest.open && dist36(P, DG.chest) < 46) dgOpenChest();
   // fim da sala
   const left = DG.ents.some(e => e.team === 1 && !e.dead) || DG.wq.length;
   if (!DG.cleared && !left && DG.t > .5) {
     DG.cleared = true; DG.team.forEach(e => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); e.x = P.x - 40; e.y = P.y;bounds48(e); } });
-    if (DG.relicRoom) { DG.chest = { x: DGW / 2, y: DGH / 2 + 20, open: false }; dgSay(DG.cfg.cat === "ru" ? "Jasmine" : P.name, "O caminho está livre. Abra o baú!"); }
+    if (DG.relicRoom) { DG.chest = { x: 480*z88(), y: 300*z88(), open: false }; dgSay(DG.cfg.cat === "ru" ? "Jasmine" : P.name, "O caminho está livre. Abra o baú!"); }
     else if (DG.ri >= DG.cfg.rooms.length - 1) {const scene=DG.el;setTimeout(()=>{if(DG.on&&DG.el===scene)dgFinish(true)},900)}
     else if(DG.run53?.secret)dgSay("Eco","Busque o brilho atrás das pedras a leste.");else dgSay(P.name, "Sala livre! Suba a escada iluminada ao fundo ↑");
   }
-  if(exit48() && P.y<=110 && stair48(P) && !P.dead){advance53();return}
+  if(exit48() && P.y<=110*z88() && stair48(P) && !P.dead){advance53();return}
   if (DG.loseT > 0 && (DG.loseT -= dt) <= 0) dgFinish(false);
   // efeitos
   DG.fx = DG.fx.filter(f => { f.t -= dt; if (f.k === "sp") { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; } return f.t > 0; });
@@ -9156,8 +9156,8 @@ function dgFinish(win) {
     if (c.onWin) { const r = c.onWin() || {}; rew = r.rew || {}; html = r.html || ""; }
 if(c.floor55){html+=grant55(c,rew)}
     if (!c.noRew && c.cat) {
-      const first = !S.rpg.done[c.id], ruinAgain = c.cat === "ru" && !first; const k = ruinAgain || (c.floor55===15&&!first) ? .5 : 1, p = PEOPLE_OF[c.isle];
-      rew.ouro = (rew.ouro || 0) + 400 * T * k; rew.madeira = (rew.madeira || 0) + 250 * T * k;
+      const first = !S.rpg.done[c.id], ruinAgain = c.cat === "ru" && !first; const k = c.floor55===15&&!first?.25:ruinAgain?.5 : 1, p = PEOPLE_OF[c.isle];
+      rew.ouro = (rew.ouro || 0) + (c.floor55===15?620:400) * T * k; rew.madeira = (rew.madeira || 0) + (c.floor55===15?365:250) * T * k;
       if (p) { const P0 = PEOPLES[p]; rew[P0.res] = (rew[P0.res] || 0) + 30 * T * k; rew[P0.coin] = (rew[P0.coin] || 0) + 10 * T; const ms = Object.keys(MATS[c.isle]); for (let i = 0; i < 2; i++) { const m = ms[Math.floor(Math.random() * ms.length)]; rew[m] = (rew[m] || 0) + 1 + Math.floor(T / 2); }
         if (repLv(p) >= 3) for (const x in rew) rew[x] = Math.round(rew[x] * 1.25);
         repAdd(p, c.cat === "ru" && first ? 40 : 20); }
@@ -9167,7 +9167,7 @@ if(c.floor55){html+=grant55(c,rew)}
 if(DG.run53)html+=prize53(c);
       S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
     }
-    S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, 25 * T); });
+if(c.replay90)DG.xp=Math.round(DG.xp*.5);    S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, (c.floor55&&c.replay90?9:25)*T); });
     sfx("win");
     html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${rewTxt(rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
     dgPanel(html, c.floor55?[[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
@@ -9192,11 +9192,11 @@ function dgDraw() {
   const c = DG.cx, cv = DG.cv; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#0b0810"; c.fillRect(0, 0, cv.width, cv.height);
   let s = Math.min(cv.width / DGW, cv.height / DGH); const sh = DG.shake > 0 ? DG.shake * 14 : 0;
   let ox = (cv.width - DGW * s) / 2, oy = (cv.height - DGH * s) / 2;
-  if (cv.width < DGW * s * 1.01 && cv.width / DGW < .75) { s = Math.min(cv.height * .6 / DGH, cv.width / 430); const vw = cv.width / s; DG.camX = DG.camX == null ? DG.pl.x : DG.camX + (DG.pl.x - DG.camX) * .12; ox = -Math.max(0, Math.min(DGW - vw, DG.camX - vw / 2)) * s; oy = (cv.height - DGH * s) / 2 - cv.height * .04; }
-  c.setTransform(s, 0, 0, s, ox + (Math.random() - .5) * sh, oy + (Math.random() - .5) * sh); c.imageSmoothingEnabled = false;
+  if (cv.width < DGW * s * 1.01 && cv.width / DGW < .75) { s = Math.min(cv.height * .6 / DGH, cv.width / 430); const vw = cv.width / s; DG.camX = DG.camX == null ? DG.pl.x : DG.camX + (DG.pl.x - DG.camX) * .12; ox = -Math.max(0, Math.min(DGW - vw, DG.camX - vw / 2)) * s; oy = (cv.height - DGH * s) / 2 - cv.height * .04; }if(DG.run53){const z=z88();s=Math.max(cv.width/(960*z),Math.min(cv.width/450,cv.height/520));const offset=(size,total,pos)=>size>=total*s?(size-total*s)/2:Math.min(0,Math.max(size-total*s,size/2-pos*s));ox=offset(cv.width,960*z,DG.pl.x);oy=offset(cv.height,560*z,DG.pl.y)}
+  c.setTransform(s, 0, 0, s, ox + (Math.random() - .5) * sh, oy + (Math.random() - .5) * sh); c.imageSmoothingEnabled = false;c.save();c.scale(z88(),z88());
  if(art44.dungeon)room44(c,DG.cfg.isle,DG.t);else c.drawImage(DG.bg,0,0);
   const T = DG.th;
-  architecture49(c);floor53(c);if(DG.run53)trim53(c,DG.run53);drawExit48(c);
+  architecture49(c);floor53(c);if(DG.run53)trim53(c,DG.run53);drawExit48(c);if(DG.run53)inlay88(c);c.restore();
   DG.traps.forEach(t => {return pad53(c,t); c.fillStyle = t.on ? "rgba(255,80,60,.45)" : t.warn ? `rgba(255,80,60,${.15 + Math.sin(DG.t * 20) * .1})` : "rgba(0,0,0,.25)"; c.fillRect(t.x + 3, t.y + 3, 34, 34); c.fillStyle = t.on ? "#e8e8f0" : "#5a5466"; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = t.x + 8 + i * 12, y = t.y + 10 + j * 11; if (t.on) { c.beginPath(); c.moveTo(x - 4, y + 4); c.lineTo(x, y - 9); c.lineTo(x + 4, y + 4); c.fill(); } else c.fillRect(x - 2, y, 4, 3); } });
   if (DG.chest) { const ch = DG.chest; c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(ch.x - 24, ch.y + 2, 48, 8); c.fillStyle = "#8a5428"; c.fillRect(ch.x - 22, ch.y - 24, 44, 26); c.fillStyle = ch.open ? "#3a2010" : "#a86a32"; c.fillRect(ch.x - 22, ch.y - (ch.open ? 40 : 34), 44, ch.open ? 8 : 12); c.fillStyle = "#ffd23f"; c.fillRect(ch.x - 4, ch.y - 22, 8, 8); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(ch.x - 22, ch.y - 24, 44, 26); if (!ch.open) { c.fillStyle = `rgba(255,230,120,${.3 + Math.sin(DG.t * 6) * .2})`; c.beginPath(); c.arc(ch.x, ch.y - 14, 34, 0, 7); c.fill(); } }
   DG.ents.forEach(e => { const k = e.tele; if (!k) return; const a = .25 + Math.sin(DG.t * 18) * .1; c.fillStyle = `rgba(255,50,40,${a})`; c.strokeStyle = "rgba(255,60,50,.9)"; c.lineWidth = 2;
@@ -9204,8 +9204,8 @@ function dgDraw() {
     else if (k.k === "ring") { c.beginPath(); c.arc(e.x, e.y - 20, 50 + (1 - k.t) * 30, 0, 7); c.fill(); c.stroke(); }
     else if (k.k === "slam") { c.beginPath(); c.ellipse(k.x, k.y, k.r, k.r * .6, 0, 0, 7); c.fill(); c.stroke(); }
     else k.pts.forEach(([x, y]) => { c.fillStyle = `rgba(164,99,255,${a + .2})`; c.beginPath(); c.ellipse(x, y, 26, 12, 0, 0, 7); c.fill(); }); });
-  const list = DG.ents.slice().sort((a, b) => a.y - b.y);
-  list.forEach(e=>warning80(c,e));list.forEach(e => dgDrawE(c, e));
+  const list = DG.ents.slice().sort((a, b) => a.y - b.y);paint89(c);
+  list.forEach(e=>warning80(c,e));list.forEach(e => dgDrawE(c, e));list.forEach(e=>elite89(c,e));
   DG.proj.forEach(p => { c.fillStyle = p.c; c.globalAlpha = .35; c.beginPath(); c.arc(p.x, p.y, p.r + 4, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = "#fff"; c.fillRect(p.x - 2, p.y - 2, 3, 3); });
   DG.fx.forEach(f => { const a = Math.max(0, f.t / f.m); c.globalAlpha = a; c.strokeStyle = f.c; c.fillStyle = f.c;
     if (f.k === "arc") { c.lineWidth = 7; c.beginPath(); c.arc(f.x, f.y, f.r, f.a - 1.1, f.a + 1.1); c.stroke(); c.lineWidth = 2; c.strokeStyle = "#fff"; c.beginPath(); c.arc(f.x, f.y, f.r + 4, f.a - .8, f.a + .8); c.stroke(); }
@@ -9215,7 +9215,7 @@ function dgDraw() {
 magic52(c,DG,DGW,performance.now());
   c.textAlign = "center"; DG.txt.forEach(t => { c.globalAlpha = Math.min(1, t.t * 2); c.font = t.lab ? "bold 13px monospace" : `bold ${t.big ? 22 : 17}px monospace`; c.lineWidth = 4; c.strokeStyle = "#000"; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.c; c.fillText(t.s, t.x, t.y); }); c.globalAlpha = 1; c.textAlign = "start";
   if (DG.shield > 0) { c.strokeStyle = "rgba(122,212,248,.7)"; c.lineWidth = 3; c.beginPath(); c.ellipse(DG.pl.x, DG.pl.y - 20, 30, 34, 0, 0, 7); c.stroke(); }
- if(DG.change48>0){c.fillStyle="rgba(7,5,18,"+Math.min(.88,DG.change48*2.7)+")";c.fillRect(0,0,DGW,DGH)} }
+ if(DG.change48>0){c.fillStyle="rgba(7,5,18,"+Math.min(.88,DG.change48*2.7)+")";c.fillRect(0,0,DGW*z88(),DGH*z88())} }
 function dgDrawE(c, e) {
   if(e.spawn>0){portal60(c,e);return}
   const al = e.dead ? Math.max(0, e.df / .45) : 1; if (al <= 0) return;
@@ -9286,7 +9286,7 @@ h+='<button class="btn sm alt" onclick="closeModal();CINE.replay44=true;startInt
       h += `<p class="muted" style="margin-top:0">${t === "dg" ? "Masmorras inimigas: dá para voltar quantas vezes quiser para ganhar XP, recursos, moedas e itens. A primeira vitória dá um item garantido." : "Ruínas antigas, guardadas por constructos e armadilhas. Cada uma esconde um <b>tesouro único</b> que só pode ser levado uma vez. Os povos aliados abrem a entrada quando confiam em você."}</p>`;
 h+=stages50(t);
       DUNG.filter(d => d.cat === t).forEach((d,idx) => { const ok = dgOk(d), n = S.rpg.done[d.id] || 0, rec = [0, 1, 4, 9, 15, 21, 26][d.tier];
-        h += `<div id="step50${idx}" class="card li">${gateImg46(d,56)}<div class="g"><h3 style="color:${n?"#237539":"#623427"}">${n?"✓ ":""}${d.cat==="dg"?"Masmorra "+(idx+1)+" · "+count55(d)+"/15":"Fase "+(idx+1)} · ${d.n}</h3><div class="muted">${ISLE_NM(d.isle)} · Dificuldade ${"★".repeat(d.tier)} · nível sugerido ${rec}${n ? ` · vencida ${n}x` : ""}${d.relic ? (S.rpg.relic[d.id] ? " · <b>tesouro já levado</b>" : ` · tesouro: <b class="rt4">${d.relic.n}</b>`) : ""}</div><div class="muted" style="font-size:16px">${d.s}</div>${ok ? "" : `<div class="warn">🔒 ${prior50(d)?"Vença o nível 10 da masmorra "+idx+" primeiro.":d.lock}</div>`}</div>${ok ? `<button class="btn sm green" onclick="dgOpen(dgById('${d.id}'))">${n?"Repetir":"Entrar"}</button>` : ""}</div>`; });
+        h += `<div id="step50${idx}" class="card li">${gateImg46(d,56)}<div class="g"><h3 style="color:${n?"#237539":"#623427"}">${n?"✓ ":""}${d.cat==="dg"?"Masmorra "+(idx+1)+" · "+count55(d)+"/15":"Fase "+(idx+1)} · ${d.n}</h3><div class="muted">${ISLE_NM(d.isle)} · Dificuldade ${"★".repeat(d.tier)} · nível sugerido ${rec}${n ? ` · vencida ${n}x` : ""}${d.relic ? (S.rpg.relic[d.id] ? " · <b>tesouro já levado</b>" : ` · tesouro: <b class="rt4">${d.relic.n}</b>`) : ""}</div><div class="muted" style="font-size:16px">${d.s}</div>${ok ? "" : `<div class="warn">🔒 ${d.cat==="dg"&&castleLvl()<5?"Requer Castelo de Nova Aurenhal no nível 5.":prior50(d)?"Vença o nível 10 da masmorra "+idx+" primeiro.":d.lock}</div>`}</div>${ok ? `<button class="btn sm green" onclick="dgOpen(dgById('${d.id}'))">${n?"Repetir":"Entrar"}</button>` : ""}</div>`; });
     } else if (t === "herois") {
       h += `<p class="muted" style="margin-top:0">A história de cada herói. Complete a <b>missão pessoal</b> (o herói precisa estar no nível 3) para fechar o <b>laço</b>: +10% de vida e ataque para sempre.</p>`;
       for (const id in LORE) { const L = LORE[id], H0 = HEROES[id]; if (!H0) continue; const has = !!S.heroes[id];
@@ -10447,7 +10447,7 @@ function openPoi(id) {
   openModal(d.n, () => `<div class="card">${gateImg46(d,96)}<h3>${d.cat === "ru" ? "🏛 Ruína antiga" : "⚔ Masmorra inimiga"} · ${"★".repeat(d.tier)}</h3><p class="story" style="margin:4px 0">${d.s}</p>
     ${d.relic ? `<div class="muted">Tesouro: ${S.rpg.relic[d.id] ? "<b>já levado</b>" : `<b class="rt4">${d.relic.n}</b>`}</div>` : ""}${n ? `<div class="muted">Vencida ${n}x</div>` : ""}
     ${CUR !== "home" && !isleSecretB(CUR) ? `<div class="muted">🔑 Um construtor desta ilha está preso numa masmorra daqui. Vença para libertá-lo!</div>` : ""}
-    ${ok ? `<button class="btn green" style="margin-top:6px" onclick="dgOpen(dgById('${d.id}'))">Entrar</button>` : `<div class="warn">🔒 ${prior50(d)?"Conclua a fase anterior em Campanha › Masmorras.":d.lock}</div>`}</div>`);
+    ${ok ? `<button class="btn green" style="margin-top:6px" onclick="dgOpen(dgById('${d.id}'))">Entrar</button>` : `<div class="warn">🔒 ${d.cat==="dg"&&castleLvl()<5?"Requer Castelo de Nova Aurenhal no nível 5.":prior50(d)?"Conclua a fase anterior em Campanha › Masmorras.":d.lock}</div>`}</div>`);
 }
 // portal arcano do outro lado da ilha (o navio fica em cima, o portal embaixo)
 { const pf0 = placeFree; placeFree = function (type) {
@@ -11993,8 +11993,8 @@ function dgBg42(T, seedN) {
       c.globalCompositeOperation = "lighter"; const gl = c.createRadialGradient(x, y, 4, x, y, 150 + fl * 4); gl.addColorStop(0, "rgba(255,170,80,.28)"); gl.addColorStop(1, "rgba(255,120,40,0)"); c.fillStyle = gl; c.fillRect(x - 160, y - 160, 320, 320); c.globalCompositeOperation = "source-over";
       c.fillStyle = "#ff6a1a"; c.beginPath(); c.ellipse(x, y - 4 - fl * .5, 7, 12 + fl, 0, 0, 7); c.fill(); c.fillStyle = "#ffc040"; c.beginPath(); c.ellipse(x, y - 1 - fl * .3, 4.5, 8 + fl * .6, 0, 0, 7); c.fill(); c.fillStyle = "#fff6c0"; c.beginPath(); c.ellipse(x, y + 1, 2.5, 4, 0, 0, 7); c.fill(); });
     if (DG.pl && !DG.pl.dead) { c.globalCompositeOperation = "lighter"; const pg = c.createRadialGradient(DG.pl.x, DG.pl.y - 20, 6, DG.pl.x, DG.pl.y - 20, 130); pg.addColorStop(0, "rgba(255,230,180,.12)"); pg.addColorStop(1, "rgba(255,230,180,0)"); c.fillStyle = pg; c.fillRect(DG.pl.x - 140, DG.pl.y - 160, 280, 280); c.globalCompositeOperation = "source-over"; }
-    for (let k = 0; k < 14; k++) { const x = (k * 137 + t * (8 + k % 5)) % DGW, y = 90 + ((k * 211 + Math.sin(t + k) * 30) % (DGH - 120)); c.fillStyle = `rgba(255,230,180,${.15 + .15 * Math.sin(t * 2 + k)})`; c.fillRect(x, y, 2, 2); }
-    const vg = c.createRadialGradient(DGW / 2, DGH / 2, 200, DGW / 2, DGH / 2, 640); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(5,2,12,.55)"); c.fillStyle = vg; c.fillRect(0, 0, DGW, DGH);
+if(DG.run53)radar88(c);else{    for (let k = 0; k < 14; k++) { const x = (k * 137 + t * (8 + k % 5)) % DGW, y = 90 + ((k * 211 + Math.sin(t + k) * 30) % (DGH - 120)); c.fillStyle = `rgba(255,230,180,${.15 + .15 * Math.sin(t * 2 + k)})`; c.fillRect(x, y, 2, 2); }
+    const vg = c.createRadialGradient(DGW / 2, DGH / 2, 200, DGW / 2, DGH / 2, 640); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(5,2,12,.55)"); c.fillStyle = vg; c.fillRect(0, 0, DGW, DGH);}
   } catch (e) {}
 }; }
 
@@ -12271,7 +12271,7 @@ heroStats=function(id){
  if(native44[id]){st.ranged=["sylwen","orin","lyra"].includes(id);st.reach=["hilda","brom","zarek"].includes(id)}
  return buff52(id,st);
 };
-function charge43(a,t,ms,area=false){
+function charge43(a,t,ms,area=false){ms/=speed88();
 strike53(a.hero||a.type);
  a.blows43={at:performance.now(),ms,dir:t&&t.x<a.x?-1:1,far:a.ranged||area};
 }
@@ -13970,20 +13970,20 @@ function arrival48(from,to){
  }
 }
 function exit48(){return DG.cleared&&!DG.relicRoom&&DG.ri<DG.cfg.rooms.length-1}
-function stair48(e){return Math.abs(e.x-513)<=47}
-function bounds48(e){
+function stair48(e){return Math.abs(e.x/z88()-513)<=47}
+function bounds48(e){const z=z88();e.x/=z;e.y/=z;
  const stair=e===DG.pl&&exit48()&&!e.dead;
  const r=Math.max(15,e.r||15);
  if(stair&&DG.exit48&&e.y<175)e.x=Math.max(466,Math.min(560,e.x));
- const inDoor=stair&&stair48(e);
+ const inDoor=stair&&Math.abs(e.x-513)<=47;
  e.y=Math.max(inDoor?98:161+r,Math.min(524-r,e.y));
  if(e===DG.pl)DG.exit48=inDoor&&e.y<175;
  const corner=Math.max(0,225-e.y, e.y-442)*.85;
  const edge=76+r+corner;
  e.x=Math.min(960-edge,Math.max(edge,e.x));
-limit53(e,r);
+limit53(e,r);e.x*=z;e.y*=z;
 }
-function shot48(p){return p.x>73&&p.x<887&&p.y>130&&p.y<524}
+function shot48(p){return p.x/z88()>73&&p.x/z88()<887&&p.y/z88()>130&&p.y/z88()<524}
 function drawExit48(c){
  if(!exit48())return;
  const t=DG.t,pulse=.5+.5*Math.sin(t*3),gold="#ffe18c";
@@ -14452,7 +14452,7 @@ async function special50(u,t){
  const allies=alive(u.side).sort((a,b)=>a.hp/a.hpMax-b.hp/b.hpMax);
  say(u.name+" · "+label);sfx("chest");
  if(i===1)allies.forEach(a=>heal(a,.18));else{allies.forEach(a=>a.stun=false);heal(allies[0],.4)}
- renderBattleUI();return wait(650)
+ renderBattleUI();return tempo88(650)
  }
  if(i===2||i===5){
  await aoeAttack(u,i===2?.85:.55,label);
@@ -14710,7 +14710,7 @@ function room53(i,R){
  if(i===1&&a.rush)DG.wq.push(2)
 if(i===1&&!a.secret)variant54(a);
  }
- DG.team.forEach(bounds48);
+expand88();
  const map=DG.cfg.rooms.map((r,n)=>n<i?"◆":n===i&&!a.secret?"▣":"◇");
  if(a.secret||a.found)map.splice(1,0,a.secret?"★":"✦");
  $("dgRm").textContent=map.join("─")+"  "+(a.secret?"COFRE":R.boss?"FINAL":i?"GALERIA":"PONTE");
@@ -15306,14 +15306,14 @@ function social54(p){
 // Torres e portões compartilham a mesma linha de base das cortinas.
 function joint55(c,b,p){bastion67(c,p,b)}
 function count55(d){return Math.min(15,Math.max(0,S.rpg.floors55?.[d.id]??(S.rpg.done[d.id]?10:0)))}
-function pay55(d,n){return {ouro:25*d.tier*n,[n%2?"madeira":"pedra"]:15*n*d.tier}}
+function pay55(d,n){let k=d.tier*n*(n%5?1:1.25);return {ouro:Math.round(28*k),[n%2?"madeira":"pedra"]:Math.round(16*k)}}
 function levels55(d){
  if(!dgOk(d)||DG.on)return;
  openModal(d.n,()=>{
  const done=count55(d),next=Math.min(15,done+1);
- return '<div class="card"><h3>'+gateImg46(d,48)+' '+done+' de 15 níveis</h3><p>Vença cada nível para abrir o próximo. Chefes nos níveis 5, 10 e 15. Repetições até o 14 rendem 25%. No 15, repetir rende metade do ouro e da madeira de base.'+summary57(d.id)+'</p><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div><div style="display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))">'+Array.from({length:15},(_,i)=>{
+ return '<div class="card"><h3>'+gateImg46(d,48)+' '+done+' de 15 níveis</h3><p>Vença cada nível para abrir o próximo. Chefes nos níveis 5, 10 e 15. Repetições até o 14 rendem 25%. No 15, repetir rende 25% do ouro e da madeira de base.'+summary57(d.id)+'</p><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div><div style="display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))">'+Array.from({length:15},(_,i)=>{
  const n=i+1,locked=n>next;
- return '<button class="btn '+(locked?"alt":n<=done?"green":n%5===0?"red":"")+'" style="padding:12px 5px;line-height:1.6;white-space:normal" '+(locked?"disabled":"")+' data-zone="'+d.id+'" value="'+n+'" onclick="enter55(this.dataset.zone,+this.value)">'+(locked?icon("lock"):n<=done?"✓ ":icon("sword"))+' Nível '+n+'<br><span style="font:600 14px Segoe UI">'+(n%5===0?chief57(d,n)+(n<=done?"<br>✓ Relíquia obtida":"<br>◆ "+relic57(d,n)):n<=done?"Repetir · 25%":25*d.tier*n+" ouro + "+15*d.tier*n+(n%2?" madeira":" pedra"))+'</span></button>'
+ return '<button class="btn '+(locked?"alt":n<=done?"green":n%5===0?"red":"")+'" style="padding:12px 5px;line-height:1.6;white-space:normal" '+(locked?"disabled":"")+' data-zone="'+d.id+'" value="'+n+'" onclick="enter55(this.dataset.zone,+this.value)">'+(locked?icon("lock"):n<=done?"✓ ":icon("sword"))+' Nível '+n+'<br><span style="font:600 14px Segoe UI">'+(n%5===0?chief57(d,n)+(n<=done?"<br>✓ Relíquia obtida":"<br>◆ "+relic57(d,n)):n<=done?"Repetir · 25%":pay55(d,n).ouro+" ouro + "+Object.values(pay55(d,n))[1]+(n%2?" madeira":" pedra"))+'</span></button>'
  }).join("")+'</div><button class="btn sm alt" style="margin-top:14px" onclick="openAdv(&quot;dg&quot;)">Masmorras</button>'
  })
 }
@@ -15323,7 +15323,7 @@ function enter55(id,n,selected){
  const team=S.party.filter(h=>S.heroes[h]&&!heroBusy(h)).slice(0,2);
  window.select72=(h)=>{if(!S.heroes[h]||heroBusy(h))return;if(team.includes(h))team.splice(team.indexOf(h),1);else if(team.length<2)team.push(h);else return toast("Retire um aliado antes de escolher outro.");renderUI()};
  window.begin72=()=>enter55(id,n,team.slice());
- return openModal(d.n+" · Nível "+n,()=>`<div class="card"><h3>Escolha os aliados · ${team.length}/2</h3><p>Desvie da linha de tiro. Após a esquiva perfeita, ataque em até 1,5 s.</p><p class="cost">${n<15?"Base · "+costHtml(Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)}${n%5===0&&n>count55(d)?" · "+relic57(d,n)+" · "+detail64(d,n/5-1):""}</p>${Object.keys(S.heroes).filter(h=>HEROES[h]).map(h=>`<button class="btn sm ${team.includes(h)?"green":"alt"}" style="margin:4px" value="${h}" onclick="select72(this.value)" ${heroBusy(h)?"disabled":""}>${team.includes(h)?"✓ ":""}${shortName(h)} · ${role80(h)} · ${heroBusy(h)?"Indisponível":"Nv. "+S.heroes[h].lvl}</button>`).join("")}</div><button class="btn green" onclick="begin72()">Entrar na masmorra</button>`)
+ return openModal(d.n+" · Nível "+n,()=>`<div class="card"><h3>Escolha os aliados · ${team.length}/2</h3>${intel89(d,n)}<p>O losango identifica elites. Desvie da linha de tiro. Após a esquiva perfeita, ataque em até 1,5 s.</p><p class="cost">${n<15?"Base · "+costHtml(Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+costHtml({ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&n>count55(d)?" · "+relic57(d,n)+" · "+detail64(d,n/5-1):""}</p>${Object.keys(S.heroes).filter(h=>HEROES[h]).map(h=>`<button class="btn sm ${team.includes(h)?"green":"alt"}" style="margin:4px" value="${h}" onclick="select72(this.value)" ${heroBusy(h)?"disabled":""}>${team.includes(h)?"✓ ":""}${shortName(h)} · ${role80(h)} · ${heroBusy(h)?"Indisponível":"Nv. "+S.heroes[h].lvl}</button>`).join("")}</div><button class="btn green" onclick="begin72()">Entrar na masmorra</button>`)
  }
  const d=dgById(id);if(!d||d.cat!=="dg"||!Number.isInteger(n)||n<1||n>15||n>count55(d)+1||!dgOk(d)||DG.on)return;
  if(!ready55())return need55();
@@ -15332,13 +15332,13 @@ function enter55(id,n,selected){
  for(let r of rooms)if(r.w)r.w=r.w.slice(0,n<4?1:2).map(v=>Math.max(1,v-Math.floor((15-n)/4)));
  if(n%5)rooms[rooms.length-1]={w:n<5?[n+1]:[3+Math.floor(n/4),Math.ceil(n/2)],trap:n>=6}
  }
- const boss=n===15?d.boss:{...d.boss,n:chief57(d,n),hp:n===5?7:11,pats:n===5?["charge","slam"]:["ring","summon","charge"],look:{...d.boss.look,body:regions57[d.isle][n===5?2:1],trim:regions57[d.isle][n===5?3:5]},say:n===5?"A primeira chave é minha!":"Tente romper minha guarda!"};
- dgOpen({...d,team72:selected,boss,n:d.n+" · Nível "+n+"/15",floor55:n,rooms,noRew:n<15,scale55:.54+.04*n,s:n%5?"Elimine a guarda e avance.":"Derrote "+boss.n+" · "+relic57(d,n)})
+ const boss=n===15?d.boss:{...d.boss,n:chief57(d,n),hp:n===5?6.5:10,pats:n===5?["charge","slam"]:["ring","summon","charge"],look:{...d.boss.look,body:regions57[d.isle][n===5?2:1],trim:regions57[d.isle][n===5?3:5]},say:n===5?"A primeira chave é minha!":"Tente romper minha guarda!"};
+ dgOpen({...d,team72:selected,boss,n:d.n+" · Nível "+n+"/15",replay90:n<=count55(d),floor55:n,rooms,noRew:n<15,scale55:.55+.036*n,s:n%5?"Elimine a guarda e avance.":"Derrote "+boss.n+" · "+relic57(d,n)})
 }
 function grant55(d,rew){if(DG.paid74===d)return "";DG.paid74=d;
  const first=d.floor55>count55(d);S.rpg.floors55||={};S.rpg.floors55[d.id]=Math.max(d.floor55,count55(d));
  if(d.floor55<15)for(let [k,v] of Object.entries(pay55(d,d.floor55)))rew[k]=Math.floor(v*(first?1:.25)*(DG.run53.found?1.25:1));
- return (first&&d.floor55%5===0?"<p>◆ "+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
+ return (first&&d.floor55%5===0?"<p>"+jewel89(d.tier,d.floor55/5-1)+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"<br>Heróis › Casa Valmont · "+(powers57()[d.floor55/5-1]===d.tier?"Em uso":"Disponível para equipar")+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
 }
 function ready55(){return homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)&&!(S.tut?.on&&S.quest<battle76())}
 function need55(){return fail(!homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)?"Construa o Quartel em Aurenhal antes de lutar.":"Treine cinco lanceiros e receba a recompensa da missão antes de lutar.")}
@@ -15395,7 +15395,7 @@ function manual55(key="",step=0){
 const originalModal55=openModal;
 openModal=function(title,content,...args){
  const key=({"EXÉRCITO":"army","QUARTEL":"army","FERRARIA":"forge","ARSENAL":"forge","HERÓIS":"hero","ARENA":"arena","ATAQUE PIRATA":"raid","ATAQUE DOS CORVOS":"raid","DEFESA DA VILA":"raid","DEFESA DA ILHA":"raid"})[String(title).toUpperCase()];
- return originalModal55.call(this,title,key&&!tutForced()?()=>key==="arena"&&ARENA.tab==="trio"?content():lesson55(key)+(key==="arena"?lesson55("duel")+lesson55("attack"):"")+content():content,...args)
+if(key&&["forge","army","hero","tower"].includes(key)&&!tutForced())teach88(key); return originalModal55.call(this,title,key&&!tutForced()?()=>key==="arena"&&ARENA.tab==="trio"?content():lesson55(key)+(key==="arena"?lesson55("duel")+lesson55("attack"):"")+content():content,...args)
 }
 TUT[7]="A batalha vem depois do treinamento. Abra <b>Construir</b>, procure o <b>Quartel</b> e coloque-o em um espaço livre.";
 TUT[8]="Agora abra <b>Exército</b>. Na linha dos Lanceiros, toque em <b>+5</b>. Feche a janela e receba a recompensa.";
@@ -15408,12 +15408,12 @@ const costBase57=costOf,timeBase57=timeOf,rateBase57=rateOf;
 function stage57(v=CUR){return Math.min(1,Math.max(0,(vilCastle(v)-1)/(v==="home"?9:4)))}
 costOf=function(t,l,v=CUR){
  const c=costBase57(t,l);if(t==="cabana"||isWallT(t)||isDeco(t))return c;
- const f=.74+.26*stage57(v);for(const r in c)if(c[r]>0&&["ouro","comida","pedra","madeira"].includes(r))c[r]=Math.max(1,Math.round(c[r]*f));return c
+ const f=.74+.22*stage57(v);for(const r in c)if(c[r]>0&&["ouro","comida","pedra","madeira"].includes(r))c[r]=Math.max(1,Math.round(c[r]*f));return c
 };
-timeOf=function(t,l,island=CUR){let v=timeBase57(t,l);return !v||isWallT(t)?v:Math.max(1000,Math.round(v*(.6+1.2*stage57(island)**1.45)/1000)*1000)};
+timeOf=function(t,l,island=CUR){let v=timeBase57(t,l);return !v||isWallT(t)?v:Math.max(1000,Math.round(v*(.6+.83*stage57(island)**1.35)/1000)*1000)};
 rateOf=function(b,isle=CUR){
  let base=rateBase57(b,isle),r=B[b.type].prod,stage=stage57(isle);
- const scale=({ouro:1.14-.25*stage,comida:1.2-.22*stage,madeira:1.18-.24*stage,pedra:1.15-.25*stage,corais:1-.33*stage,perolas:1-.2*stage,cristais:1-.18*stage,obsidiana:1-.15*stage,essencia:1-.12*stage})[r]??1;
+ const scale=({ouro:1.14-.13*stage,comida:1.2-.17*stage,madeira:1.18-.14*stage,pedra:1.17-.14*stage,corais:1-.26*stage,perolas:.94-.18*stage,cristais:1-.14*stage,obsidiana:1-.12*stage,essencia:1-.10*stage})[r]??1;
  return Math.round(base*scale*10)/10
 };
 for(const [id,h] of Object.entries(HEROES)){
@@ -15647,7 +15647,7 @@ const former58=renderBattleUI;
 renderBattleUI=function(){
  former58();if(!BT||BT.over)return;
  const a=$("btPanel").querySelector(".bpA");if(!a)return;if(document.body.classList.contains("pc60"))for(const el of a.querySelectorAll("button")){const k=el.classList.contains("o")?"j":el.classList.contains("p")?"k":el.classList.contains("b")?"l":"esc";el.querySelector("span").append(" ["+key60(binds60()[k])+"]")}
- if(BT.mode==="target")a.insertAdjacentHTML("beforebegin",'<div class="aim58"><b>Alvo</b>'+validTargets(BT.cur).map(u=>`<button onclick="aim58(${BT.units.indexOf(u)})">${escHtml(u.name)} · ♥ ${Math.ceil(u.hp)}</button>`).join("")+"</div>")
+ if(BT.mode==="target")a.insertAdjacentHTML("beforebegin",'<div class="aim58"><b>Alvo</b>'+validTargets(BT.cur).map(u=>`<button onclick="aim58(${BT.units.indexOf(u)})">${escHtml(u.name)} · ♥ ${Math.ceil(u.hp)} ${BT.rate88?predict88(u):""}</button>`).join("")+"</div>")
 };
 const css58=document.createElement("style");
 css58.textContent=`
@@ -15847,14 +15847,14 @@ function follow60(e,p,dt){
  const d=dist36(e,p),r=e.r||15,sign=e.slot%2?1:-1;
  if(d<69||d<88&&!e.mv){e.mv=0;e.stuck60=0;return}
  let x=p.x-42,y=p.y+sign*36;
- if(DG.run53?.bridge&&Math.min(p.x,e.x)<660&&Math.max(p.x,e.x)>360&&Math.abs(e.x-p.x)>70){
- if(e.y<235&&e.x>440&&e.x<590)x=514; y=320;
- if(Math.abs(e.y-320)>49)x=e.x
+ if(DG.run53?.bridge&&Math.min(p.x,e.x)<660*z88()&&Math.max(p.x,e.x)>360*z88()&&Math.abs(e.x-p.x)>70){
+ if(e.y<235*z88()&&e.x>440*z88()&&e.x<590*z88())x=514*z88(); y=320*z88();
+ if(Math.abs(e.y-320*z88())>49)x=e.x
  }
  const blocked=(a,b)=>DG.pil.some(o=>Math.hypot(a-o.x,b-o.y)<o.r+r+2);
  if(!e.anchor60||Math.hypot(e.x-e.anchor60.x,e.y-e.anchor60.y)>16){e.anchor60={x:e.x,y:e.y};e.stuck60=0}
  e.stuck60+=dt;
- if(e.stuck60>3){for(let i=0;i<12;i++){let a={x:p.x+52*Math.cos(i*.524),y:p.y+52*Math.sin(i*.524),r};bounds48(a);limit53(a,r);if(!blocked(a.x,a.y)&&dist36(a,p)<76){e.x=a.x;e.y=a.y;e.stuck60=0;return}}}
+ if(e.stuck60>3){for(let i=0;i<12;i++){let a={x:p.x+52*Math.cos(i*.524),y:p.y+52*Math.sin(i*.524),r};bounds48(a);if(!blocked(a.x,a.y)&&dist36(a,p)<76){e.x=a.x;e.y=a.y;e.stuck60=0;return}}}
  const angle=Math.atan2(y-e.y,x-e.x);
  for(let off of [0,.48,-.48,.94,-.94,1.5,-1.5,2,-2]){
  let u=angle+off*sign,a=Math.cos(u),b=Math.sin(u);
@@ -16461,10 +16461,10 @@ function choose64(t,i){if(DG.on||!Number.isInteger(i)||i<0||i>2||!owns64(t,i))re
 function collection64(zone){
  let a=powers57(),h='<div class="card"><h3>Relíquias da Casa Valmont</h3><p>Botas ao esquivar · Égide automática · Colar pelo botão de magia ou tecla configurada. Uma peça de cada tipo.</p>';
  if(!zone&&heirItems().length)h+="<details><summary>Traje anterior · bônus mantidos</summary>"+heirItems().map(it=>escH(it.n)+" · "+itemTxt(it)).join("<br>")+"</details>";for(let d of DUNG.filter(o=>o.cat==="dg"&&(!zone||zone.id===o.id))){
- h+='<h3 style="margin-top:12px">'+d.n+'</h3>';
+ h+='<h3 style="margin-top:12px">' +d.n+relic89(d)+'</h3>';
  for(let i=0;i<3;i++){
  let n=5*(i+1),own=owns64(d.tier,i),active=a[i]===d.tier;
- h+='<div class="li" style="display:flex;gap:8px;align-items:center">'+icon(["boots","shield","amulet"][i])+'<div style="flex:1"><b>'+relic57(d,n)+'</b><br>'+detail64(d,i)+'</div>'+(own?(active?'<b style="color:#246438">Em uso</b>':zone?'Obtida':'<button class="btn sm" onclick="choose64('+d.tier+','+i+')">Equipar</button>'):'Nv. '+n)+'</div>'
+ h+='<div class="li" style="display:flex;gap:8px;align-items:center">'+jewel89(d.tier,i)+'<div style="flex:1"><b>'+relic57(d,n)+'</b><br>'+detail64(d,i)+'</div>'+(own?(active?'<b style="color:#246438">Em uso</b>':zone?'Obtida':'<button class="btn sm" onclick="choose64('+d.tier+','+i+')">Equipar</button>'):'Nv. '+n)+'</div>'
  }}
  return h+'</div>'
 }
@@ -16547,7 +16547,7 @@ function trio65(){
  const ids=Object.keys(HEROES).filter(id=>S.heroes[id]);let t=T65.team=T65.team.filter(id=>ids.includes(id));if(!t.length&&!T65.loaded81){T65.loaded81=true;try{const v=JSON.parse(localStorage.getItem("ok.team81."+(CLOUD.uid||"local")));if(team48(v)&&v.every(id=>ids.includes(id)))t=T65.team=v}catch{}}
  const server=location.protocol==="http:"||(typeof trio48on==="function"&&trio48on()),ok=t.length===3;
  return `<div class="card trio82"><button style="float:right" class="btn sm alt" onclick="manual55('trio')">Como jogar</button><h3>Trio real · Arena em tempo real</h3>
- <p>A coroa marca quem você controla. Se cair, o próximo aliado vivo assume. Seu grupo começa à esquerda.</p>
+ <p>A coroa marca quem você controla. Se cair, o próximo aliado vivo assume. Seu grupo começa à esquerda. A confirmação do amistoso exige a versão 91 ou posterior nos dois aparelhos.</p>
  <div class="muted">2 min 30 s · Sem perdas · Esquiva 0,85 s · Especial 7 s (cura 10 s) · Suprema 22 s</div>${preview81(t)}
  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0">${[0,1,2].map((n)=>`<button class="btn sm ${n?'alt':''}" style="white-space:normal;overflow-wrap:anywhere;min-width:0;padding:7px 2px" onclick="captain65(${n})" ${t[n]?'':'disabled'}>${n?'' :icon("crown")}${t[n]?shortName(t[n]):"Vaga "+(n+1)}</button>`).join("")}</div>
  ${ok?"Toque no nome acima para mudar o líder.":ids.length<3?"Recrute pelo menos três heróis.":"Toque nos retratos para montar o trio."}
@@ -16630,7 +16630,7 @@ async function sync65(g){
  g.data=a;g.at=performance.now();
  if(a.w!=null){
  let msg=a.names.length<2?"Sala encerrada":a.w<0?(a.reason==="Tempo esgotado"?"Empate":"Sem resultado"):a.w===a.side?"Vitória!":"Derrota";
- finish81(g,a,msg);return}
+ confirmTrio91(g,a,msg);return}
  if(a.names.length===1){if(!g.menu.querySelector("button"))g.menu.innerHTML=(g.kind==="quick"?"Buscando outro jogador…":"Compartilhe o código da sala")+code68(a.code)+"<br>A sala expira em 3 min. Aguarde com a tela aberta.<br><button class='btn sm alt'>Cancelar</button>"}
  else g.menu.hidden=true
  }catch(e){if(T65.g!==g)return;if(performance.now()-g.at>24000||e.timeout82){g.menu.hidden=false;g.menu.innerHTML='Sem conexão. Volte à Arena para tentar novamente.<br><button class="btn">Voltar</button>';return}}
@@ -16732,8 +16732,8 @@ function ash66(kit,j){
 }
 
 const plans66=[
- [1,220,155,95,0,6],[1,510,350,210,0,8],[2,1450,925,580,0,12],[3,4100,2750,1820,0,19],
- [4,9400,6700,4500,35,29],[5,17500,13200,8700,100,41],[5,31000,22400,15400,240,54]
+ [1,220,155,95,0,6],[1,510,350,210,0,8],[2,1200,860,540,0,12],[3,3250,2400,1600,0,19],
+ [4,7800,5500,3800,30,29],[5,15500,11200,8000,90,41],[5,29000,20200,14700,210,54]
 ];
 const forge66={hero:"aldric",slot:"arma",rar:0,alt:0};
 function recipe66(h,sl,r,v){
@@ -17286,7 +17286,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "86";
+const BUILD_ID = "91";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17623,10 +17623,10 @@ function unpack48(s, code) { return { ...s, code, side: 1, w: s.w === -9 ? null 
 function code48() { return Array.from(crypto.getRandomValues(new Uint8Array(3)), n => n.toString(16).padStart(2, "0")).join("").toUpperCase(); }
 async function host48(sess, q, quick) {
   const db = await trio48db(), uid = CLOUD.uid, name = String(q.name || "Viajante").slice(0, 20);
-  let code, ref;
+  let code, ref;sess.ownerNonce91=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,"0")).join("");
   for (let i = 0; i < 8 && !ref; i++) {
     code = code48(); const r = db.ref("trio/rooms/" + code);
-    const res = await r.transaction(cur => cur ? undefined : { host: uid, hn: name, q: quick ? 1 : 0, st: "wait", born: firebase.database.ServerValue.TIMESTAMP, hb: firebase.database.ServerValue.TIMESTAMP });
+    const res = await r.transaction(cur => cur ? undefined : { nonce91:sess.ownerNonce91,host: uid, hn: name, q: quick ? 1 : 0, st: "wait", born: firebase.database.ServerValue.TIMESTAMP, hb: firebase.database.ServerValue.TIMESTAMP });
     if(res.committed){if(!actor82(sess)){r.remove().catch(()=>{});throw Error("Busca cancelada.")}ref=r}
   }
   if (!ref) throw Error("Servidor cheio. Tente de novo.");
@@ -17638,7 +17638,7 @@ async function host48(sess, q, quick) {
   on("g", s => {
     const g = s.val(); if (!g || m.p.length > 1 || m.w != null) return;
     if (!team48(g.t) || typeof g.uid!=="string"||!g.uid||g.uid === uid) { end48(m, -1, "Equipe inválida"); return; }
-    m.p.push({ key: "g", name: String(g.n || "Viajante").slice(0, 20), at: Date.now(), seq: 0, lead: 3, input: {} });
+    m.p.push({ key: "g", name: String(g.n || "Viajante").slice(0, 20), at: Date.now(), seq: 0, lead: 3, input: {} });sess.proof91={host:uid,guest:g.uid,b:sess.ownerNonce91};
     units48(m, g.t, 1); m.start = Date.now() + 3000; ref.update({ st: "play", q: 0 });
   });
   on("in", s => {
@@ -17697,11 +17697,11 @@ function stop48(sess, wait) {
   if (sess.role === "host" && sess.ref) setTimeout(() => sess.ref.transaction(room=>room&&room.host===sess.owner82&&room.st==="end"?null:undefined).catch(()=>{}),wait||500);
   setTimeout(() => TRIO48.sess.get(sess.sid)===sess&&TRIO48.sess.delete(sess.sid), 20000);
 }
-async function guest48(sess, q, code, ref) {
+async function guest48(sess, q, code, ref,room) {
   const uid = CLOUD.uid, name = String(q.name || "Viajante").slice(0, 20);
   const res = await ref.child("g").transaction(cur => cur ? undefined : { uid, n: name, t: q.team });
   if (!res.committed) throw Error("Sala ausente, encerrada ou cheia."); if(!actor82(sess)){ref.child("bye").set(true).catch(()=>{});throw Error("Busca cancelada.")}
-  Object.assign(sess, { role: "guest", code, ref, s: null, sAt: 0, seq: 0, hold: {} });
+  Object.assign(sess, { role: "guest", code, ref, s: null, sAt: 0, seq: 0, hold: {} });if(room?.nonce91)sess.proof91={host:room.host,guest:uid,b:room.nonce91};
  const r=ref.child("s"),fn=v=>{const s=v.val();if(!sess.stopped&&frame82(s,sess.s,q.team)){sess.s=s;sess.sAt=Date.now()}};
   r.on("value", fn); sess.offs = [() => r.off("value", fn)];
   for (let i = 0; !sess.stopped && i < 60 && !(sess.s && (sess.s.names || []).length === 2); i++) await new Promise(ok => setTimeout(ok, 100));
@@ -17728,14 +17728,14 @@ async function trio48(q) {
         const ref = db.ref("trio/rooms/" + code), room = (await ref.once("value")).val();
         if (!room||room.st!=="wait"||room.g||!Number.isFinite(room.hb)||Math.abs(now48()-room.hb)>15000) throw Error("Sala ausente, encerrada ou cheia.");
         if (room.host === CLOUD.uid) throw Error("Essa sala é sua. Entre com outra conta.");
-        await guest48(sess, q, code, ref);
+        await guest48(sess, q, code, ref,room);
       } else {
         let joined = false;
         if (q.kind === "quick") {
           const list = (await db.ref("trio/rooms").orderByChild("q").equalTo(1).limitToFirst(60).once("value")).val() || {};
           for (const [code, room] of Object.entries(list).filter(([c,r])=>waiting81(r,c,6500)).sort((a,b)=>b[1].hb-a[1].hb).slice(0,4)) {
             if(!actor82(sess))throw Error("Busca interrompida.");
-            try { await guest48(sess, q, code, db.ref("trio/rooms/" + code)); joined = true; break; } catch (e) {if(sess.role||sess.stopped)throw e}
+            try { await guest48(sess, q, code, db.ref("trio/rooms/" + code),room); joined = true; break; } catch (e) {if(sess.role||sess.stopped)throw e}
           }
         }
         if(!actor82(sess))throw Error("Busca interrompida.");if (!joined) await host48(sess, q, q.kind === "quick");
@@ -17748,7 +17748,7 @@ async function trio48(q) {
       const p = m.p[0], n = k => Number.isFinite(q[k]) ? Math.max(-1, Math.min(1, q[k])) : 0;
       p.seq = q.seq; p.input = { x: n("x"), y: n("y"), j: !!q.j, r:p.input.r||!!q.r,k: p.input.k || !!q.k, l: p.input.l || !!q.l };
     }
-    return view48(m, 0);
+    let snapshot=view48(m,0);if(m.w!=null)snapshot.proof91=sess.proof91;return snapshot;
   }
   // Convidado: envia só a intenção. Especial e esquiva ficam marcados por 250 ms para não se perderem.
   if (q.op === "sync" && !sess.stopped && TRIO48.online!==false) {
@@ -17759,7 +17759,7 @@ async function trio48(q) {
   const v = unpack48(sess.s, sess.code);
   if(v.w==null&&(Date.now()-sess.sAt>1800||TRIO48.online===false||sess.err74>Date.now()-1500))v.pause74=true;
  if(v.w==null&&Date.now()-sess.sAt>24000){v.w=-1;v.reason="Conexão interrompida · sem resultado"}
-  if (v.w != null) stop48(sess);
+  if (v.w != null) {v.proof91=sess.proof91;stop48(sess)}
   return v;
 }
 {
@@ -17813,7 +17813,7 @@ api69 = async function (op, id) {
 // v79 + v80
 function award80(m,first){
  if(m.tower||m.arena||m.duel)return {rew:m.r,xp:m.xp};
- const rew={},factor=2.5*evMult("battle");
+ const rew={},factor=(2.5-.35*stage57(CUR))*evMult("battle");
  for(const [k,n] of Object.entries(m.r)){
   if(k==="gems"){if(first)rew[k]=n;continue}
   rew[k]=Math.round(n*factor*(first?1:.25))
@@ -18182,7 +18182,7 @@ function stopSearch84(){clearInterval(DUEL.tm);DUEL.off84?.();DUEL.off84=null;DU
 function voidDuel84(){
  if(!BT?.duel||BT.over)return;
  BT.over=true;BT.mode="end";clearTimeout(DUEL.myT);DUEL.st="idle";DUEL.me={...DUEL.me,st:"done"};duelWrite();
- BT.result='<h3>Duelo sem resultado</h3><p>O turno não foi confirmado. Nenhuma vitória, derrota ou recompensa registrada.</p><button class="btn" onclick="closeBattle()">Voltar à Arena</button>';renderBattleUI()
+ BT.result='<h3>Duelo sem resultado</h3><p>O servidor não confirmou os dados dos dois jogadores. Nenhuma vitória, derrota ou recompensa registrada.</p><button class="btn" onclick="closeBattle()">Voltar à Arena</button>';renderBattleUI()
 }
 function duelWaitCmd(n){
  DUEL.stop84?.();
@@ -18285,6 +18285,268 @@ function compare86(b,L){
  return '<div class="compare86"><b>Evolução</b>'+art(b.lvl,"Atual")+art(L,"Próximo")+rows.join("")+'</div>'+(note?'<p>'+note+'</p>':'')
 }
 style85.textContent+='html body #mbody:has(.compare86)>.card{animation:none!important;opacity:1!important}body:has(#jbox) #side .rail82{visibility:hidden!important}';
+
+function z88(){return DG.run53?Math.sqrt(3):1}
+function expand88(){
+ const z=z88();for(const e of DG.ents){e.x*=z;e.y*=z;bounds48(e)}
+ for(const t of DG.traps){t.x=(t.x+20)*z-20;t.y=(t.y+20)*z-20}
+ if(DG.run53.secret)DG.run53.cache={x:740*z,y:320*z}
+}
+function inlay88(c){
+ const hue=({home:"#ffd472",mares:"#47e5ce",gelo:"#98dcff",lava:"#ff804a",sombra:"#c495ff"})[DG.cfg.isle]||DG.th.acc;
+ c.save();
+ for(const x of [211,512,766]){
+ c.save();c.translate(x,320);c.scale(1,.65);
+ c.globalAlpha=x===512?.35:.22;c.strokeStyle=hue;c.fillStyle=hue;
+ for(let k=0;k<8;k++){c.rotate(Math.PI/4);c.beginPath();c.moveTo(-19,43);c.lineTo(19,43);c.lineTo(0,63);c.closePath();c.stroke();c.fillRect(-2,33,4,5);c.fillRect(-1,13,2,12)}
+ c.rotate(Math.PI/4);c.strokeRect(-9,-9,18,18);c.restore()
+ }
+ for(const x of [137,330,690,817])for(const y of [184,DG.run53.hall?418:485]){
+ c.fillStyle="#191428";c.fillRect(x-9,y-7,18,12);c.fillRect(x-5,y-21,10,16);c.fillStyle="#b08350";c.fillRect(x-8,y-18,16,3);
+ c.fillStyle=hue;c.fillRect(x-5,y-26,10,8);c.fillRect(x-2,y-30,4,4);
+ c.fillStyle="#fffadd";c.fillRect(x-2,y-25,4,6);
+ c.globalAlpha=.16+.04*Math.sin(x+DG.t*5);glow44(c,x,y-23,45,hue);c.globalAlpha=1;
+ for(let j=0;j<4;j++){c.fillStyle=hue;c.fillRect(x+Math.round(7*Math.sin(j*34+DG.t*2)),y-29-Math.floor((DG.t*14+j*7)%28),2,2)}
+ }
+ c.restore()
+}
+function radar88(c){
+ c.save();c.resetTransform();let w=c.canvas.width,h=c.canvas.height,k=Math.min(w/550,h/385,1.5);
+ c.translate(w-101*k,h*.32);c.scale(k,k);c.fillStyle="#090916bc";c.fillRect(0,0,94,46);
+ c.fillStyle="#867565";c.fillRect(6,6,82,35);const a=DG.run53;c.fillStyle="#13101f";
+ if(a.bridge){c.fillRect(35,6,30,9);c.fillRect(35,28,30,13)}
+ if(a.hall){c.fillRect(6,6,82,6);c.fillRect(6,31,82,10)}
+ function dot(e,color,r){c.fillStyle=color;c.fillRect(Math.round(e.x/z88()/10)-r,Math.round(e.y/z88()/10)-10-r,2*r,2*r)}
+ if(exit48()){c.fillStyle="#fff289";c.fillRect(48,1,7,12)}
+ if(a.secret&&!a.found)dot(a.cache,"#ffe255",3);
+ DG.ents.forEach(e=>{if(!e.dead&&e!==DG.pl)dot(e,e.team?"#fd4747":"#80eeff",e.boss?3:2)});
+ dot(DG.pl,"#103827",4);dot(DG.pl,"#71ffae",3);c.restore()
+}
+function start88(review){
+ dgPanel();DG.paused=false;
+ if(!DG.run53||(!review&&S.flags.practice88))return;
+ const hint=document.createElement("div");hint.style="position:absolute;top:24%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;background:#11132ced;border-bottom:2px solid #ffd57b;padding:7px 10px;color:#ffedab;font:bold 15px/1.2 system-ui;text-align:center;width:min(65%,390px);border-radius:6px";
+ DG.el.append(hint);DG.train88={i:-1,hint,x:DG.pl.x,y:DG.pl.y,pot:DG.pot,hp:DG.pl.hp};step88(-1)
+}
+function step88(i){
+ const t=DG.train88;if(!t||i!==t.i)return;
+ const pc=document.body.classList.contains("pc60"),key=a=>key60(binds60()[a]),p=DG.pl;
+ if(i===3){p.hp=Math.max(1,Math.floor(p.max*.6));DG.pot=Math.max(1,DG.pot)}
+ if(++t.i<5){for(const [j,b] of ["dgA","dgD","dgS","dgP"].entries())$(b).style.filter=j+1===t.i?"drop-shadow(0 0 6px #ffff65) brightness(1.3)":"";t.hint.textContent="Treino "+(i+2)+"/5 · "+(!pc?["Arraste o dedo na metade esquerda para andar.","Toque na espada para atacar. Segure para repetir.","Toque na esquiva para escapar do perigo.","Use o especial em área. Ele precisa recarregar.","Toque na poção de treino para recuperar vida."][t.i]:["Ande arrastando à esquerda ou use "+["w","a","s","d"].map(key).join(""),"Ataque com a espada ("+key("j")+"). Segure para repetir.","Esquive para sair do perigo ("+key("l")+").","Use o especial em área ("+key("k")+"). Ele precisa recarregar.","Recupere a vida com uma poção de treino ("+key("h")+")."][t.i]);return}
+ DG.paused=true;$("dgP").style.filter="";t.hint.remove();DG.hold=false;DG.stick=null;$("dgStk").classList.add("hidden");DG.keys={};
+ dgPanel("<h3>Treino concluído</h3><p>Você é o ponto verde. Os aliados azuis lutam sozinhos. Elimine os inimigos vermelhos e siga a marca dourada até a escada ao norte.</p><p>Saia dos pisos que piscam. Resolva os três selos para escolher uma rota. Os chefes nos níveis 5, 10 e 15 guardam equipamentos da Casa Valmont.</p>",[["Entrar em combate",()=>{DG.train88=null;DG.pot=t.pot;Object.assign(p,{hp:t.hp,x:t.x,y:t.y,cdA:0,cdD:0,cdS:0,dash:0,inv:0});p.until74=0;p.combo74=0;DG.shake=0;DG.fx=[];DG.txt=[];S.flags.practice88=true;dgPanel();DG.paused=false;changed()}]])
+}
+function practice88(p,dt,m){
+ bounds48(p);const t=DG.train88;
+ if(m>.1&&Math.hypot(p.x-t.x,p.y-t.y)>26)step88(0);
+ DG.fx=DG.fx.filter(f=>(f.t-=dt)>0);DG.txt=DG.txt.filter(f=>(f.t-=dt)>0)
+}
+lessons55.turn88=["Antes da batalha","Confira as tropas disponíveis. Toque em Atacar e compare as estimativas. A seta para cima indica vantagem. Se a linha da frente bloquear um alvo, derrote os guardas primeiro.","Use Defender para reduzir o próximo golpe. O ritmo 1×, 2× ou 3× muda só a duração das animações. Vença em até oito rodadas e preserve 70% dos combatentes para obter as três estrelas."];
+lessons55.forge=["Ferraria e arsenal","Na Ferraria, vá até Encomenda. Selecione o herói, depois a peça, a raridade e o modelo. Confira o nível exigido e o custo, inclusive em gemas, antes de confirmar.","Abra Heróis e selecione o mesmo herói. Em Equipamentos, compare a peça nova com a equipada. Se um item não aparecer, confira a compatibilidade e se outro herói já o usa."];
+lessons55.dg[1]="Evolua o Castelo de Nova Aurenhal até o nível 5. Escolha a masmorra e até dois aliados disponíveis. Conclua o treino na primeira entrada e suba a escada após vencer a onda.";
+function teach88(k){if(!S.flags["lesson88_"+k]&&!$("book55")){S.flags["lesson88_"+k]=true;manual55(k);changed()}}
+
+{const st=document.createElement("style");st.textContent="@media(max-width:470px){#dgTop>div:first-child{max-width:38vw}#dgTop .dgBar{max-width:37vw}#dgTop #dgRm{max-width:34vw}#dg #keys60{display:flex;flex-wrap:wrap;justify-content:center;width:96vw;gap:3px}#dg #keys60 span{font-size:11px;padding:3px}}";document.head.append(st)}
+
+function speed88(){return BT?.rate88||1}
+function tempo88(ms){return wait(ms/speed88())}
+function campaign88(m){return !m.arena&&!m.duel&&!m.tower&&ALLM.some(l=>l.some(x=>x.id===m.id))}
+function stars88(n){return "★".repeat(n)+"☆".repeat(3-n)}
+function award88(){
+ const kept=alive(0).reduce((s,u)=>s+cnt(u),0);
+ BT.rating88=1+Number(kept>=.7*BT.start88)+Number(BT.round<=8);
+ const rec=S.flags.stars88??={};rec[BT.m.id]=Math.max(rec[BT.m.id]||0,BT.rating88)
+}
+function report88(){
+ if(!BT.rate88)return "";
+ return '<div style="font-size:17px;color:#784613">'+(BT.rating88?stars88(BT.rating88)+" · "+BT.round+" rodadas · "+Math.round(100*alive(0).reduce((s,u)=>s+cnt(u),0)/BT.start88)+"% sobreviveram":"")+'</div><details style="font-size:17px"><summary>Desempenho por unidade</summary><table style="margin:auto"><tr><th>Aliados</th><th>Causado</th><th>Recebido</th></tr>'+BT.units.filter(u=>!u.side).map(u=>'<tr><td>'+escHtml(u.name)+'</td><td>'+(u.out88||0)+'</td><td>'+(u.in88||0)+'</td></tr>').join("")+"</table></details>"
+}
+function predict88(t){
+ const a=BT.cur,adv=a.kind==="sq"&&t.kind==="sq"?(U[a.type].beats===t.type?"↑ ":U[t.type].beats===a.type?"↓ ":""):"";
+ const mul=BT.pending==="skill"?({aldric:1.8,durgan:1.4,grukk:2,vesper:2.5,zarek:2.2}[a.hero]):1;
+ return adv+(mul?"≈"+calcDmg(a,t,mul,true):"Especial")
+}
+function rateUI88(){
+ let b=$("speed88");if(!BT.rate88||BT.over){b?.remove();return}
+ if(!b){b=document.createElement("button");b.id="speed88";b.style="flex:none;background:#192237;color:#ffe19b;font:bold 15px system-ui;border:0;border-radius:8px;padding:6px 8px";b.setAttribute("aria-label","Velocidade de batalha");$("btRound").parentNode.append(b);b.onclick=()=>{if(BT?.rate88){BT.rate88=BT.rate88%3+1;b.textContent=BT.rate88+"×"}}}
+ b.textContent=BT.rate88+"×"
+}
+function tell88(c,u,x,y,ok){
+ c.save();
+ if(u.side&&u.hp>0){
+ let ready=u.kind==="hero"&&u.cd<=1&&!u.stun,label=ok&&BT.mode==="target"?predict88(u):"";
+ if(ready)label="✦ "+label;
+ if(label){c.font="bold 14px system-ui";c.textAlign="center";c.strokeStyle="#17152d";c.lineWidth=4;c.strokeText(label,x,y-61);c.fillStyle=label.includes("↓")?"#ff9687":label.includes("↑")?"#93ffbb":"#ffde75";c.fillText(label,x,y-61)}
+ }
+ if(u.hit88){let f=(performance.now()-u.hit88.at)/580;if(f<1){c.globalAlpha=1-f;c.fillStyle=u.hit88.col;
+ for(let j=0;j<14;j++){let a=j*2.4,r=10+f*(22+j),X=x+r*Math.cos(a),Y=y-25+r*Math.sin(a)-f*20;c.fillRect(X,Y,4,4);if(u.hit88.ice){c.fillRect(X-2,Y+1,8,2);c.fillRect(X+1,Y-2,2,8)}}}}
+ c.restore()
+}
+
+function route88(A,u){
+ const b=u.tgt;if(u.plan88===b&&u.rev88===A.rev88)return;
+ u.plan88=b;u.rev88=A.rev88;u.path88=[];
+ if(distToB(u,b)<=u.range)return;
+ const wall=intersect62(u,b);if(!wall)return;
+ if(A.gridRev88!==A.rev88||!A.grid88){
+ const grid=new Set;
+ for(const o of S.blds)if(!o.dead&&!isTrap(o.type)){let f=fpOf(o.type);for(let i=0;i<f;i++)for(let j=0;j<f;j++)grid.add((o.x+i)*1024+o.y+j)}
+ A.grid88=grid;A.gridRev88=A.rev88}
+ let q=[{x:Math.floor(u.x)+.5,y:Math.floor(u.y)+.5,d:0}],seen=new Set(),limit=distToB(u,b)*1.45+5;
+ for(let i=0;i<q.length&&i<480;i++){
+ let p=q[i];if(distToB(p,b)<=u.range){let path=[];while(p.from){path.push({x:p.x,y:p.y});p=p.from}u.path88=path.reverse();return}
+ if(p.d>=limit)continue;
+ for(let [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+ let x=p.x+dx,y=p.y+dy,id=(x-.5)*1024+y-.5;
+ if(seen.has(id)||A.grid88.has(id)||x<0||y<0||x>=N||y>=N||isWater(x-.5,y-.5))continue;
+ seen.add(id);q.push({x,y,from:p,d:p.d+1})
+ }}
+ if(u.range<1.6)u.wall=wall
+}
+function loss88(){
+ let count={};for(const b of S.blds)if(b.dead&&!isTrap(b.type)){let n=B[b.type].n;count[n]=(count[n]||0)+1}
+ return "<p>Destruição · "+(Object.entries(count).map(([n,k])=>n+" ×"+k).join(" · ")||"Nenhuma estrutura")+"</p>"
+}
+function raidFx88(A){
+ const t=performance.now()/900;ctx.save();let goals=new Set;
+ for(const u of A.units)if(u.alive){const p=iso(u.x,u.y);ctx.fillStyle="#63f4eb";ctx.fillRect(px(p.x-4),px(p.y+1),8,3);goals.add(u.wall||u.tgt)}
+ for(const b of S.blds)if(!b.dead&&b.max){
+ const p=bCenter(b),x=px(p.x),y=px(p.y-B[b.type].h);
+ if(goals.has(b)){ctx.fillStyle="#ff7341";for(let j=0;j<5;j++)ctx.fillRect(x-5+j,y-23+j,11-2*j,1)}
+ let n=Math.floor(5*(1-b.hp/b.max));if(n<1)continue;
+ for(let j=0;j<n;j++){let f=(t+j*.321)%1;ctx.fillStyle="rgba(34,20,27,"+(.7*(1-f))+")";ctx.fillRect(x+Math.round(Math.sin(t+j*23)*10),y+13-Math.round(f*34),4+j,5+j);
+ ctx.fillStyle="#30192ea8";ctx.fillRect(x+(j%2?2:0),y+14+j*3,3,4)}
+ }
+ ctx.restore()
+}
+
+
+// Ataques regionais no chão. A posição fica fixa durante o aviso.
+const rites89=[
+ ["Círculo de penas","Saia dos círculos antes que as penas caiam.","#ffd37c"],
+ ["Maré dupla","Afaste-se do centro e espere a segunda onda.","#41e5cf"],
+ ["Prisão de gelo","Fuja das runas ou ficará mais lento.","#9edfff"],
+ ["Fissuras de magma","Saia da fileira de brasas antes da erupção.","#ff8244"],
+ ["Sede das sombras","Saia da marca para impedir a cura do chefe.","#d498ff"]
+];
+function field89(e,elite=false){
+ const d=DG.cfg,t=d.tier,p=DG.pl,phase=e.rage53?3:e.ph2?2:1;
+ if(e.dead||e.spawn>0||DG.cleared||!DG.run53||!d.floor55)return;
+ if(!e.next89){e.next89=DG.t+(elite?2.4:3.4);return}
+ if(e.next89>DG.t||e.tele||e.charge>0||DG.zones89.length)return;
+ e.next89=DG.t+(elite?9:9-phase);
+ const team=DG.team.filter(o=>!o.dead),r=elite?50:60+6*phase;
+ function mark(x,y,delay=0,size=r){
+ const o={x,y,r:8};bounds48(o);
+ DG.zones89.push({x:o.x,y:o.y,e,t,r:size,begin:DG.t,end:DG.t+1.45-phase*.1+delay,elite})
+ }
+ mark(p.x,p.y);
+ if(!elite){
+ if(t===1||t===3)for(let a of team.filter(o=>o!==p).slice(0,phase-1))if(dist36(a,p)>r*1.5)mark(a.x,a.y,.12,r*.7);
+ if(t===2)mark(p.x,p.y,.85,r*1.65);
+ if(t===4)for(let j of [-1,1])mark(p.x+j*r*1.9,p.y,.22,r*.9);
+ if(t===5&&phase===3)mark(p.x-130*p.face,p.y,.35,r*.8);
+ dgSay(e.name,rites89[t-1][0]+"! "+rites89[t-1][1])
+ }
+}
+function update89(){
+ const a=DG.zones89;if(!a?.length)return;
+ for(let j=a.length-1;j>=0;j--){
+ const z=a[j];if(z.e.dead){a.splice(j,1);continue}if(DG.t<z.end)continue;
+ a.splice(j,1);ring64(z,z.r,rites89[z.t-1][2]);sfx("boom");
+ for(let o of DG.team)if(!o.dead&&dist36(z,o)<z.r&&dgHit(z.e,o,z.elite?.7:z.t===2?.8:1.1,true)>0){
+ if(z.t===3)o.slow53=DG.t+1.6;
+ if(z.t===5)heal64(z.e,z.e.max*.012)
+ }
+ }
+}
+function paint89(c){
+ if(!DG.zones89?.length)return;
+ c.save();
+ for(const z of DG.zones89){
+ c.save();c.translate(Math.round(z.x),Math.round(z.y));let f=(DG.t-z.begin)/(z.end-z.begin),r=z.r;
+ c.fillStyle="#320e25a8";c.beginPath();c.arc(0,0,r,0,7);c.fill();c.fillStyle=c.strokeStyle=rites89[z.t-1][2];c.lineWidth=3;
+ c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI*(2*f-.5));c.stroke();
+ for(let i=0;i<16;i++){c.rotate(Math.PI/8);c.fillRect(-2,r-7,4,4);if(i%2===0)c.fillRect(-2,(1-f)*(r-14),4,7)}
+ c.fillRect(-2,-12,5,14);c.fillRect(-2,6,5,5);c.restore()
+ }c.restore()
+}
+function intel89(d,n){
+ const [name,tips,color]=rites89[d.tier-1],boss=n%5===0;
+ const roles=["Patrulhas comuns","Oráculo · cura aliados","Bastião · protege o grupo","Artilheiro · dispara em leque","Ceifador · rouba vida","Arauto · lança projéteis em círculo"];
+ return '<div style="background:#201c35;border-left:4px solid '+color+';border-radius:7px;color:#fff1ce;margin:8px 0;padding:10px;text-align:left"><b style="color:'+color+'">'+(boss?chief57(d,n)+" · "+name:"Ameaças do nível "+n)+'</b><br>'+roles[Math.floor(n/3)]+(n>=4?'<br>◆ Elite · '+tips:'')+(boss?'<br>Fases em 50% e 25% de vida. Esquive quando o anel fechar.':'')+'</div>'
+}
+function relic89(d){
+ let n=[0,1,2].filter(i=>owns64(d.tier,i)).length;
+ return ' · '+n+'/3 '+(n===3?'◆ Completa':'· Próxima no nível '+(n+1)*5)
+}
+function elite89(c,e){
+ if(!e.elite89||e.dead||e.spawn>0)return;c.save();c.translate(e.x,e.y-65);c.fillStyle="#301835";c.fillRect(-7,-7,14,14);c.fillStyle=rites89[DG.cfg.tier-1][2];c.rotate(Math.PI/4);c.fillRect(-4,-4,8,8);c.restore()
+}
+const artRelic89=new Map;
+function jewel89(t,i){
+ const id=t*10+i;
+ if(artRelic89.has(id))return artRelic89.get(id);
+ const colors=["","#ffe386","#75fff1","#ceffff","#ffe089","#ffd7ff"],shade=["","#834331","#07577c","#3575ac","#902642","#5d349a"];
+ const rows=[
+ ["..#######...","..#****##...","..#o++o#....","..#++o+#....","..##+++#....","..#****#....","..#++o+##...","..#o++++###.",".##ooooooo#.",".#********#.",".##########."],
+ [".....##.....","...##**##...",".##**++**##.",".#*++oo++*#.",".#*+o**o+*#.",".#*+o**o+*#.","..#*+oo+*#..","..#*++++*#..","...#*++*#...","....#**#....",".....##....."],
+ [".##......##.",".#*#....#*#.","..#*#..#*#..","...#*##*#...","....#**#....","...#*++*#...","..#*+**+*#..","..#*+oo+*#..","...#*oo*#...","....#**#....",".....##....."]
+ ][i];
+ const pal={"#":"#1b152d","*":colors[t],"+":rites89[t-1][2],"o":shade[t]};
+ let h='<svg aria-hidden="true" viewBox="0 0 12 12" width="36" height="36" style="flex:none;vertical-align:middle" shape-rendering="crispEdges">';
+ rows.forEach((row,y)=>[...row].forEach((s,x)=>{if(pal[s])h+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+pal[s]+'"/>'}));
+ h+="</svg>";artRelic89.set(id,h);return h
+}
+
+// O Firestore só cria um recibo se os relatórios das duas contas coincidirem.
+function score91(units,side,flip){
+ return Math.round(units.filter(u=>(flip?1-u.side:u.side)===side).reduce((s,u)=>s+Math.max(0,u.hp)/(u.hpMax||u.max),0)*1000000)
+}
+async function certify91(result){
+ const uid=CLOUD.uid,peer=uid===result.host?result.guest:result.host;
+ if(!CLOUD.db||CLOUD.paused||!uid||!peer||peer===uid||![result.host,result.guest].includes(uid))return false;
+ const doc=CLOUD.db.collection("matches91").doc([result.kind,result.a,result.b].join("_"));
+ const report=doc.collection("reports"),stamp=()=>({result,at:firebase.firestore.FieldValue.serverTimestamp()});
+ let off,timer;
+ try{
+ await withT(report.doc(uid).set(stamp()),9000);
+ const same=await new Promise((resolve,reject)=>{
+ timer=setTimeout(()=>resolve(false),18000);
+ off=report.doc(peer).onSnapshot({includeMetadataChanges:true},s=>{
+ if(s.metadata.fromCache||s.metadata.hasPendingWrites||!s.exists)return;
+ const other=s.data()?.result;
+ resolve(other&&Object.keys(result).every(k=>result[k]===other[k]))
+ },reject)
+ });
+ if(!same||CLOUD.uid!==uid||CLOUD.paused)return false;
+ await withT(doc.collection("receipts").doc(uid).set(stamp()),9000);
+ return CLOUD.uid===uid&&!CLOUD.paused
+ }finally{clearTimeout(timer);off?.()}
+}
+async function settle91(f,win,fled){
+ if(f.pending91)return;
+ f.pending91=true;f.over=true;f.mode="end";clearTimeout(DUEL.myT);DUEL.stop84?.();
+ f.result="<h3>Confirmando o duelo…</h3><p>Aguardando os dois resultados e o recibo do servidor.</p>";renderBattleUI();
+ const uid=CLOUD.uid,host=DUEL.host,other=DUEL.oppUid;
+ const x=score91(f.units,0,!host),y=score91(f.units,1,!host);
+ const r={kind:"duel",a:host?DUEL.sid:DUEL.opp.sid,b:host?DUEL.opp.sid:DUEL.sid,host:host?uid:other,guest:host?other:uid,turn:f.round,x,y,w:!!win===!!host?0:1,end:fled||f.quit91?"quit":x&&y?"time":"ko"};
+ let ok=false;try{ok=await certify91(r)}catch{}
+ if(BT!==f)return;
+ f.over=false;f.pending91=false;
+ if(!ok||CLOUD.uid!==uid||S.flags.lastDuel91===r.a+"_"+r.b)return voidDuel84();
+ S.flags.lastDuel91=r.a+"_"+r.b;f.approved91=true;endBattle(win,fled)
+}
+async function confirmTrio91(g,a,msg){
+ if(!a.proof91||a.names.length!==2||!["Equipe derrotada","Tempo esgotado"].includes(a.reason))return finish81(g,a,"Amistoso sem registro");
+ g.menu.hidden=false;g.menu.textContent="Conferindo o resultado com o servidor…";
+ let ok=false;
+ try{const r={...a.proof91,kind:"trio",a:a.code,turn:a.tick,x:score91(a.u,0,false),y:score91(a.u,1,false),end:a.reason==="Tempo esgotado"?"time":"ko",w:a.w};
+ ok=await certify91(r)}catch{}
+ if(T65.g!==g)return;
+ finish81(g,a,ok?msg:"Sem confirmação");
+ if(ok)g.menu.insertAdjacentHTML("beforeend","<p>Resultado confirmado pelo servidor</p>")
+}
 
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
