@@ -12,6 +12,22 @@ rules_version = '2';
 // Tudo que não está listado aqui continua negado.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // V101. A abertura é cadastrada pelo publicador. O cliente só pode criar seu recibo uma vez.
+    match /events/natal101 {
+      allow get: if signed();
+      match /claims/{uid} {
+        function withinGiftWindow() {
+          let t = get(/databases/$(database)/documents/events/natal101).data.startedAt;
+          return request.time >= t && request.time < t + duration.value(7, 'd');
+        }
+        allow get: if signed() && request.auth.uid == uid;
+        allow create: if signed() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['claimedAt'])
+          && request.resource.data.claimedAt == request.time && withinGiftWindow();
+      }
+    }
+
+
     match /data/users/{uid}/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
@@ -24,6 +40,55 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // v91. Um relatório imutável por participante, seguido por um recibo único.
+    match /matches91/{game} {
+      function participant(d) {
+        return signed() && d.host is string && d.guest is string && d.host != d.guest
+          && d.host.matches('^[a-zA-Z0-9_-]{1,128}$') && d.guest.matches('^[a-zA-Z0-9_-]{1,128}$')
+          && request.auth.uid in [d.host,d.guest];
+      }
+      function paired(uid,other,sid,rival) {
+        let m = get(/databases/$(database)/documents/arenalog/$(uid)).data.duel;
+        return m.sid == sid && m.osid == rival && m.opp == other && m.st in ['match','done'];
+      }
+      function session(d) {
+        return d.a is string && d.b is string && d.a.matches('^[a-zA-Z0-9]{6,48}$') && d.b.matches('^[a-zA-Z0-9]{6,48}$')
+          && game == d.kind + '_' + d.a + '_' + d.b
+          && ((d.kind == 'trio' && d.a.size()==6 && d.b.size()==24)
+          || (d.kind=='duel' && paired(d.host,d.guest,d.a,d.b) && paired(d.guest,d.host,d.b,d.a)));
+      }
+      function score(d) {
+        return d.x is int && d.y is int && d.x>=0 && d.x<=20000000 && d.y>=0 && d.y<=20000000
+          && d.turn is int && d.turn>=0 && d.turn <= (d.kind=='duel'?26:5000)
+          && d.w is int && d.w in [-1,0,1]
+          && ((d.end=='ko' && ((d.x==0 && d.y>0 && d.w==1) || (d.y==0 && d.x>0 && d.w==0)))
+          || (d.end=='time' && d.x>0 && d.y>0 && (d.kind=='duel'?d.turn>=25:d.turn>=4000)
+             && (d.w==(d.x>d.y?0:(d.x<d.y?1:-1))))
+          || (d.end=='quit' && d.kind=='duel' && d.w in [0,1] && d.x>0 && d.y>0));
+      }
+      function proof(uid) {
+        return get(/databases/$(database)/documents/matches91/$(game)/reports/$(uid)).data;
+      }
+      function agree(d) {
+        let h=proof(d.host);
+        let g=proof(d.guest);
+        return h.at>=request.time-duration.value(60,'s') && g.at>=request.time-duration.value(60,'s')
+          && h.result==g.result && h.result==d;
+      }
+      match /reports/{uid} {
+        allow create: if signed() && request.auth.uid==uid
+          && request.resource.data.keys().hasOnly(['at','result']) && request.resource.data.at==request.time
+          && request.resource.data.result.keys().hasOnly(['host','guest','kind','a','b','turn','x','y','end','w'])
+          && participant(request.resource.data.result) && session(request.resource.data.result) && score(request.resource.data.result);
+        allow get: if signed() && (uid==request.auth.uid || proof(request.auth.uid).result.host==uid || proof(request.auth.uid).result.guest==uid);
+      }
+      match /receipts/{uid} {
+        allow create: if signed() && request.auth.uid==uid && request.resource.data.keys().hasOnly(['at','result'])
+          && request.resource.data.at==request.time && participant(request.resource.data.result)
+          && agree(request.resource.data.result);
+        allow get: if signed() && request.auth.uid==uid;
+      }
+    }
     function signed() { return request.auth != null; }
     function okId(x) { return x is string && x.matches('^[A-Z0-9]{5,12}$'); }
     function myPid() { return get(/databases/$(database)/documents/soc_uid/$(request.auth.uid)).data.pid; }
@@ -156,3 +221,4 @@ service cloud.firestore {
     }
   }
 }
+
