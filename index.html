@@ -4964,8 +4964,8 @@ function openBuildMenu(g, focus) {
         ${I.lock ? `<div class="warn">${icon("lock")} ${I.lock}</div>` : I.noB ? `<div class="warn">Construtores ocupados</div>` : ""}
         <button class="btn sm ${I.can ? "green" : ""}" ${I.can ? "" : "disabled"} onclick="${act}">Construir</button>${levels51(k,0)}</div>`;
     }).join("");
-    return `<section class="yard47" data-zone="${CUR}"><button class="btn sm" style="width:100%;margin:0 0 8px;background:#25615e;color:#fff1c0" onclick="town54()">Urbanização · Caminhos e jardins</button><div class="tabs">${tabs}</div>
-      <div class="row muted" style="justify-content:space-between;margin-bottom:6px"><span>${icon("hammer")} Construtores: <b>${free}/${maxBuilders()}</b> <button class="btn sm gem" style="min-height:0;padding:2px 7px" onclick="openShop()">+</button></span>${tile ? `<span>Lugar: ${tile.x},${tile.y}</span>` : ""}</div>
+    return `<section class="yard47" data-zone="${CUR}"><button class="btn sm" style="width:100%;margin:0 0 8px;background:#25615e;color:#fff1c0" onclick="town54()">${icon("hammer")} Caminhos e jardins</button><div class="tabs">${tabs}</div>
+      <div class="row muted" style="justify-content:space-between;margin-bottom:6px"><span>${icon("hammer")} Construtores: <b>${Math.max(0,free)}/${maxBuilders()}</b> <button class="btn sm gem" style="min-height:0;padding:2px 7px" aria-label="Abrir loja de construtores" onclick="openShop()">+</button></span>${tile ? `<span>Lugar: ${tile.x},${tile.y}</span>` : ""}</div>
       <div class="muted" style="font-size:17px;margin-bottom:8px">${cat.id==="agua"?coast56():cat.id==="recursos"&&ISLE_RES[CUR]?"Produção local de "+Object.values(ISLE_RES[CUR]).join(", ")+".":CAT_TIP[cat.id]}</div><div class="grid">${cards}</div></section>`;
   });
 }
@@ -6457,7 +6457,7 @@ stopSearch84();  const mine = cleanUnits(DUEL.me.card.units), theirs = cleanUnit
 function duelSend(a, u, t) {
   const c = { n: BT.act, u: u ? u.id : -1, a, t: t ? t.id : -1 };
   BT.act++; clearTimeout(DUEL.myT);
-  DUEL.cmds.push(c); DUEL.me.cmds = DUEL.cmds.slice(-60); duelWrite();
+  DUEL.cmds.push(c); DUEL.me.cmds = DUEL.cmds.slice(-60); retryDuel100(DUEL.sid);
 }
 function duelTurn(u) {
   if (u.side === 0) {
@@ -7488,8 +7488,8 @@ if (distToB(u, T) <= u.range) { u.cd -= dt; u.step += dt * 3; if (u.cd <= 0) { u
 function atkStars() { const A = ATK, p = A.total ? A.dead / A.total : 0; return (p >= .5 ? 1 : 0) + (A.castleDown ? 1 : 0) + (p >= 1 ? 1 : 0); }
 function atkEnd() {
   const A = ATK; if (!A || A.phase === "end") return; A.phase = "end"; A.hold = null;
-  const st = atkStars(), pct = Math.round(A.dead / Math.max(1, A.total) * 100);
-  record62(A.practice59?"Treino ou guerra":"Ataque",A.v.name+" · "+pct+"% · "+st+" ★",A.got);if(A.practice59)return end59(A,st,pct); S.atk = S.atk && typeof S.atk === "object" ? S.atk : { n: 0, stars: 0, loot: 0 };
+  const st = atkStars(), pct = Math.floor(A.dead / Math.max(1, A.total) * 100);
+  record62(A.practice59?(A.v.mode59==="war"?"Guerra semanal":"Amistoso"):"Ataque",A.v.name+" · "+pct+"% · "+st+" ★",A.got);if(A.practice59)return end59(A,st,pct); S.atk = S.atk && typeof S.atk === "object" ? S.atk : { n: 0, stars: 0, loot: 0 };
   S.atk.n++; S.atk.stars += st; for (const k in A.got) S.atk.loot += A.got[k];
   addXp(15 + st * 15); if (st) dq("win"); sfx(st ? "win" : "lose"); changed(); renderAtk(true);
   const used = Object.keys(A.used).filter(k => A.used[k]).map(k => `${U[k].n} ${A.used[k]}`).join(" · ");
@@ -15461,12 +15461,12 @@ function realm58(db,id,op,arg,name,village){
  let visit=null;
  if(op==="copy62"||op==="visit"||op==="duel"||op==="war"){
  check(p&&p.layout?.length&&p!==me,"O jogador precisa atualizar a vila.");
- if(op==="war")check(g&&p.guild&&p.guild!==me.guild&&!me.fought.includes(p.guild),"Alvo indisponível.");
+ if(op==="war")check(g&&G[p.guild]?.leader===k&&p.guild&&p.guild!==me.guild&&!me.fought.includes(p.guild),"Alvo indisponível.");
  else check(me.friends.includes(k)||op==="copy62"&&g&&g.members.includes(k),"Adicione esse amigo primeiro.");
  visit={uid:k,name:p.name,blds:p.layout,guild:p.guild}
  }
  if(op==="score"){
- const rival=G[arg.rival];check(g&&rival&&rival!==g&&arg.mine===me.guild&&arg.week===week&&P[arg.enemy]?.guild===arg.rival&&!me.fought.includes(arg.rival)&&Number.isInteger(arg.stars)&&arg.stars>=0&&arg.stars<=3,"Resultado expirado ou já registrado.");
+ const rival=G[arg.rival];check(g&&rival&&rival!==g&&rival.leader===arg.enemy&&arg.mine===me.guild&&arg.week===week&&P[arg.enemy]?.guild===arg.rival&&!me.fought.includes(arg.rival)&&Number.isInteger(arg.stars)&&arg.stars>=0&&arg.stars<=3,"Resultado expirado ou já registrado.");
  me.fought.push(arg.rival);g.stars+=arg.stars;g.xp+=arg.stars;
  }
  if(["request","donate","badge","rank","invest"].includes(op)){
@@ -15512,7 +15512,7 @@ function extras59(d,btn,line){
  s+=`<div class="card">${emblem59(g)} <b>${E(g.title)} · Nível ${lv}</b> · ${g.xp} XP<p>${lv<5?btn("Investir 100 pedras · +2 XP","invest"):"Nível máximo"} ${rank(d.id)>=2?btn("Bandeira","badge","cor")+btn("Emblema","badge","selo"):""}</p>${d.members.map(p=>line(E(p.name)+"<br>"+code68(p.id)+" · "+["Membro","Ancião","Vice-líder","Líder"][rank(p.id)],p.id===d.id?"":challenge94(d.id,p.id)+btn("Copiar layout","copy62",p.id)+(boss?btn("Mudar cargo","rank",p.id):""))).join("")}</div>`;
  s+=`<div class="card"><b>Guarnição · ${d.me.troops.length}/${2+lv*2}</b><p>${d.me.troops.map(k=>U[k]?.n).join(" · ")||"Construa a Fortaleza para defender Aurenhal com tropas aliadas."}</p>${d.me.ask?"Pedido aberto":btn("Pedir reforços","request")}${d.members.filter(p=>p.ask&&p.id!==d.id).map(p=>line(E(p.name)+" pede reforços",["lanceiro","arqueiro","cavaleiro"].map(k=>btn("Doar "+U[k].n,"gift",p.id+"-"+k)).join(""))).join("")}</div>`;
  }
- s+='<div class="card"><b>Guerra · Classificação semanal</b><p>Uma batalha por rival. Até 3 estrelas. Reinício segunda-feira, 00h UTC.</p>'+d.list.sort((a,b)=>b.stars-a.stars).map((x,i)=>line((i+1)+"º "+emblem59(x)+" "+E(x.title)+" · ★ "+x.stars,g&&x.key!==d.me.guild?(d.me.fought.includes(x.key)?"Concluída":btn("Atacar líder","war",x.leader,"red")):"")).join("")+"</div>";
+s+=ranking100(d,btn);
  return s
 }
 function reinforcements59(){
@@ -15526,7 +15526,7 @@ function launch59(v,op,d){
 }
 function end59(A,st,pct){
  const war=A.v.mode59==="war";
- openModal(war?"Guerra semanal":"Amistoso",()=>`<div class="card"><h3>${escHtml(A.v.name)} · ${pct}%</h3>${"★".repeat(st)}${"☆".repeat(3-st)}<p>Seu exército e seus recursos foram preservados.</p><p id="score59">${war?"Registrando estrelas…":"Treino sem pontuação."}</p></div><button class="btn green" onclick="atkExit()">Voltar</button>`);
+ openModal(war?"Guerra semanal":"Amistoso",()=>`<div class="card">${report100(A,st,pct)}<p>Seu exército e seus recursos foram preservados.</p><p id="score59">${war?"Registrando estrelas…":"Treino sem pontuação."}</p></div><button class="btn green" onclick="atkExit()">Voltar</button>`);
  if(war)hall58("score",{rival:A.v.guild,enemy:A.v.uid,mine:A.v.mine,week:A.v.week,stars:st})
 }
 
@@ -16633,7 +16633,7 @@ async function sync65(g){
  confirmTrio91(g,a,msg);return}
  if(a.names.length===1){if(!g.menu.querySelector("button"))g.menu.innerHTML=(g.kind==="quick"?"Buscando outro jogador…":"Compartilhe o código da sala")+code68(a.code)+"<br>A sala expira em 3 min. Aguarde com a tela aberta.<br><button class='btn sm alt'>Cancelar</button>"}
  else g.menu.hidden=true
- }catch(e){if(T65.g!==g)return;if(performance.now()-g.at>24000||e.timeout82){g.menu.hidden=false;g.menu.innerHTML='Sem conexão. Volte à Arena para tentar novamente.<br><button class="btn">Voltar</button>';return}}
+ }catch(e){if(T65.g!==g)return;if(performance.now()-g.at>34000||e.timeout82){g.menu.hidden=false;g.menu.innerHTML='Sem conexão. Volte à Arena para tentar novamente.<br><button class="btn">Voltar</button>';return}}
  setTimeout(()=>sync65(g),g.data?.names.length===2?Math.max(8,50-(performance.now()-start)):450)
 }
 function loop65(g){
@@ -16654,7 +16654,7 @@ function loop65(g){
  if(g.bars!==bars){$("life65").innerHTML=bars;g.bars=bars}
  }
  let hint=now-g.at>1600?"Reconectando…":a.left>150?"Prepare-se · "+(a.left-150):g.change>now?"Controle transferido para "+shortName(me.id):shortName(me.id)+" · "+me.hp+"/"+me.max;
- if(a.pause74){g.pause81??=now;hint="Reconectando · pausa · "+Math.max(0,20-Math.floor((now-g.pause81)/1000))+" s"}
+ if(a.pause74){g.pause81??=now;hint="Reconectando · pausa · "+Math.max(0,30-Math.floor((now-g.pause81)/1000))+" s"}
  else if(me.rip)hint="Esquiva perfeita · contra-ataque!";
  else if(me.combo)hint+=" · Combo "+me.combo+"/3";
  if(!a.pause74)g.pause81=null; set($("hint65"),hint);
@@ -17286,7 +17286,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "99";
+const BUILD_ID = "100";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17411,7 +17411,7 @@ async function soc47run(op, arg, name, village) {
     }
     for (const id of gList) {
       if (!loadedG[id]) continue;
-      const a = before.guilds[id], b = db.guilds[id];
+      if(!publishGuild100(id,pd.guild,op))continue;const a = before.guilds[id], b = db.guilds[id];
       if (!b) { tx.delete(Gc.doc(id)); tx.delete(NM.doc(soc47key(a.title))); }
       else if (JSON.stringify(soc47g(a)) !== JSON.stringify(soc47g(b))) tx.set(Gc.doc(id), { ...soc47g(b), tkey: soc47key(b.title) });
     }
@@ -17456,8 +17456,8 @@ const hall58demo = hall58;
 hall58 = async function (op = "read", arg = "", quiet = false) {
   if (TEST) return hall58demo(op, arg);
   if (!soc47on()) {
-    if (op === "score" && $("score59")) $("score59").textContent = "Pontuação disponível só no site, com a conta Google.";
-    return toast("A Fortaleza online funciona no site do jogo, com a conta Google conectada.", "shield");
+    if (op === "score" && $("score59")) $("score59").textContent = "Pontuação disponível com a conta Google conectada.";
+    return toast("A Fortaleza online funciona com a conta Google conectada.", "shield");
   }
   if (waiting58) return; waiting58 = true;const social82=CLOUD.uid,save82=S;
   try {
@@ -17469,11 +17469,11 @@ hall58 = async function (op = "read", arg = "", quiet = false) {
     try { data = await soc47run(op, arg, heroName(), village); SOC47.state = ""; }
     catch (e) { if (!/permission|unavailable|offline|network|deadline/i.test(String(e.code || e.message))) throw e; SOC47.state = soc47err(e); throw Error(SOC47.state); }
     if(CLOUD.uid!==social82||S!==save82||CLOUD.paused)return;    soc47watch();
-    if (op === "score") { if ($("score59")) $("score59").textContent = "Estrelas registradas."; return; }
+    if (op === "score") { if ($("score59")) $("score59").textContent = "Resultado confirmado · "+data.group.stars+" ★ na semana · "+data.group.xp+" XP na guilda."; return; }
     if (op === "donate") S.army[arg.unit] = Math.max(0, S.army[arg.unit] - 1);
     if (op === "invest") S.res.pedra -= 100;
     S.alliance59 = { troops: data.me.troops, banner: data.group?.banner || 0, crest: data.group?.crest || 0 };
-    save(); if (data.visit) return launch59(data.visit, op, data);
+    save(); if(data.visit&&op==="war")return scout100(data);if (data.visit) return launch59(data.visit, op, data);
     const d = data, g = d.group, E = escHtml;
     const btn = (s,o,k="",a="alt")=>`<button class="btn sm ${a}" data-v82="${E(String(k))}" onclick="hall58('${o}',${k==="input"?"$('entry58').value":"this.dataset.v82"})">${s}</button>`;
     const entry = (l, n, s, o) => `<div style="display:flex;gap:6px"><input style="background:#fff!important;color:#291a36!important;min-width:0;width:100%;padding:8px;font:16px Segoe UI;border:2px solid #815442;border-radius:8px;user-select:text" id="entry58" placeholder="${l}" maxlength="${n}">${btn(s, o, "input", "green")}</div>`;
@@ -17504,7 +17504,7 @@ async function trio48db() {
   if (TRIO48.db) return TRIO48.db;
   if (!firebase.database) await loadJs(FB_SDK + "firebase-database-compat.js");
   const db = firebase.app().database(TRIO48_URL);
-  db.ref(".info/connected").on("value",s=>{TRIO48.online=s.val()===true});db.ref(".info/serverTimeOffset").on("value", s => { TRIO48.off = s.val() || 0; });
+  db.ref(".info/connected").on("value",s=>{link100(s.val()===true)});db.ref(".info/serverTimeOffset").on("value", s => { TRIO48.off = s.val() || 0; });
   return TRIO48.db = db;
 }
 const now48 = () => Date.now() + TRIO48.off;
@@ -17646,7 +17646,7 @@ async function host48(sess, q, quick) {
     if (Number.isSafeInteger(v.seq) && v.seq > p.seq && v.seq-p.seq<=1024 && ["x","y"].every(k=>Number.isFinite(v[k]))&&["j","k","l","r"].every(k=>v[k]==null||typeof v[k]==="boolean")) {
       p.seq = v.seq; p.at = Date.now();
       const n = k => Number.isFinite(v[k]) ? Math.max(-1, Math.min(1, v[k])) : 0;
-      p.input = { x: n("x"), y: n("y"), j: !!v.j, r:p.input.r||!!v.r,k: p.input.k || !!v.k, l: p.input.l || !!v.l };
+      if(m.pausedAt||Date.now()-(m.fresh100||0)<120){p.input={};return}p.input = { x: n("x"), y: n("y"), j: !!v.j, r:p.input.r||!!v.r,k: p.input.k || !!v.k, l: p.input.l || !!v.l };
     }
   });
   on("bye", s => { if (s.val() && m.p.length > 1) end48(m, 0, "Desistência"); });
@@ -17669,11 +17669,11 @@ function tick48(sess) {
     const gap=m.p.some(p=>now-p.at>1800)||TRIO48.online===false||sess.err74>now-1500;
  if(m.start&&gap){
  if(!m.pausedAt){m.pausedAt=now;for(const p of m.p)p.input={}}
- if(now-m.pausedAt<20000){
+ if(now-m.pausedAt<30000){
  if(++sess.n%15===0)send74(sess,"s",pack48(m));return
  }
  end48(m,-1,"Conexão interrompida · sem resultado"); 
- }else if(m.pausedAt){m.start+=now-m.pausedAt;m.pausedAt=0;for(const p of m.p)p.input={}}
+ }else if(m.pausedAt){m.start+=now-m.pausedAt;m.pausedAt=0;m.fresh100=now;for(const p of m.p)p.input={}}
  const gone = m.p.findIndex(p => now - p.at > 22000);
     if (m.w==null&&(gone >= 0 || !m.start && now - m.born > 180000)) end48(m, m.start ? 1 - gone : -1, m.start ? "Desconexão" : "Sala expirada");
     else if (m.w==null && m.start && now >= m.start) {
@@ -17726,7 +17726,7 @@ async function trio48(q) {
         const code = String(q.code || "").toUpperCase();
         if (!/^[0-9A-F]{6}$/.test(code)) throw Error("Digite o código de seis caracteres.");
         const ref = db.ref("trio/rooms/" + code), room = (await ref.once("value")).val();
-        if (!room||room.st!=="wait"||room.g||!Number.isFinite(room.hb)||Math.abs(now48()-room.hb)>15000) throw Error("Sala ausente, encerrada ou cheia.");
+        if (!room||room.q===1||room.st!=="wait"||room.g||!Number.isFinite(room.hb)||Math.abs(now48()-room.hb)>15000) throw Error("Sala ausente, encerrada ou cheia.");
         if (room.host === CLOUD.uid) throw Error("Essa sala é sua. Entre com outra conta.");
         await guest48(sess, q, code, ref,room);
       } else {
@@ -17753,12 +17753,12 @@ async function trio48(q) {
   // Convidado: envia só a intenção. Especial e esquiva ficam marcados por 250 ms para não se perderem.
   if (q.op === "sync" && !sess.stopped && TRIO48.online!==false) {
     const t=Date.now();if(sess.s.pause74||t-sess.sAt>1800)sess.hold={};const h=sess.hold;
-    if(q.r)h.r=t+250;if (q.k) h.k = t + 250; if (q.l) h.l = t + 250;
+    if(sess.s.pause74||t-sess.sAt>1800){q={...q,j:false,r:false,k:false,l:false,x:0,y:0}}if(q.r)h.r=t+250;if (q.k) h.k = t + 250; if (q.l) h.l = t + 250;
     send74(sess,"in",{ seq: ++sess.seq, x: Number(q.x) || 0, y: Number(q.y) || 0, j: !!q.j, r:h.r>t, k: !!q.k || h.k > t, l: !!q.l || h.l > t });
   }
   const v = unpack48(sess.s, sess.code);
   if(v.w==null&&(Date.now()-sess.sAt>1800||TRIO48.online===false||sess.err74>Date.now()-1500))v.pause74=true;
- if(v.w==null&&Date.now()-sess.sAt>24000){v.w=-1;v.reason="Conexão interrompida · sem resultado"}
+ if(v.w==null&&Date.now()-sess.sAt>34000){v.w=-1;v.reason="Conexão interrompida · sem resultado"}
   if (v.w != null) {v.proof91=sess.proof91;stop48(sess)}
   return v;
 }
@@ -17967,7 +17967,7 @@ function preview81(t){
 }
 function finish81(g,a,msg){
  const tally=[a.side,1-a.side].map(side=>a.u.filter(u=>u.side===side&&u.hp>0).length)
- const again=g.kind==="quick"?"Buscar outra partida":"Criar nova sala"
+ const again=g.kind==="quick"?"Buscar outra partida":"Criar sala amistosa"
  g.menu.hidden=false
  g.menu.innerHTML='<strong>'+msg+'</strong>'+escH(a.reason)+'<p>Sobreviventes · Você '+tally[0]+' × '+tally[1]+' Rival<br>' + (g.kind==='quick'?'Ranqueado':'Amistoso') + ' · sem perdas</p><button class="btn green" data-again81>'+again+'</button> <button class="btn">Voltar à Arena</button>'
 }
@@ -18188,11 +18188,11 @@ function duelWaitCmd(n){
  DUEL.stop84?.();
  const battle=BT,other=DUEL.oppUid,sid=DUEL.sid,opp=DUEL.opp?.sid;
  return new Promise(resolve=>{
- let off,closed=false;
- function finish(cmd){if(closed)return;closed=true;clearTimeout(timer);off?.();if(DUEL.stop84===cancel)DUEL.stop84=null;resolve(cmd)}
+ let off,closed=false,retries=0,retry;
+ function finish(cmd){if(closed)return;closed=true;clearTimeout(timer);clearTimeout(retry);off?.();if(DUEL.stop84===cancel)DUEL.stop84=null;resolve(cmd)}
  const cancel=()=>finish(null),timer=setTimeout(cancel,75000);DUEL.stop84=cancel;
  try{
- off=CLOUD.db.collection("arenalog").doc(other).onSnapshot({includeMetadataChanges:true},sn=>{
+ function listen(){if(closed||BT!==battle||sid!==DUEL.sid)return cancel();off=CLOUD.db.collection("arenalog").doc(other).onSnapshot({includeMetadataChanges:true},sn=>{
  if(BT!==battle||sid!==DUEL.sid||other!==DUEL.oppUid||BT?.over)return cancel();
  if(sn.metadata?.fromCache||sn.metadata?.hasPendingWrites)return;
  const d=sn.exists&&sn.data()?.duel;
@@ -18200,7 +18200,7 @@ function duelWaitCmd(n){
  const c=Array.isArray(d.cmds)&&d.cmds.find(x=>x&&x.n===n);
  if(c&&Number.isInteger(c.u)&&Number.isInteger(c.t)&&["atk","skill","def","flee"].includes(c.a))return finish(c);
  if(d.st!=="match")cancel()
- },cancel);
+},err=>{if(!closed&&["unavailable","deadline-exceeded","aborted"].includes(err?.code)&&retries<3){off?.();retry=setTimeout(listen,800*2**retries++)}else cancel()})}listen()
  if(closed)off()
  }catch(e){cancel()}
  })
@@ -18538,7 +18538,7 @@ async function settle91(f,win,fled){
  S.flags.lastDuel91=r.a+"_"+r.b;f.approved91=true;if(r.w===-1){DUEL.st="idle";DUEL.me.st="done";duelWrite();if(!DUEL.me.card.room94)progress94(2,S.flags.lastDuel91,.5,rate94(DUEL.opp.card));save();f.over=true;f.result='<h3>Empate confirmado</h3><button class="btn" onclick="again94()">Revanche amistosa</button> <button class="btn" onclick="closeBattle()">Continuar</button>';return renderBattleUI()}endBattle(win,fled)
 }
 async function confirmTrio91(g,a,msg){
- if(!a.proof91||a.names.length!==2||!["Equipe derrotada","Tempo esgotado"].includes(a.reason))return finish81(g,a,"Amistoso sem registro");
+ if(!a.proof91||a.names.length!==2||!["Equipe derrotada","Tempo esgotado"].includes(a.reason))return finish81(g,a,"Partida sem registro");
  g.menu.hidden=false;g.menu.textContent="Conferindo o resultado com o servidor…";g.pending94=true;
  let ok=false;
  try{const r={...a.proof91,kind:"trio",a:a.code,turn:a.reason==="Tempo esgotado"?4500:a.tick,x:score91(a.u,0,false),y:score91(a.u,1,false),end:a.reason==="Tempo esgotado"?"time":"ko",w:a.w};
@@ -18546,6 +18546,64 @@ async function confirmTrio91(g,a,msg){
 g.pending94=false; if(T65.g!==g)return;if(ok&&g.kind==="quick"){progress94(2,a.code+"_"+a.proof91.b,a.w===-1?.5:a.w===a.side?1:0);save()}
  finish81(g,a,ok?msg:"Sem confirmação");
  if(ok)g.menu.insertAdjacentHTML("beforeend","<p>Resultado confirmado pelo servidor · "+(g.kind==="quick"?div94(season94().rating)+" · "+season94().rating:"Amistoso")+"</p>")
+}
+
+const sheet100=document.createElement("style");
+sheet100.textContent=`
+.banners100{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));gap:9px;margin:10px 0}
+.camp100{padding:14px;position:relative;overflow:hidden;border-radius:5px;background:linear-gradient(120deg,#16283a,#265457);color:#ffefc0;overflow-wrap:anywhere;line-height:1.25}
+.camp100 strong{display:block;font:700 19px Georgia,serif;letter-spacing:.3px;color:#fff3ca}
+.camp100 small{display:block;color:#c7e5d9;font:14px/1.4 system-ui;margin:4px 0}
+.camp100.mine100{background:linear-gradient(115deg,#542334,#944128);box-shadow:inset 4px 0 #f1b951}
+.camp100 .btn{min-height:40px;max-width:100%;white-space:normal;margin-top:6px}
+.warRow100{display:flex;align-items:center;gap:12px}.warRow100>div{flex:1;min-width:0}
+.goal100{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.goal100 span{display:block;padding:6px 8px;background:#0002;border-radius:4px;flex:1;min-width:76px;text-align:center}
+.goal100 b{display:block;font-size:22px;color:#ffda78}
+.yard47 .tabs{flex-wrap:wrap;gap:4px}.yard47 .cat47{flex:1 1 85px;min-height:44px;white-space:normal}
+#mbody .yard47 .plan47{display:flex;flex-direction:column;align-items:center;overflow-wrap:anywhere;min-width:0}
+.yard47 .plan47 .cost{margin-top:auto;flex-wrap:wrap;justify-content:center}.yard47 .plan47 .btn{min-height:38px;max-width:100%;white-space:normal}
+@media(max-width:500px){#mbody .yard47 .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:6px}.camp100{padding:10px}}
+#mbody button:focus-visible{outline:3px solid #de922a;outline-offset:2px}
+`;
+document.head.appendChild(sheet100);
+const week100=()=>Math.floor((Date.now()-345600000)/604800000);
+function ranking100(d,btn){
+ const rows=d.list.slice().sort((a,b)=>b.stars-a.stars||a.title.localeCompare(b.title,"pt-BR")),mine=d.me.guild;
+ return '<h3>Guerra semanal</h3><p>Uma tentativa por guilda rival. Reinício na segunda-feira, 00h UTC.</p><div class="banners100">'+rows.map((x,i)=>{
+ const own=mine===x.key,done=d.me.fought.includes(x.key),rank=1+rows.findIndex(y=>y.stars===x.stars);
+ return '<article class="camp100 '+(own?'mine100':'')+'"><div class="warRow100">'+emblem59(x)+'<div><strong>'+rank+'º · '+escHtml(x.title)+'</strong><small>'+x.size+' membros · '+x.stars+' ★</small></div></div>'+(own?'Sua guilda':done?'✓ Ataque usado':d.group?btn("Ver defesa","war",x.leader,"green"):"")+'</article>'
+ }).join("")+'</div>'
+}
+let briefing100=null;
+function scout100(d){
+ const v=d.visit,b=v.blds.filter(a=>Array.isArray(a)&&Object.hasOwn(B,a[0])&&a[3]>0),fort=b.find(a=>a[0]==="castelo");
+ if(!fort)return fail("O líder precisa atualizar a vila antes da guerra.");
+ const towers=b.filter(a=>["canhao","torre","torremago"].includes(a[0])).length,walls=b.filter(a=>isWallT(a[0])).length,posts=b.filter(a=>a[0]==="posto"&&a[4]).length;
+ briefing100={d,uid:CLOUD.uid,s:S};
+ openModal("Reconhecimento",()=>'<div class="camp100"><div class="warRow100">'+thumb47("castelo")+'<div><strong>'+escHtml(v.name)+'</strong><small>Castelo nível '+fort[3]+' · Defesa do líder</small></div></div><div class="goal100"><span><b>'+towers+'</b>Torres e canhões</span><span><b>'+walls+'</b>Muros e portões</span><span><b>'+posts+'</b>Postos ocupados</span></div></div><p>'+ (walls>towers*3?"Procure uma abertura e leve tropas de cerco.":towers?"Neutralize as torres antes de concentrar o exército.":"Abra caminho até o castelo.")+'</p><p>★ Destruir 50% da vila<br>★ Derrubar o castelo<br>★ Destruir a vila inteira</p><p>Uma tentativa nesta semana, mesmo com zero estrelas. Sem perda de tropas ou recursos.</p><button class="btn green" onclick="startWar100()">Iniciar ataque</button> <button class="btn alt" onclick="briefing100=null;hall58()">Voltar</button>')
+}
+function startWar100(){
+ const q=briefing100;briefing100=null;
+ if(!q||q.uid!==CLOUD.uid||q.s!==S||q.d.week!==week100()||CLOUD.paused||disconnected75)return fail("Atualize a Fortaleza para conferir a semana e sua conexão.");
+ launch59(q.d.visit,"war",q.d)
+}
+function report100(A,st,pct){
+ return '<div class="camp100"><strong>'+escHtml(A.v.name)+' · '+pct+'%</strong><div class="goal100">'+["Metade","Castelo","Vila inteira"].map((label,i)=>'<span><b>'+([A.total>0&&A.dead*2>=A.total,A.castleDown,A.total>0&&A.dead>=A.total][i]?"★":"☆")+'</b>'+label+'</span>').join("")+'</div>'+st+' de 3 estrelas · '+A.dead+' de '+A.total+' construções</div>'
+}
+function link100(online){
+ TRIO48.online=online;
+ if(online)return;
+ if(T65.g)clear81(T65.g);
+ for(const s of TRIO48.sess.values()){
+ s.hold={};
+ if(s.channels74?.in)s.channels74.in.next=null;
+ if(s.m)for(const p of s.m.p)p.input={}
+ }
+}
+function publishGuild100(id,own,op){return id===own||op==="join"}
+function retryDuel100(sid,attempt=0){
+ if(DUEL.sid!==sid||DUEL.st!=="fight"||!duelOnline()||CLOUD.paused||BT?.over)return;
+ duelWrite().then(ok=>{if(!ok&&attempt<3)setTimeout(()=>retryDuel100(sid,attempt+1),1200*2**attempt)})
 }
 
 const roles99=["Equilíbrio","Ataque","Defesa"];
