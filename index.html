@@ -7681,7 +7681,7 @@ function atkPick(u) {
   let best = null, bd = 1e9;
   const pool = S.blds.filter(b => !b.dead && countsB(b));
   const pref = u.def ? pool.filter(b => b.type === "torre" || b.type === "torremago" || b.type === "canhao") : u.gob ? pool.filter(isLootB) : [];
-  (pref.length ? pref : pool).forEach(b => { const d = distToB(u, b); if (d < bd) { bd = d; best = b; } });
+  (pref.length ? pref : pool).forEach(b => { const d=distToB(u,b)+Math.min(3,(ATK?.units||[]).reduce((n,a)=>n+(a.alive&&a.tgt===b?1:0),0)*.38)+(intersect62(u,b)&&u.range<2&&u.type!=="ogro"?2:0); if (d < bd) { bd = d; best = b; } });
   return best;
 }
 /* --- 4) níveis das tropas (1 a 5): Quartel no nível X libera tropas até o nível X --- */
@@ -8035,7 +8035,7 @@ function postObjs(objs) {
     const hx = b.x + .5, hy = b.y + .5, P = POST[b.id] = POST[b.id] || { hero: h, x: hx, y: hy, team: 0, step: 0, alive: true, die: 0, cd: 0, bx: b.x, by: b.y };
     if (P.bx !== b.x || P.by !== b.y) { P.bx = b.x; P.by = b.y; P.x = hx; P.y = hy; } P.hero = h;
     let T = null, bd = 1e9; const R = raidAnim, far = heroStats(h).ranged, D = DEF.posto;
-    if (R&&!R.pre53&&!isBroken(b)) R.raiders.forEach(r => { if (!r.alive || Math.hypot(r.x - hx, r.y - hy) > D.r) return; const d = Math.hypot(r.x - P.x, r.y - P.y); if (d < bd) { bd = d; T = r; } });
+    if (R&&!R.pre53&&!isBroken(b)) R.raiders.forEach(r => { if (!r.alive || Math.hypot(r.x - hx, r.y - hy) > D.r) return; const d = Math.hypot(r.x-P.x,r.y-P.y)-(P.mark99===r ? .85 : 0)-(r.tb?.type==="castelo"?.45:0); if (d < bd) { bd = d; T = r; } });P.mark99=T;
     const reach = far ? 3.2 : .7, goal=follow62(P,b,T,tn,hx,hy,D.r), gx=goal.x, gy=goal.y, d = Math.max(.001,Math.hypot(gx - P.x, gy - P.y));
     P.cd -= dt;
     if (T ? Math.hypot(P.x-T.x,P.y-T.y)>reach || !far&&blocked62(P,T) : d > .05) { const s = Math.min(d, 2.3 * dt); P.x += (gx - P.x) / d * s; P.y += (gy - P.y) / d * s; P.step += dt * 10; }
@@ -9040,21 +9040,21 @@ function dgPotion() { const P = DG.pl; if (!DG.on || DG.paused || DG.end || P.de
 /* inteligência */
 function dgAllyAI(e, dt) {
   e.cd -= dt; e.sk -= dt; const P = DG.pl;
-  const T=DG.ents.filter(o=>o.team===1&&!o.dead&&o.spawn<=0&&dist36(o,P)<206).sort((a,b)=>dist36(e,a)-dist36(e,b))[0];
-  if(!T||dist36(e,P)>235){follow60(e,P,dt);return}
+const T=mark99(e,P);
+  if(!T||dist36(e,P)>215||DG.run53?.bridge&&Math.abs(e.x-P.x)>80&&Math.abs(e.y-P.y)>85){follow60(e,P,dt);return}
   const d = dist36(e, T);
   if (e.ranged) { if (d > 260) mvTo(e, T.x, T.y, dt); else if (d < 125&&dist36(e,P)<145) mvTo(e, e.x - (T.x - e.x), e.y - (T.y - e.y), dt, e.spd * .7); else e.mv = 0; e.face = T.x < e.x ? -1 : 1; if (e.cd <= 0 && d < 380) { e.at45=DG.t;strike53(e.heroId||e.type);dgShoot(e, T.x, T.y, 420, 1); e.cd = 1.05; } }
   else { if (d > e.r + T.r + 8) mvTo(e, T.x, T.y, dt); else { e.mv = 0; if (e.cd <= 0) { e.cd = .85; e.at45=DG.t;strike53(e.heroId||e.type);e.face=T.x<e.x?-1:1;dgHit(e, T, 1); DG.fx.push({ k: "arc", x: e.x, y: e.y - 16, a: Math.atan2(T.y - e.y, T.x - e.x), r: 40, t: .14, m: .14, c: "#ffffff" }); } } }
-  if (e.sk <= 0) { e.sk = 9; dgHeroSkill(e, T); }
+  if (e.sk <= 0&&cast99(e,T,d)) { e.sk = 9; dgHeroSkill(e, T); }
 }
 function dgHeroSkill(e, T) {
   const kind = e.heroId ? HSK[e.heroId] || "big" : "aoe", lab = e.heroId ? ((HEROES[e.heroId].sk || {}).n || "Habilidade") : "Ataque do campeão";
 if(e.heroId){e.at45=DG.t;spell52(DG,e.heroId,T,kind==="heal"||kind==="shield"?DG.team.filter(p=>!p.dead):kind==="aoe"?DG.ents.filter(p=>p.team===1&&!p.dead&&dist36(T,p)<120):null)}
   DG.txt.push({ x: e.x, y: e.y - 64, s: lab, c: "#ffd23f", t: 1.2, lab: 1 });
-  if (kind === "heal") { DG.team.forEach(o => { if (!o.dead) { o.hp = Math.min(o.max, o.hp + Math.round(o.max * .25)); DG.fx.push({ k: "ring", x: o.x, y: o.y - 10, r0: 8, r1: 40, t: .4, m: .4, c: "#6aff6a" }); } }); }
-  else if (kind === "shield") { DG.shield = 4; DG.fx.push({ k: "ring", x: DG.pl.x, y: DG.pl.y - 10, r0: 30, r1: 90, t: .5, m: .5, c: "#7ad4f8" }); }
-  else if (kind === "aoe") { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 10, r1: 120, t: .45, m: .45, c: e.heroId === "orin" ? "#ff8a20" : DG.th.acc }); DG.ents.forEach(o => { if (o.team === 1 && !o.dead && dist36(o, T) < 120) dgHit(e, o, 1.5, true); }); }
-  else { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 6, r1: 50, t: .3, m: .3, c: "#ffffff" }); dgHit(e, T, 2.8); }
+  if (kind === "heal") { DG.team.forEach(o => { if (!o.dead) { o.hp = Math.min(o.max, o.hp + Math.round(o.max * .30)); DG.fx.push({ k: "ring", x: o.x, y: o.y - 10, r0: 8, r1: 40, t: .4, m: .4, c: "#6aff6a" }); } }); }
+  else if (kind === "shield") { DG.shield = 5; DG.fx.push({ k: "ring", x: DG.pl.x, y: DG.pl.y - 10, r0: 30, r1: 90, t: .5, m: .5, c: "#7ad4f8" }); }
+  else if (kind === "aoe") { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 10, r1:e.heroId==="lyra"?150:120, t: .45, m: .45, c: e.heroId === "orin" ? "#ff8a20" : DG.th.acc }); DG.ents.forEach(o => { if (o.team === 1 && !o.dead && !(o.inv>0)&&!(o.spawn>0)&&dist36(o,T)<(e.heroId==="lyra"?150:120)){if(e.heroId==="hilda"&&!o.boss)o.ice64=DG.t+1.3;dgHit(e,o,e.heroId==="orin"?1.7:1.5,true)} }); }
+  else { DG.fx.push({ k: "ring", x: T.x, y: T.y - 10, r0: 6, r1: 50, t: .3, m: .3, c: "#ffffff" }); if(dgHit(e,T,e.heroId==="vesper"&&T.hp<T.max*.35?3.5:2.8)>0)gift99(e,T); }
 }
 function dgMobAI(e, dt) {if(e.ice64>DG.t){e.mv=0;return}if(e.role64)action64(e,dt);if(e.elite89)field89(e,true);
   const T = dgNear(e, 0); if (!T) { e.mv = 0; return; }if(DG.run53?.bridge&&Math.min(e.x,T.x)<660*z88()&&Math.max(e.x,T.x)>360*z88()&&Math.abs(e.x-T.x)>120&&Math.abs(e.y-320*z88())>48){mvTo(e,e.x,320*z88(),dt);return}
@@ -10317,7 +10317,7 @@ openEquip = function (hero, slot) {if(!S.heroes[hero]||!slot51(hero,slot))return
   if (!itemsOpen()) return fail("Os itens liberam no Castelo nível 4.");
   openModal(`${shortName(hero)} · ${slot51(hero,slot)}`, () => {
     const h0 = S.heroes[hero]; h0.eq = h0.eq || {};
-    const cur = h0.eq[slot], base = heroStats(hero), list = S.items.filter(i => i.slot === slot && fitsHero(i, hero)).sort((a, b) => b.rar - a.rar || (b.up || 0) - (a.up || 0));
+    const cur = h0.eq[slot], base = heroStats(hero), list = S.items.filter(i => i.slot === slot && fitsHero(i, hero)).sort((a, b) => Number(b.id===cur)-Number(a.id===cur)||b.rar - a.rar || (b.up || 0) - (a.up || 0));
     const diff = (a, b, k, suf) => { const d = b[k] - a[k]; return `<td>${a[k]}${suf || ""}</td><td>${b[k]}${suf || ""}</td><td style="color:${d > 0 ? "#2a9a3a" : d < 0 ? "#d03a3a" : "#888"}">${d > 0 ? "🟢 +" : d < 0 ? "🔴 " : ""}${d}${suf || ""}</td>`; };
     return `<p class="muted" style="margin:0 0 8px">Só aparecem itens que <b>${shortName(hero)}</b> (${CLS[HERO_CLS[hero]] ? CLS[HERO_CLS[hero]].n : "herói"}) pode usar. Toque num item para comparar com o atual.</p>` +
       (list.length ? list.map(it => { const o = itemOwner(it.id), st = statsWith(hero, slot, it.id), pw0 = powerOf(base), pw1 = powerOf(st);
@@ -10351,10 +10351,10 @@ function openHero(id) {
         <div class="hcol">${slot("elmo")}${slot("armadura")}${slot("amuleto")}</div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><b>Nível ${o.lvl}</b><b>⚔ Poder ${powerOf(st)}</b></div><div class="bar" style="margin:4px 0"><i style="width:${o.xp / (100 * o.lvl) * 100}%"></i></div>
         <div class="muted">Vida <b>${st.hp}</b> · Ataque <b>${st.atk}</b> · Defesa <b>${st.def}</b> · Crítico <b>${st.crit}%</b> · Velocidade <b>${st.spd}</b></div>
-        <div class="muted"><b style="color:#7a3fc0">Habilidade ativa · ${H0.sk.n}:</b> ${H0.sk.d}</div><div class="muted"><b>Passiva:</b> ${H0.d}</div>
+        <div class="muted"><b style="color:#7a3fc0">Habilidade ativa · ${H0.sk.n}:</b> ${H0.sk.d}</div><div class="muted"><b>Passiva:</b> ${H0.d}</div>${info99(id)}
         ${Object.keys(sets).map(s => `<div class="muted"><b style="color:${CLS_SET[s].c}">${CLS_SET[s].n} ${sets[s]}/${slots51(id).length}</b> · ${bonusList51(id).map(([k, t]) => `<span style="opacity:${sets[s] >= k ? 1 : .45}">${k}: ${t}</span>`).join(" · ")}</div>`).join("")}</div>
       ${rest ? `<div class="card warn">💤 Caiu na última batalha e está descansando: volta em ${timer(o.rest)} <button class="btn sm gem" onclick="heroWake('${id}')">${icon("gems")} ${heroRestCost(id)}</button></div>` : ""}
-      <div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn sm green" onclick="equipBest('${id}')">Equipar melhor</button><button class="btn sm alt" onclick="unequipAll('${id}')">Remover todos</button><button class="btn sm" onclick="bag72(this.value)" value="${id}">Aprimorar</button><button class="btn sm" onclick="bag72(this.value)" value="${id}">Inventário</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn sm green" onclick="arm99('${id}')">Comparar perfis</button><button class="btn sm alt" onclick="unequipAll('${id}')">Remover todos</button><button class="btn sm" onclick="bag72(this.value)" value="${id}">Aprimorar</button><button class="btn sm" onclick="bag72(this.value)" value="${id}">Inventário</button></div>
       <div class="row" style="margin-top:6px">${heroBusy(id) ? (rest ? "" : `<span class="warn" style="margin:0">⛵ Em expedição</span>`) : `<button class="btn sm ${S.party.includes(id) ? "green" : "alt"}" onclick="toggleParty('${id}');openHero('${id}')">${S.party.includes(id) ? "✓ Na batalha" : "Levar à batalha"}</button>`}
         ${S.leader === id ? `<span class="ok" style="font:8px var(--pf)">★ GUARDIÃO</span>` : `<button class="btn sm alt" onclick="setLeader('${id}');openHero('${id}')">Guardião</button>`}</div>
       <button class="btn alt" style="margin-top:8px" onclick="openHeroes()">Voltar</button>`;
@@ -14916,7 +14916,7 @@ g.best54=Infinity;
  return false
 }
 function routeTarget53(R,r,i){
- const viable=R.targets53.filter(b=>!isBroken(b));if(!viable.length)viable.push(...S.blds.filter(b=>b.type==="castelo"));const b=viable.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[i%Math.min(3,viable.length)];
+ const viable=R.targets53.filter(b=>!isBroken(b));if(!viable.length)viable.push(...S.blds.filter(b=>b.type==="castelo"));const b=viable.sort((a,b)=>siege99(R,r,a)-siege99(R,r,b))[0];
  if(!b)return;
  r.tb=b;r.hx=r.x;r.hy=r.y;
  const start=Math.floor(r.x)+Math.floor(r.y)*N,q=[start],cost={[start]:0},prev={},f=fpOf(b.type);
@@ -14924,14 +14924,14 @@ function routeTarget53(R,r,i){
  q.sort((a,b)=>cost[b]-cost[a]);let k=q.pop(),x=k%N,y=Math.floor(k/N);
  if(Math.max(b.x-x,x-b.x-f+1,0)+Math.max(b.y-y,y-b.y-f+1,0)<=1&&!(isWallT(bldAt(x,y)?.type))){
  const pts=[];while(k!==start){pts.unshift({x:k%N+.5,y:Math.floor(k/N)+.5});k=prev[k]}
- r.path53=pts;r.back53=pts.slice(0,-1).reverse();r.tx=x+.5;r.ty=y+.5;return
+ r.failed99=null;r.path53=pts;r.back53=pts.slice(0,-1).reverse();r.tx=x+.5;r.ty=y+.5;return
  }
  for(const j of [k-N,k+N,k-1,k+1]){
  if(j<0||j>=N*N||Math.abs(j%N-x)>1)continue;
  const v=cost[k]+R.cost53[j];if(v<(cost[j]??Infinity)){cost[j]=v;prev[j]=k;q.push(j)}
  }
  }
- r.tx=r.x;r.ty=r.y;r.stranded53=true
+ r.tx=r.x;r.ty=r.y;r.stranded53=true;r.failed99=b;
 }
 function march53(R,r,i,dt){
  if(r.tx===undefined||r.tb&&isBroken(r.tb)&&r.tb.type!=="castelo"){r.stranded53=false;r.path53=[];routeTarget53(R,r,i)}
@@ -16006,7 +16006,7 @@ function damage62(R,r,b){
  let hp=R.hp62[b.id]??bHp(b);
  hp-=Math.round((r.type==="cavaleiro"?48:34)+Math.sqrt(R.out.atk)*1.45);
  R.hp62[b.id]=Math.max(0,hp);
- if(hp>0)return;
+ if(hp>0)return;for(let y=b.y;y<b.y+fpOf(b.type);y++)for(let x=b.x;x<b.x+fpOf(b.type);x++)if(R.cost53&&Number.isFinite(R.cost53[y*N+x]))R.cost53[y*N+x]=1;
  let o=R.out;
  breakBld(b,true);o.broken.push(b.id);
  if(b.type==="castelo"){R.fall62=true;return}
@@ -17286,7 +17286,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "94";
+const BUILD_ID = "99";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -17564,7 +17564,7 @@ function step48(m) {
   for (let e of m.u.filter(alive)) {
     if (!alive(e)) continue;
     const p = m.p[e.side], human = e.i === p.lead, cmd = human && Date.now() - p.at < 400 ? p.input : {};
-    const [max, atk, reach, spd] = stats48[e.id], foes = m.u.filter(u => u.side !== e.side && alive(u)).sort((a, b) => dist48(a, e) - dist48(b, e)), t = foes[0];
+    const [max, atk, reach, spd] = stats48[e.id], foes = m.u.filter(u => u.side !== e.side && alive(u)).sort((a, b) => dist48(a, e) - dist48(b, e)), t = human||!foes.length?foes[0]:focus99(e,m.u[p.lead],foes,reach);
     if (!t) break;
     const allies = m.u.filter(u => u.side === e.side && alive(u)), boss = m.u[p.lead];
     for (let k of ["cd", "skill", "dash", "guard", "inv", "slow", "stun", "swing", "flash"]) e[k] = Math.max(0, e[k] - dt);
@@ -17573,9 +17573,9 @@ function step48(m) {
  e.mv = false; if (e.stun > 0) continue;
     let x = cmd.x || 0, y = cmd.y || 0, d = dist48(e, t), ranged = reach > 200;
     if (!human) {
-      let dest = dist48(e, boss) > 235 && d > reach ? boss : d > reach * .88 ? t : null;
+const away=dist48(e,boss);e.back99=away>245||e.back99&&away>145;let dest=e.back99?boss:d>reach*.9?t:null;
       if (dest) { x = dest.x - e.x; y = dest.y - e.y; }
-      else if (ranged && d < 109) { x = e.x - t.x; y = e.y - t.y; }
+      else if (ranged && d < 115&&away<190) { x = e.x - t.x; y = e.y - t.y; }
     }
     let len = Math.hypot(x, y) || 1; x /= len; y /= len;
     if (cmd.l && !e.dash) { e.dash = .85; e.inv = .32; move(e, (x || (!y ? e.face : 0)) * 95, y * 95); effect(e, "#7afaff", 55); }
@@ -17583,8 +17583,8 @@ function step48(m) {
     for (let a of m.u) if (a !== e && alive(a)) { let l = dist48(e, a); if (l < 75) move(e, (e.x - a.x || .25) * (75 - l) * .48 / (l || 1), (e.y - a.y) * (75 - l) * .48 / (l || 1)); }
     d = dist48(e, t); e.face = d <= reach + 25 || !x ? (e.x < t.x ? 1 : -1) : Math.sign(x);
     const heal = e.id === "sylwen", ward = e.id === "brom";
-    if(!e.ult&&(human?cmd.r:e.hp<max*.38)&&ultimate74(e,t,allies,foes,atk,hurt,move,effect,m))continue;
- if (!e.skill && (human ? cmd.k : heal ? allies.some(a => a.hp < a.max * .72) : d < reach + 32) && (heal || ward || d < reach + 86)) {
+    if(!e.ult&&(human?cmd.r:heal?allies.some(a=>a.hp<a.max*.43):ward?allies.some(a=>a.hp<a.max*.52&&!a.guard):e.hp<max*.38||foes.filter(a=>dist48(e,a)<reach+40).length>=2)&&ultimate74(e,t,allies,foes,atk,hurt,move,effect,m))continue;
+ if (!e.skill && (human ? cmd.k : ward?allies.some(a=>!a.guard&&foes.some(f=>dist48(f,a)<140)):heal ? allies.some(a => a.hp < a.max * .72) : d < reach + 32) && (heal || ward || d < reach + 86)) {
       e.skill = heal ? 10 : 7; e.swing = .3; e.cd = .43;
       if (heal) for (let a of allies) { a.hp = Math.min(a.max, a.hp + 62); effect(a, "#66ffad", 54); }
       else if (ward) for (let a of allies) { a.guard = 3; effect(a, "#71caff", 54); }
@@ -17593,7 +17593,7 @@ function step48(m) {
         hurt(a, atk * (e.id === "grukk" ? 2 : 1.65)); if (e.id === "hilda") a.slow = 2.5; if (e.id === "durgan") a.stun = .7; effect(a, e.id === "hilda" ? "#6dffff" : "#ff8831", 62);
       }
     }
-    if (!e.cd && (!human || cmd.j) && d <= Math.max(94, reach)) {
+    if (alive(t)&&!e.cd && (!human || cmd.j) && d <= Math.max(94, reach)) {
       e.combo=e.chain?(e.combo%3)+1:1;e.chain=1.35;
  const damage=atk*(e.combo===3?1.45:1)*(e.rip?1.55:1);
  if(e.combo===3||e.rip)effect(e,e.rip?"#88ffff":"#ffcc41",56);
@@ -18547,6 +18547,64 @@ g.pending94=false; if(T65.g!==g)return;if(ok&&g.kind==="quick"){progress94(2,a.c
  finish81(g,a,ok?msg:"Sem confirmação");
  if(ok)g.menu.insertAdjacentHTML("beforeend","<p>Resultado confirmado pelo servidor · "+(g.kind==="quick"?div94(season94().rating)+" · "+season94().rating:"Amistoso")+"</p>")
 }
+
+const roles99=["Equilíbrio","Ataque","Defesa"];
+function merit99(s,k){
+ return k===1?5*s.atk+3*s.crit+s.def+.16*s.hp:k===2?s.hp+7*s.def+s.atk+s.crit:powerOf(s)
+}
+function plan99(id,k){
+ const h=S.heroes[id],old=h.eq;
+ try{
+ h.eq={...old};
+ const free=S.items.filter(it=>fitsHero(it,id)&&!Object.values(S.rpg?.eq||{}).includes(it.id)&&(!itemOwner(it.id)||itemOwner(it.id)===id));
+ for(let j=0;j<2;j++)for(const sl of slots51(id)){
+ let top=merit99(heroStats(id),k);
+ for(const it of free)if(it.slot===sl){
+ let v=merit99(statsWith(id,sl,it.id),k);
+ if(v>top){top=v;h.eq[sl]=it.id}
+ }}
+ return {eq:h.eq,stats:heroStats(id)}
+ }finally{if(old===undefined)delete h.eq;else h.eq=old}
+}
+function arm99(id,k=0,apply=false){
+ if(!S.heroes[id]||!itemsOpen())return fail("Os itens liberam no Castelo nível 4.");
+ const h=S.heroes[id],p=plan99(id,k),old=heroStats(id),diff=slots51(id).filter(sl=>p.eq[sl]!==h.eq?.[sl]);
+ if(apply&&diff.length){h.eq=p.eq;changed();sfx("build");openHero(id);return}
+ openModal("Arsenal · "+shortName(id),()=>'<div class="row" style="flex-wrap:wrap">'+roles99.map((r,n)=>'<button class="btn sm '+(n===k?'green':'alt')+'" onclick="arm99(\''+id+'\','+n+')">'+r+'</button>').join("")+'</div><p>Usa peças livres e considera os bônus de conjunto. Confira as trocas antes de aplicar.</p><table class="cmp"><tr><th>Atributo</th><th>Atual</th><th>Proposta</th></tr>'+Object.entries({atk:"Ataque",def:"Defesa",hp:"Vida",crit:"Crítico (%)"}).map(([s,n])=>'<tr><td>'+n+'</td><td>'+old[s]+'</td><td style="font-weight:bold;color:'+(old[s]>p.stats[s]?'#ae3233':old[s]<p.stats[s]?'#187448':'inherit')+'">'+p.stats[s]+'</td></tr>').join("")+'</table>'+diff.map(sl=>{const it=S.items.find(x=>x.id===p.eq[sl]);return '<div class="row">'+itemIcon(it)+'<div>'+slot51(id,sl)+' · '+escHtml(S.items.find(x=>x.id===h.eq?.[sl])?.n||"Livre")+' → <b>'+escHtml(itemName(it))+'</b></div></div>'}).join("")+(diff.length?'<button class="btn green" onclick="arm99(\''+id+'\','+k+',true)">Aplicar trocas</button>':'<p>Nenhuma melhoria disponível neste perfil.</p>')+' <button class="btn alt" onclick="openHero(\''+id+'\')">Voltar</button>')
+}
+const traits99={aldric:"A carga protege a equipe por 1,5 s.",brom:"O escudo dura 5 s.",sylwen:"Cura 30% da vida de cada aliado vivo.",hilda:"Congela inimigos comuns por 1,3 s.",durgan:"Atordoa o alvo comum por 1 s.",grukk:"Recupera 10% da vida ao acertar.",corvin:"Recupera 5% da vida do grupo ao acertar.",vesper:"Golpe de 350% contra alvos abaixo de 35% de vida.",lyra:"A salva alcança um raio de 150.",orin:"Explosão de 170% de dano.",zarek:"Atinge também os inimigos próximos com 90% de dano."};
+function info99(id){
+ const u=ultimate66[id];if(!u)return "";
+ return '<details style="margin:8px 0"><summary style="cursor:pointer"><b>Combate · Masmorra e Trio Real</b></summary><p><b>Masmorra</b> · '+traits99[id]+' Recarga de 9 s.</p><div class="row"><span style="display:inline-block;width:34px">'+art66(id,3)+'</span><div><b>Trio · '+u[0]+' · 22 s</b><br>'+u[1]+'</div></div><p>O Trio usa atributos próprios para cada herói.</p></details>'
+}
+function mark99(e,P){
+ const foes=targets64().filter(x=>dist36(x,P)<=206);
+ const cost=x=>dist36(x,e)+.55*dist36(x,P)-(e.focus99===x?32:0)-(x.aim80?32:0)-(x.hp<x.max*.35?20:0);
+ return e.focus99=foes.sort((a,b)=>cost(a)-cost(b))[0]
+}
+function cast99(e,t,d){
+ const kind=HSK[e.heroId];
+ if(kind==="heal")return DG.team.some(a=>!a.dead&&a.hp<=a.max*.74);
+ if(kind==="shield")return !(DG.shield>0)&&dist36(DG.pl,t)<165;
+ return !t.dead&&!(t.inv>0)&&d<=(e.ranged?310:e.r+t.r+42)
+}
+function gift99(e,t){
+ const id=e.heroId;
+ if(id==="aldric")DG.shield=Math.max(DG.shield||0,1.5);
+ if(id==="durgan"&&!t.boss)t.ice64=DG.t+1;
+ if(id==="zarek")for(const a of targets64())if(a!==t&&dist36(a,t)<110)dgHit(e,a,.9,true);
+ if(id==="grukk"||id==="corvin")for(const a of DG.team)if(!a.dead&&(a===e||id==="corvin")){
+ a.hp=Math.min(a.max,a.hp+Math.round(a.max*(id==="grukk"?.10:.05)));ring64(a,32,"#65ffc2")}
+}
+function focus99(e,b,foes,reach){
+ const cost=t=>dist48(e,t)-(dist48(t,b)<130?65:0)-(e.lock99===t.i?28:0)-(t.hp<t.max*.3?25:0)-(dist48(e,t)<=reach?52:0);
+ const t=foes.slice().sort((a,c)=>cost(a)-cost(c))[0];e.lock99=t.i;return t
+}
+function siege99(R,r,b){
+ const allies=R.raiders?.filter(a=>a!==r&&a.alive&&a.tb===b).length||0;
+ return Math.hypot(b.x-r.x,b.y-r.y)+Math.min(5,allies*1.3)+(r.failed99===b?1000:0)
+}
+
 
 const cycle94=2419200000,marks94=["","✦","⚜","♛"],names94=["Sem insígnia","Estrela da Maré","Lírio de Prata","Coroa da Aurora"];
 function season94(t=Date.now()){
