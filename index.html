@@ -8210,7 +8210,7 @@ async function cloudInit() {
       CLOUD.db = db; CLOUD.remote = remote; CLOUD.state = "escolher"; backupSave(remote, "da nuvem, antes de escolher"); backupSave(S, "do aparelho, antes de escolher"); gateClose(); openChooseSave();
     }
     setTimeout(() => safe("arena", () => { if (arenaOpen() && CUR === "home" && !CLOUD.paused) { arenaPush(true); arenaLoad(); } }), 4000);
-  } catch (e) { if (old()) return; CLOUD.state = "offline"; CLOUD.err = "Não consegui entrar: " + ((e && e.message) || e) + "."; try { console.warn("[conta]", e); } catch (_) {} }
+  } catch (e) { if (old()) return; CLOUD.state = "offline"; CLOUD.err = "Não foi possível conectar ao Google. Confira sua internet e tente novamente."; try { console.warn("[conta]", e); } catch (_) {} }
   renderCloud();
 }
 function chooseSave(w) {
