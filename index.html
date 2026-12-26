@@ -1861,14 +1861,14 @@ function openArsenal(tab,hero72,return102) {
   openModal(hero72?"Inventário · "+shortName(hero72):"Arsenal", () => {
     const tabs = `<div class="tabs bagTabs102" role="group" aria-label="Tipo de peça">${["todos", ...SLOT_KEYS].map(s => `<button class="tab ${arsTab === s ? "on" : ""}" aria-pressed="${arsTab===s}" onclick="arsTab='${s}';renderUI()">${icon(s === "todos" ? "chest" : ITEM_SLOTS[s].ic)}${s === "todos" ? "Todos" : ITEM_SLOTS[s].n}</button>`).join("")}</div>`;
     const L = maxLvl("ferraria"), list = S.items.filter(i => (arsTab === "todos" || i.slot === arsTab)&&(!hero72||fitsHero(i,hero72))&&(!filter51||fitsHero(i,filter51))&&(!class52||(i.cls||HERO_CLS[bind51(i)]||"cav")===class52)&&(!rare51||String(i.rar)===rare51)).sort((a, b) => b.rar - a.rar || (b.up || 0) - (a.up || 0));
- const rank80=i=>{const owner=wearer102(i);return hero72?(owner===hero72?2:owner?0:1):Number(!!owner)};    list.sort((a,b)=>rank80(b)-rank80(a));let h=tabs+bagTools102(hero72,list.length)+`<div class="bag76" id="sets102" ${bagPanel102==="sets102"?"":"hidden"}><p>Aprimore na Ferraria (+1 até +20: cada nível dá +12% nos atributos). Itens <b class="rt5">Míticos</b> vêm dos chefes das ilhas e formam conjuntos.</p>`;
+ const rank80=i=>{const owner=wearer102(i);return hero72?(owner===hero72?2:owner?0:1):Number(!!owner)};    list.sort((a,b)=>rank80(b)-rank80(a));let h=tabs+bagTools102(hero72,list.length)+`<div class="bag76" id="sets102" ${bagPanel102==="sets102"?"":"hidden"}><p>Aprimore na Ferraria (+1 até +20: cada nível aumenta os atributos e cada 5 níveis liberam um bônus). Itens <b class="rt5">Míticos</b> vêm dos chefes das ilhas e formam conjuntos.</p>`;
     h += `<div class="card"><h3>Conjuntos</h3>${Object.keys(SETS).map(k => `<div class="muted"><b style="color:${SETS[k].c}">${SETS[k].n}</b> · 2 peças: ${SETS[k].b2} · 3 peças: ${SETS[k].b3}</div>`).join("")}</div></div>`;
-    if (!list.length) return h + `<div class="card muted">${S.items.length?"Nenhuma peça corresponde à seleção.":"Forje itens na Ferraria ou vença batalhas para obter peças."}</div>`;
-    return h + list.map(it => { const o = wearer102(it), c = upCost39(it), canUp = it.up < 20 && L >= upNeed(it);
-      return `<div class="card li bagCard102 ${o?"worn72":""}">${itemIcon(it)}<div class="g"><div class="bagName102"><b class="rt${it.rar}">${escHtml(itemName(it))}</b>${o?`<b class="wear72">✓ EM USO · ${shortName(o)}</b>`:""}</div><div class="muted" style="font-size:16px">${RARITY[it.rar]} · ${ITEM_SLOTS[it.slot].n} · ${itemTxt(it)}${compare80(hero72,it)}${it.forHero&&plans66[it.rar]&&!it.cset?" · Ferraria Nv. "+plans66[it.rar][0]:""}</div></div>
-        <div class="bagActions102">${it.up < 20 ? `<button class="btn sm" ${canUp && canPay(c) ? "" : "disabled"} onclick="upgradeItem(${it.id})">Aprimorar</button>${bagCost102(c)}` : `<b class="ok">+20 máximo</b>`}
-        <button class="btn sm alt" onclick="openGive(${it.id})">Equipar</button><button class="scrap102" onclick="melt(${it.id})">Derreter</button></div>
-        ${!canUp && it.up < 20 ? `<div class="warn">Requer Ferraria nível ${upNeed(it)}.</div>` : ""}</div>`; }).join("");
+    if (!list.length) return h + `<div class="card muted">${S.items.length?"Nenhuma peça corresponde à seleção.":"Forje itens na Ferraria ou vença batalhas para obter peças."}</div>`+cards104([],hero72);
+    return h+cards104(list,hero72);
+
+
+
+
   });
 }
 function openGive(itemId) { rememberBag102();const p=S.items.find(i=>i.id===itemId);if(p&&fitsHero(p,"heir"))return openAdv("herdeiro");
@@ -6613,7 +6613,14 @@ const itemsOpen = () => castleLvl() >= 4;
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
-const NEWS = [{
+const NEWS = [{ 
+ v:104,t:"A oficina dos heróis",
+ l:[["chest","Arsenal","Toque numa peça para comparar atributos e ver o traje no herói."],
+ ["hammer","Ferraria","Compare os modelos Alvorada e Vigília antes de encomendar."],
+ ["hero62","Heróis","Escolha um espaço de equipamento para abrir as peças compatíveis."],
+ ["tower","Muralhas","Pedra em relevo, estacas mais grossas e portões recuados."],
+ ["m_geloe","Recursos","Novas silhuetas para os materiais das ilhas."]]
+},{
  v:103,t:"Ofícios e fortificações",
  l:[["army62","Quartel","Procure as torres e o escudo de espadas."],
  ["hammer","Ferraria","A chaminé e a fornalha acesa marcam a oficina."],
@@ -10680,24 +10687,28 @@ upgradeItem = function (id) {
   toast(`${itemName(it)}!${it.up % 5 === 0 ? " Bônus novo liberado!" : ""}`, "hammer"); sfx(it.up % 5 === 0 ? "win" : "build"); changed();
 };
 function upCost39(it) { const u = (it.up || 0) + 1, k = (1 + it.rar * .45) * (u<=5?.75+.05*u:u<=10?1:1+.12*(u-10)); return { ouro: Math.round(120 * u * k), pedra: Math.round(90 * u * k), ...(u > 10 ? { madeira: Math.round(80 * u * k) } : {}) }; }
-melt = (function (m0) { return function (id, ok) { if(!ok)rememberBag102(); const r=m0.apply(this,arguments);if(ok)backBag102();return r; }; })(melt);
+melt = (function (m0) { return function (id, ok) { if(!ok&&modalTitle()!=="COMPARAR PEÇAS")rememberBag102(); const r=m0.apply(this,arguments);if(ok)backBag102();return r; }; })(melt);
 const powerOf = s => Math.round(s.atk * 3 + s.hp * .5 + s.def * 4 + s.crit * 2);
 const statsWith=(h,slot,itemId)=>{const hero=S.heroes[h],orig=hero.eq;try{hero.eq={...orig};if(itemId==null)delete hero.eq[slot];else hero.eq[slot]=itemId;return heroStats(h)}finally{if(orig===undefined)delete hero.eq;else hero.eq=orig}};
-openEquip = function (hero, slot) {if(!S.heroes[hero]||!slot51(hero,slot))return fail("Peça incompatível.");
-  if (!itemsOpen()) return fail("Os itens liberam no Castelo nível 4.");
-  openModal(`${shortName(hero)} · ${slot51(hero,slot)}`, () => {
-    const h0 = S.heroes[hero]; h0.eq = h0.eq || {};
-    const cur = h0.eq[slot], base = heroStats(hero), list = S.items.filter(i => i.slot === slot && fitsHero(i, hero)).sort((a, b) => Number(b.id===cur)-Number(a.id===cur)||b.rar - a.rar || (b.up || 0) - (a.up || 0));
-    const diff = (a, b, k, suf) => { const d = b[k] - a[k]; return `<td>${a[k]}${suf || ""}</td><td>${b[k]}${suf || ""}</td><td style="color:${d > 0 ? "#2a9a3a" : d < 0 ? "#d03a3a" : "#888"}">${d > 0 ? "🟢 +" : d < 0 ? "🔴 " : ""}${d}${suf || ""}</td>`; };
-    return `<p class="muted" style="margin:0 0 8px">Só aparecem itens que <b>${shortName(hero)}</b> (${CLS[HERO_CLS[hero]] ? CLS[HERO_CLS[hero]].n : "herói"}) pode usar. Toque num item para comparar com o atual.</p>` +
-      (list.length ? list.map(it => { const o = itemOwner(it.id), st = statsWith(hero, slot, it.id), pw0 = powerOf(base), pw1 = powerOf(st);
-        return `<details class="card ${cur===it.id?"worn72":""}" ontoggle="compare46(this,'${hero}',${it.id})"><summary class="li" style="display:flex;gap:8px;align-items:center;cursor:pointer">${itemIcon(it)}<div class="g">${cur===it.id?'<b class="wear72">✓ EM USO</b>':""}<b class="rt${it.rar}">${itemName(it)}</b><div class="muted">${RARITY[it.rar]} · ${itemTxt(it)}${it.cset ? ` · <b style="color:${CLS_SET[it.cset].c}">${CLS_SET[it.cset].n}</b>` : ""}</div>${o && o !== hero ? `<div class="warn" style="margin:2px 0 0">⚠ Em uso por ${shortName(o)}</div>` : ""}</div><b style="color:${pw1 >= pw0 ? "#2a9a3a" : "#d03a3a"}">${pw1 >= pw0 ? "+" : ""}${pw1 - pw0}</b></summary>
-          ${'<div class="try46" style="display:flex;align-items:end;background:#182844;color:#ffe6ad;padding:8px;border-radius:8px"></div>'}<table class="cmp"><tr><th>Atributo</th><th>Atual</th><th>Novo</th><th>Diferença</th></tr><tr><td>Ataque</td>${diff(base, st, "atk")}</tr><tr><td>Defesa</td>${diff(base, st, "def")}</tr><tr><td>Vida</td>${diff(base, st, "hp")}</tr><tr><td>Crítico</td>${diff(base, st, "crit", "%")}</tr><tr><td><b>Poder</b></td>${diff({ p: pw0 }, { p: pw1 }, "p")}</tr></table>
-          ${cur === it.id ? `<button class="btn sm alt" onclick="unequip('${hero}','${slot}');openHero('${hero}')">Tirar</button>` : `<button class="btn sm green" onclick="equipAsk('${hero}',${it.id})">Equipar</button>`}</details>`; }).join("")
-        : `<div class="card muted">Nenhuma peça disponível para ${shortName(hero)}. ${hero!=="heir"&&CUR==="home"&&built("ferraria")?`<button class="btn sm" onclick="smith66('${hero}','${slot}')">Encomendar peça</button>`:""}${built("ferraria") ? "" : " Construa uma Ferraria (aba Militar) para forjar."}</div>`) +
-      `<button class="btn alt" onclick="openHero('${hero}')">Voltar</button>`;
-  });
+openEquip = function(hero,slot){
+ if(!S.heroes[hero]||!slot51(hero,slot))return fail("Peça incompatível.");
+ if(!itemsOpen())return fail("Os itens liberam no Castelo nível 4.");
+ openArsenal(slot,hero);
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function equipAsk(hero, itemId, ok) { const o = itemOwner(itemId); if (o && o !== hero && !ok) return askConfirm(`Este item está com <b>${shortName(o)}</b>. Transferir para <b>${shortName(hero)}</b>?`, `equipAsk('${hero}',${itemId},true)`); equip(hero, itemId); openHero(hero); }
 function equipBest(hero) {
   const h = S.heroes[hero]; h.eq = h.eq || {};
@@ -10784,11 +10795,11 @@ function unequipAll(hero) { const h = S.heroes[hero]; if (h) h.eq = {}; changed(
   const text=escHtml(label+" · "+(it?itemName(it)+" · "+RARITY[it.rar]:"Livre"));
   return `<button type="button" class="hslot ${it?"r"+it.rar:"empty102"}" onclick="openEquip('${id}','${sl}')" title="${text}" aria-label="${text}">${pic}${it?.up?`<i class="up">+${it.up}</i>`:""}<small>${label}</small></button>`
  }
- function improveHero102(id){
-  bag72(id);
-  const button=$("mbody").querySelector('button[onclick^="upgradeItem("]:enabled');
-  if(button){button.scrollIntoView({block:"center",inline:"nearest"});button.focus({preventScroll:true})}
- }
+
+
+
+
+
  function openHero(id){
   const h=HEROES[id];if(!h)return;
   openModal(h.n,()=>{
@@ -10816,11 +10827,11 @@ function unequipAll(hero) { const h = S.heroes[hero]; if (h) h.eq = {}; changed(
      </div>
      ${heroResting(id)?`<div class="wake102">Retorna em ${timer(o.rest)} <button class="btn sm gem" onclick="heroWake('${id}')">Recuperar ${icon("gems")} ${heroRestCost(id)}</button></div>`:""}
     </div>
-    <div class="equipment102">${sigCard(id)}<div>${items.length?"Melhor raridade · <b>"+RARITY[best]+"</b>":"Nenhuma peça equipada"}</div>
+    <div class="equipment102">${gearLook(id).held43?heldCard43(id):icon("sword")+" "+SIG[id][0]}<div>${items.length?"Melhor raridade · <b>"+RARITY[best]+"</b>":"Nenhuma peça equipada"}</div>
      <button class="remove102" onclick="unequipAll('${id}')" ${items.length?"":"disabled"}>Remover todos</button></div>
     <div class="heroInfo102">
       ${Object.keys(sets).map(s=>`<div class="set102"><b>${CLS_SET[s].n} · ${sets[s]}/${slots51(id).length}</b> ${bonusList51(id).map(([k,t])=>`<span>${sets[s]>=k?"✓ ":""}${k} peças · ${t}</span>`).join("")}</div>`).join("")}
-      <div class="origin102">${h.t} · ${role80(id)} · ${ISLE_NM(HERO_HOME[id]||"home")}</div>
+      <div class="origin102">Função · ${role80(id)}</div><details data-open102="lenda104"><summary style="cursor:pointer;padding:9px 0;font-weight:bold">Lenda de ${shortName(id)}</summary><div class="origin102">${h.t} · ${ISLE_NM(HERO_HOME[id]||"home")}</div><p>${SIG[id]?.[1]||h.t}</p></details>
       ${skills102(id)}${info99(id).replace("<details ",'<details data-open102="combat-'+id+'" ')}
     </div>${back}
    </section>`
@@ -13571,10 +13582,10 @@ function weaponKey46(it){
 }
 function wield46(p,it,u,v,a,cast=false,i=0){
  const {R,E,P,L}=p,f=family46(it),r=Math.min(6,it.rar||0);
- let h=7;for(const c of String(it.id||it.n))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
+ let h=7;for(const c of String(tipo104(it)?it.n:it.id||it.n))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
  const m=h%3,t=(h>>4)&3,I="#291a39",W="#fff8d9",G=["#ac7951","#efb277","#ffe697","#ffcd5c","#ffaf37","#ffdf73","#fff8af"][r],
  A=it.hue||(it.relic?"#3dfff3":({glacial:"#70ebff",brasa:"#ff572b",sombra:"#d46cff"})[it.set]||["#bdabb9","#7cdd91","#46caff","#b680ff","#ff763a","#ff509e","#4dfde4"][r]),
- B=hx(A,-.52),J="hsl("+((Number(it.id)||h)*137.508%360)+" 96% 69%)",D=hx(G,-.47),rich=r>=3||it.set||it.relic;
+ B=hx(A,-.52),J="hsl("+((tipo104(it)?h:Number(it.id)||h)*137.508%360)+" 96% 69%)",D=hx(G,-.47),rich=r>=3||it.set||it.relic;
  const c=Math.cos(a),s=Math.sin(a),xy=(x,y)=>[u+c*x-s*y,v+s*x+c*y],line=(x,y,b,d,k,n=1)=>L(...xy(x,y),...xy(b,d),k,n),poly=(k,...z)=>{const q=[];for(let i=0;i<z.length;i+=2)q.push(...xy(z[i],z[i+1]));P(k,...q)},orb=(x,y,b,k)=>{const [a,d]=xy(x,y);E(a,d,b,b,k)},gem=(x,y,b)=>{orb(x,y,b,I);orb(x,y,b-1,J);orb(x+.3,y-.6,0,W)};
  if(f==="arco"){
  const pull=cast&&i<4?12:4,z=10+m;
@@ -13974,7 +13985,7 @@ function medallion46(k){
  return finish()
 }
 const baseIcon46=iconCv,baseURL46=iconURL;
-function getIcon46(k){if(!icons46.has(k))icons46.set(k,icon47(k)||medallion46(k));return icons46.get(k)}
+function getIcon46(k){if(!icons46.has(k))icons46.set(k,gravar104(arsenal46.get(k)||{},icon47(k)||medallion46(k)));return icons46.get(k)}
 iconCv=k=>getIcon46(mapIco(k))||baseIcon46(k);
 iconURL=k=>{const z=mapIco(k);if(urls46.has(z))return urls46.get(z);const a=getIcon46(z);if(!a)return baseURL46(k);const url=a.toDataURL();urls46.set(z,url);return url};
 
@@ -14062,8 +14073,8 @@ function gearKey47(o){
  return key
 }
 function kit47(o){
- const {P,R,E,L,finish}=pen45(32,32),k=o.slot,cl=o.cls||({glacial:"cav",brasa:"gua",sombra:"lad"})[o.set]||"cav",r=o.rar||0,v=(o.id||1)%3;
- const I="#201a35",W="#fff6d9",G=r>2?"#ffca54":"#d99a5a",A=({glacial:"#75eeff",brasa:"#ff6432",sombra:"#cf72fc"})[o.set]|| (o.relic?"#6affd8":RAR_C[r]),B=({mag:"#6453bc",lad:"#8c406a",gua:"#47758a",arq:"#399570",cav:"#587bd5"})[cl],C=hx(B,.29),D=hx(B,-.51),H="#d6e4ff",J=stone47(o),magic=cl==="mag",soft=cl==="lad"||cl==="arq",heavy=cl==="gua";
+ const {P,R,E,L,finish}=pen45(32,32),k=o.slot,cl=o.cls||({glacial:"cav",brasa:"gua",sombra:"lad"})[o.set]||"cav",r=o.rar||0,v=tipo104(o)?(tipo104(o)==='Alvorada'?1:2):(o.id||1)%3;
+ const I="#201a35",W="#fff6d9",G=r>2?"#ffca54":"#d99a5a",A=({glacial:"#75eeff",brasa:"#ff6432",sombra:"#cf72fc"})[o.set]|| (o.relic?"#6affd8":RAR_C[r]),B=({mag:"#6453bc",lad:"#8c406a",gua:"#47758a",arq:"#399570",cav:"#587bd5"})[cl],C=hx(B,.29),D=hx(B,-.51),H="#d6e4ff",J=stone47(tipo104(o)?{...o,id:v}:o),magic=cl==="mag",soft=cl==="lad"||cl==="arq",heavy=cl==="gua";
  function gem(x,y,a=3){P(I,x-a-1,y,x,y-a-1,x+a+1,y,x,y+a+1);P(G,x-a,y,x,y-a,x+a,y,x,y+a);P(J,x-a+1,y,x,y-a+1,x+a-1,y,x,y+a-1);R(x-1,y-1,2,1,W)}
  function trim(x,y,a){R(x,y,a,3,D);R(x,y,a,1,G);for(let j=x+1;j<x+a-1;j+=4)R(j,y+1,2,1,W)}
  if(k==="elmo"){
@@ -17626,15 +17637,15 @@ p={x:Math.round(p.x),y:Math.round(p.y)};q={x:Math.round(q.x),y:Math.round(q.y)};
  if(width<=0)return;
  if(width>150||Math.abs(rise)>120||![width,rise,p.x,p.y].every(Number.isInteger))return paintWall71(c,p,q,l,lo,hi);
  const key=[chaveCasa101(),CUR,l,width,rise,lo,hi].join('/');
- const offset=35-Math.min(0,rise);
+ const offset=43-Math.min(0,rise);
  let tile=wallTiles71.get(key);
  if(!tile){
-   tile=canvas44(width+2,Math.abs(rise)+44);
-   paintWall71(tile.getContext('2d'),{x:0,y:offset},{x:width,y:offset+rise},l,lo,hi);
+   tile=canvas44(width+20,Math.abs(rise)+60);
+   paintWall71(tile.getContext('2d'),{x:10,y:offset},{x:10+width,y:offset+rise},l,lo,hi);
    if(wallTiles71.size>=64)wallTiles71.delete(wallTiles71.keys().next().value);
    wallTiles71.set(key,tile)
  }
- c.drawImage(tile,p.x,p.y-offset)
+ c.drawImage(tile,p.x-10,p.y-offset)
 }
 
 // A base segue os dois centros projetados, inclusive onde o relevo muda.
@@ -17649,38 +17660,87 @@ function cores103(l){
  sombra:["#20192c","#38203c","#644067","#894d7c","#c47dde","#f6bfff"]}[CUR];
  return ["#1c1328",real?"#363049":d,real?"#625974":m,real?"#968ca3":s,real?"#d1ccd4":h,real?"#ffc34b":g,...madeira]
 }
+const arcos104=new Map();
 function paintWall71(c,p,q,l,lo=0,hi=0){
- const w=q.x-p.x,dy=q.y-p.y;if(w<=0)return;
+ const w=q.x-p.x;if(w<=lo+hi)return;
  const [i,d,m,s,h,g,deep,brown,oak,light,tan,sun]=cores103(l);
- const frost=chaveCasa101(),up=dy<0,H=22+Math.min(4,l-1);
- const n=Math.max(1,Math.round(w/10));
- for(let x=lo;x<w-hi;x++){
-  const y=Math.round(p.y+x*dy/w);
-  function D(a,b,k){c.fillStyle=k;c.fillRect(p.x+x,y-a,1,b)}
-  const j=Math.floor(x*n/w),a=Math.min(7,Math.floor((x*n/w-j)*8)),u=up?7-a:a;
-  const peak=H+[0,3,5,7,6,5,3,1][u];
-  D(4,10,"#1e11284d");
-  D(peak,peak+4,i);
-  D(H-1,H-1,u===0?i:u===1||u===7?deep:u===2?light:u===3?oak:brown);
-  if((j&1)&&u===5)D(9,4,oak);
-  if(u>0&&u<7){
-   D(peak-1,peak-H+2,a<3?tan:a<5?light:oak);
-   D(peak-1,1,a<5?sun:tan)
-  }
-  const rail=H-4;
-  D(rail+2,7,i);D(rail+1,1,light);D(rail,3,up?brown:oak);
-  if(u===3){D(rail,2,deep);D(rail,1,l>=4?g:tan)}
-  D(6,9,i);D(6,2,u===0?m:s);D(6,1,u===0?d:h);
-  D(4,6,u===0||u===7?d:up?m:d);D(3,4,u===0?i:u===1?s:up?s:m);
-  if(l>=3)D(5,1,u===0?d:l>=5?g:h);
-  if(frost){
-   if(u>0&&u<7)D(peak-1,2,"#f4ffff");
-   D(rail+2,2,"#ebffff");
-   const z=rail-3-Math.round(3*Math.sin(Math.PI*x/w));
-   D(z,3,"#16373b");D(z,1,"#399466");
-   if(x%16<2){D(z,4,"#ca2444");D(z,1,"#ffe77d")}
+ const frost=chaveCasa101(),dir=q.y<p.y?-1:1,A=dir>0?p:q;
+ const start=dir>0?lo:hi,end=w-(dir>0?hi:lo),r=Math.abs(q.y-p.y)/w;
+ const H=21+Math.min(4,l-1),N=Math.max(1,Math.round((end-start)/10.7)),step=(end-start)/N;
+ // t percorre a encosta. A profundidade v corre no eixo transversal do chão.
+ const Y=(t,v)=>Math.round(A.y+t*r+v*.625);
+ function line(x,y,b,k){if(b>y){c.fillStyle=k;c.fillRect(A.x+dir*x,y,1,b-y)}}
+ function block(a,b,back,front,z,base,draw){
+  for(let x=a-front;x<=b-back;x++){
+   const u=Math.max(a,x+back),t=Math.min(b,x+front);
+   const top=Y(u,u-x)-z,edge=Y(t,t-x)-z;
+   const D=(y,n,k)=>line(x,y,y+n,k);
+   line(x,top,edge+z-base+1,i);
+   draw(D,top,edge,t,t===b?front-t+x:0,x)
   }
  }
+ // Sombra curta embaixo da sapata, com uma borda mais suave na grama.
+ for(let x=start-9;x<=end+11;x++){
+  const a=Math.max(start,x-8),b=Math.min(end,x+9),y=Y(b,b-x);
+  line(x,Y(a,a-x),y+5,'#21142c50');line(x,y+5,y+7,'#21142c27')
+ }
+ block(start,end,-8,8,8,0,(D,top,y,t,side,x)=>{
+  const seam=side?side===8:(t-start)%13===0;
+  const face=side?dir>0:dir<0;
+  D(top+1,y-top,side?s:h);
+  D(Math.max(top+1,y-4),Math.min(4,y-top-1),s);
+  if(!side)for(let v=5;v<=8;v++)if((x+v-start)%13===0)D(Y(x+v,v)-8,2,m);
+  D(y,1,seam?m:frost?'#f4ffff':h);
+  D(y+1,6,seam?d:face?s:m);
+  D(y+6,2,d);
+  if(!seam&&face)D(y+4,2,m);
+  if(l>=5&&!seam)D(y+1,1,g);
+  if(side===16||x===start-8)D(top,y+8-top,i)
+ });
+ // Viga traseira e tábuas do passadiço, atrás dos troncos apontados.
+ block(start,end,-5,4,H-2,7,(D,top,y,t,side,x)=>{
+  const u=x+5-start;
+  D(top+1,y-top-1,oak);
+  D(top+1,2,frost?'#f4ffff':tan);
+  D(top+3,1,light);
+  D(top+4,1,deep);
+  D(top+5,2,u%12===0?brown:light);
+  D(y+1,H-11,side===9?i:side?brown:deep)
+ });
+ for(let j=0;j<N;j++){
+  const a=start+Math.round(step*j),b=start+Math.round(step*(j+1)),mid=Math.round((a+b)/2);
+  const apex=Y(mid,0)-H-10-(j%3===1?1:0);
+  block(a,b,-2,4,H,7,(D,top,y,t,side,x)=>{
+   const cut=Math.max(0,Math.min(1,(x-a+4)/(mid-a+4),(b+2-x)/(b+2-mid)));
+   const edge=Math.round(top+(apex-top)*cut);
+   const u=t-a,n=b-t,lit=side?dir>0:dir<0;
+   const face=side?side===1?deep:side===2?brown:lit?oak:brown:
+    u===0?i:u===1?deep:n===1?deep:u===2?light:u===3||lit?oak:brown;
+   D(y,H-8,side===6?i:face);
+   if(u>2&&n>1&&!side&&(j+u)%4===0)D(y+7,4,lit?light:oak);
+   D(edge,y-edge+1,i);
+   if(cut>0){
+    const ridge=Math.round(apex+(Y(b,4)-H-apex)*Math.max(0,(x-mid+1)/Math.max(1,b-mid-3)));
+    const joint=Math.min(y,Math.max(ridge,edge+1));
+    D(edge+1,joint-edge-1,dir>0?oak:tan);
+    D(joint,y-joint,dir>0?tan:oak);
+    D(edge+1,frost?2:1,frost?'#f6ffff':sun)
+   }
+  })
+ }
+ // Travessa com face superior, ferragens e sombra sob a saliência.
+ block(start,end,4,6,H-2,H-8,(D,top,y,t,side,x)=>{
+  const u=Math.round((t-start)/step*8)%8;
+  D(top+1,y-top,frost?'#ebffff':light);
+  D(y+1,3,side?deep:dir>0?brown:oak);
+  if(!side&&u===4){D(y+1,3,deep);D(y+1,1,l>=4?g:tan)}
+  D(y+4,1,deep);
+  if(frost&&!side){
+   const z=y+4+Math.round(2*Math.sin(Math.PI*(t-start)/(end-start)));
+   D(z,3,'#16373b');D(z,1,'#399466');
+   if((t-start)%16<2){D(z,4,'#ca2444');D(z,1,'#ffe77d')}
+  }
+ })
 }
 // Torre de canto com base de pedra e bandeirola da região.
 function torre103(c,x,y,l,rev,gate){
@@ -17774,18 +17834,48 @@ function bastion67(c,p,b,preview=false){
   let t=Math.sign(x)*axis,q=iso(b.x+.5+(axis>0?t:0),b.y+.5+(axis<0?t:0));
   return p.y+(q.y-p.y)*Math.abs(x/64)
  }
- const H=26+Math.min(4,l-1);
- for(let x=-21;x<=21;x++){
-  const y=Math.round(base(x)),a=Math.abs(x),z=H+Math.round(8*(1-(a/21)**2)),u=a%6;
-  function R(v,n,k){c.fillStyle=k;c.fillRect(Math.round(p.x+x),y-v,1,n)}
-  R(z+1,z+5,i);R(z-4,z+4,u===0?i:u===1?deep:u===5?light:x<0?brown:oak);
-  R(z,5,u===0?d:x<0?s:m);R(z,1,snow?"#eefaff":h);
-  for(const v of [7,18]){
-   R(v,5,i); R(v-1,3,m);R(v-1,1,s);
-   if(u===3){R(v-2,2,d);R(v-2,1,g)}
+ const H=25+Math.min(4,l-1);
+ const ox=Math.round(p.x)-40,oy=Math.round(p.y)-84;
+ const key=[snow,CUR,l,axis,base(-21)-p.y,base(21)-p.y].join("/");
+ let tile=arcos104.get(key);
+ if(tile){c.drawImage(tile,ox,oy);return}
+ tile=canvas44(80,128);
+ const dest=c;
+ c=tile.getContext("2d");c.translate(-ox,-oy);
+ // A porta fica recuada sob o arco. O intradorso sombreia as folhas.
+ const arch=t=>H+Math.round(7*(1-(t/21)**2));
+ const floor=Array.from({length:43},(_,j)=>base((j-21)*axis));
+ const level=(t,v)=>Math.round(floor[t+21]+v*.625);
+ for(let x=-28;x<=28;x++){
+  const X=Math.round(p.x)+axis*x;
+  function D(y,n,k){if(n>0){c.fillStyle=k;c.fillRect(X,y,1,n)}}
+  const t=Math.min(21,x+7),b=Math.max(-21,x-7);
+  const ground=level(t,t-x),floorY=level(b,b-x);
+  D(floorY,ground-floorY+5,"#1c132854");
+  D(floorY-1,ground-floorY+2,i); D(floorY,ground-floorY,s);D(ground-1,1,h);
+  for(let v=1;v<=6;v++)if((x+v+5)%10===0&&x+v<=21&&x+v>=-21)D(level(x+v,v),1,m);
+  if(Math.abs(x)<=21){
+   const a=Math.abs(x),y=level(x,0),z=arch(x),u=a%6;
+   D(y-z,z+1,i);D(y-z+4,z-5,u===0?deep:u===1?brown:u===5?light:x<0?brown:oak);
+   for(const v of [7,18]){
+    D(y-v,5,i);D(y-v+1,3,m);D(y-v+1,1,s);
+    if(u===3){D(y-v+2,2,d);D(y-v+2,1,g)}
+   }
+   if(a<=1)D(y-z+4,z-4,i);
+   if(a>2&&a<=5){D(y-13,5,i);D(y-13,3,g);if(a===4)D(y-12,1,d)}
   }
-  if(a<=1)R(z-4,z+4,i);
-  if(a>2&&a<=5){R(13,4,i);R(13,3,g);if(a===4)R(12,1,d)}
+  if(Math.abs(x)>25)continue;
+  const front=Math.min(21,x+4),back=Math.max(-21,x-4);
+  const edge=level(front,front-x)-arch(front),top=level(back,back-x)-arch(back);
+  const seam=(front+21)%7===0;
+  D(top,edge-top+7,i);
+  D(top+1,edge-top-1,snow?"#eefaff":s);
+  for(let u=back;u<=front;u++)if((u+21)%7===0)D(level(u,u-x)-arch(u),1,m);
+  D(top+1,1,h);
+  if(seam)D(edge-2,3,m);
+  D(edge,1,seam?m:h);
+  D(edge+1,4,seam?d:axis>0?m:s);
+  D(edge+5,1,d)
  }
  const sign=axis===1?-1:1;
  for(const x of [sign*21,-sign*21])torre103(c,p.x+x,base(x),l,axis===1,true);
@@ -17793,7 +17883,9 @@ function bastion67(c,p,b,preview=false){
   const len=6-Math.abs(j);c.fillStyle=i;c.fillRect(Math.round(p.x)+j,Math.round(p.y)-H+1-len,1,2*len);
   if(len>1){c.fillStyle=j===0?sun:g;c.fillRect(Math.round(p.x)+j,Math.round(p.y)-H+2-len,1,2*len-2)}
  }
- if(snow)luzCasa101((x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)}).wreath(p.x,p.y-H,8)
+ if(snow)luzCasa101((x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)}).wreath(p.x,p.y-H,8);
+ if(arcos104.size>=64)arcos104.delete(arcos104.keys().next().value);
+ arcos104.set(key,tile);dest.drawImage(tile,ox,oy)
 }
 function wallPreview67(type,l,m){
  let key=["fort67",chaveCasa101(),CUR,type,l,m].join(".");if(SPR.has(key))return SPR.get(key);
@@ -18181,7 +18273,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "103";
+const BUILD_ID = "104";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -20136,26 +20228,113 @@ function trocarVis101(n){
   const label=Object.entries(c).map(([k,v])=>v+" "+(k==="gems"?"gemas":k)).join(", ");
   return `<div class="cost" role="img" aria-label="Custo de ${label}"><strong>Custo</strong>${costHtml(c)}</div>`
  }
- function smithOrder102(b,F,ids,slots,level,cost,it){
-  const choice=(k,n,rows)=>`<label>${n}<select id="smith102_${k}" onchange="forge66.${k}=${k==="rar"||k==="alt"?"+":""}this.value;renderUI();$('smith102_${k}')?.focus({preventScroll:true})">
-   ${rows.map(([v,t])=>`<option value="${v}" ${F[k]===v?"selected":""}>${t}</option>`).join("")}
-  </select></label>`;
-  const reason=level>b.lvl?"Requer Ferraria Nv. "+level:!canPay(cost)?"Recursos insuficientes":"";
-  return `<section class="smithOrder102" aria-label="Encomenda">
-   <div class="smithPreview102" aria-live="polite" aria-atomic="true">
-    <div class="smithItem102">${itemIcon(it)}<div><small>${RARITY[it.rar]} · Ferraria Nv. ${b.lvl}</small><strong>${it.n}</strong></div></div>
-    <div class="smithStats102">${itemTxt(it)}${it.cset?"<br><b>"+CLS_SET[it.cls].n+"</b>":""}</div>
-    ${smithCost102(cost)}
-   </div>
-   <div class="smithForm102"><div class="smithFields102">
-    ${choice("hero","Herói",ids.map(h=>[h,shortName(h)]))}
-    ${choice("slot","Peça",slots.map(s=>[s,slot51(F.hero,s)]))}
-    ${choice("rar","Raridade",RARITY.map((r,i)=>[i,r+" · Nv. "+plans66[i][0]]))}
-    ${choice("alt","Modelo",[[0,"Alvorada · Ataque"],[1,"Vigília · Proteção"]])}
-   </div>
-   <button class="btn green" ${reason?"disabled":""} onclick="quote66(${b.id})">${reason||icon("hammer")+" Encomendar peça"}</button></div>
-  </section>`
- }
+// Oficina, inventário e prova. O dono é determinado pelas mesmas regras do combate.
+function dono104(it){
+ const h=wearer102(it)||it.forHero||candidates51(it)[0]
+ return h==="heir"||HEROES[h]?h:""
+}
+const nome104=h=>h==="heir"?heroName():h?shortName(h):"Sem vínculo"
+function rosto104(h){
+ if(!h)return ""
+ return h==="heir"?icon("crown"):unitThumb("x",h)
+}
+function tipo104(it){return it.n?.includes("da Alvorada")?"Alvorada":it.n?.includes("da Vigília")?"Vigília":""}
+function resumo104(it){
+ const stats=[["atk","ATQ"],["def","DEF"],["hp","Vida"],["crit","Crít."]]
+ return stats.map(([k,n])=>{const v=k==="crit"?it.crit:iv(it,k);return v?`<span>+${v}${k==="crit"?"%":""} ${n}</span>`:""}).join("")
+}
+function ficha104(it){
+ const h=dono104(it),used=wearer102(it),nm=escHtml(itemName(it)),rar=RARITY[it.rar],model=tipo104(it)
+ return `<button type="button" class="tile104 ${used?'worn104':''}" style="--tone:${RAR_C[it.rar]}" onclick="prova104(${it.id})" aria-label="${nm} · ${rar} · ${escHtml(nome104(h))}${used?' · Em uso':''}" title="${nm}">
+ <span class="med104">${icon(itemIcoKey(it))}<small>+${it.up||0}</small>${used?'<em>✓ Em uso</em>':''}</span>
+ <b>${escHtml(model||it.n.split(" · ")[0].split(/ (?:do|da|dos|das|de) /)[0])}</b><small>${model?ITEM_SLOTS[it.slot].n+" · ":""}${rar}</small>
+ <span class="owner104">${rosto104(h)}${escHtml(nome104(h))}</span></button>`
+}
+function cards104(list,hero){
+ const back=hero?`<button class="btn sm alt" onclick="openHero('${hero}')">‹ ${shortName(hero)}</button>`:""
+ const smith=hero&&built("ferraria")&&CUR==="home"?`<button class="btn sm" onclick="smith66('${hero}','${arsTab==="todos"?"arma":arsTab}')">${icon("hammer")} Encomendar</button>`:""
+ return `<div class="rack104">${list.map(ficha104).join("")}</div>${hero?'<div class="row links104">'+back+smith+'</div>':''}`
+}
+function improveHero102(id){
+ bag72(id)
+ const a=S.items.filter(i=>fitsHero(i,id)&&(i.up||0)<20).sort((a,b)=>Number(wearer102(b)===id)-Number(wearer102(a)===id)||b.rar-a.rar)
+ const it=a.find(i=>maxLvl("ferraria")>=upNeed(i)&&canPay(upCost39(i)))||a[0]
+ if(it)prova104(it.id)
+}
+function tryLook104(h,it){
+ const eq={...heroEq(h)};if(it)eq[it.slot]=it.id
+ const sprite=doll45(h,0,0,{eq})
+ return '<img alt="" src="'+sprite.toDataURL()+'">'
+}
+function prova104(id){
+ const it=S.items.find(i=>i.id===id);if(!it)return
+ rememberBag102()
+ const h=dono104(it),can=h&&h!=="heir"&&S.heroes[h]&&fitsHero(it,h),look=can?tryLook104(h,it):""
+ openModal("Comparar peças",()=>{
+ const owned=wearer102(it),curId=h==="heir"?S.rpg?.eq?.[it.slot]:heroEq(h)[it.slot]
+ const cur=S.items.find(i=>i.id===curId),same=cur===it,up=(it.up||0)<20
+ const cost=upCost39(it),level=maxLvl("ferraria"),ok=level>=upNeed(it)
+ const base=can?heroStats(h):null,next=can?statsWith(h,it.slot,it.id):null
+ const cell=(title,pic,gear)=>`<div class="before104"><strong>${title}</strong><div class="doll104">${pic}${gear?itemIcon(gear):""}</div><div><b>${gear?escHtml(itemName(gear)):"Sem equipamento"}</b><small>${gear?RARITY[gear.rar]:"Traje base"}</small></div></div>`
+ const compare=can&&!same?`<div class="two104">${cell("Em uso",tryLook104(h),cur)}${cell("Nova peça",look,it)}</div>`:cell(owned?"Em uso":"Peça selecionada",rosto104(h),it)
+ const state=can?`<div class="changes104">${[["atk","Ataque"],["def","Defesa"],["hp","Vida"],["crit","Crítico"],["spd","Velocidade"]].map(([k,n])=>{const a=base[k],b=next[k],d=Math.round((b-a)*100)/100,s=k==="crit"?"%":""
+ return !Number.isFinite(d)||k==="spd"&&!d?"":`<span>${n}<b>${a}${s}${d?' → '+b+s:''}</b>${!same?'<i class="'+(d>0?'plus104':d<0?'minus104':'')+'">'+(d>0?'+':'')+(d||'—')+'</i>':''}</span>`}).join("")}</div>`:""
+ const equip=h==="heir"?`<button class="btn green" onclick="openAdv('herdeiro')">Casa Valmont</button>`:!can?'<span>Recrute o herói compatível.</span>':!itemsOpen()?'<span>Libera no Castelo 4.</span>':same?`<button class="btn alt" onclick="unequip('${h}','${it.slot}');openHero('${h}')">Tirar peça</button>`:`<button class="btn green" onclick="equipAsk('${h}',${id})">Equipar</button>`
+ const set=SETS[it.set]?.n||CLS_SET[it.cset]?.n||""
+ return `<section class="fit104"><div class="heading104"><button class="btn alt sm" onclick="backBag102()">‹ Inventário</button><b>${escHtml(nome104(h))} · ${ITEM_SLOTS[it.slot].n}</b></div>
+ <div class="work104"><div>${compare}${state}</div>
+ <div class="action104"><div class="props104">${resumo104(it)}</div>${set?'<small>'+set+'</small>':''}
+ ${equip}<div class="pay104">${up?bagCost102(cost)+`<button class="btn sm" ${ok&&canPay(cost)?"":"disabled"} onclick="upgrade104(${id})">${ok?"Aprimorar para +"+((it.up||0)+1):"Requer Ferraria Nv. "+upNeed(it)}</button>`:'<b>Aprimoramento máximo +20</b>'}</div>
+ <details data-open102="melt104"><summary>Outras ações</summary><button class="danger104" onclick="melt(${id})">Derreter peça</button></details></div></div></section>`
+ })
+}
+function upgrade104(id){
+ const it=S.items.find(i=>i.id===id);if(!it)return
+ const before=it.up||0;upgradeItem(id)
+ if(it.up>before){const back=nav102.bag;prova104(id);nav102.bag=back}
+}
+function smithOrder102(b,F,ids,slots,level,cost,it){
+ const choice=(k,n,rows)=>`<label>${n}<select aria-label="${n}" id="smith102_${k}" onchange="forge66.${k}=${k==="rar"?"+":""}this.value;renderUI();$('smith102_${k}')?.focus({preventScroll:true})">
+ ${rows.map(([v,t])=>`<option value="${v}" ${F[k]===v?"selected":""}>${t}</option>`).join("")}</select></label>`
+ const reason=level>b.lvl?"Requer Ferraria Nv. "+level:!canPay(cost)?"Recursos insuficientes":""
+ const options=[0,1].map(i=>{
+ const item=recipe66(F.hero,F.slot,F.rar,i).it,sel=F.alt===i
+ return `<button type="button" class="pattern104" aria-pressed="${sel}" data-model="${i}" title="${item.n}" onclick="forge66.alt=${i};renderUI();$('mbody').querySelector('[data-model=&quot;${i}&quot;]')?.focus({preventScroll:true})">
+ <b>${i?"Vigília":"Alvorada"}</b>${itemIcon(item)}
+ <small>${i?"Proteção":"Ataque"}</small><span class="props104">${resumo104(item)}</span></button>`}).join("")
+ const current=S.items.find(o=>o.id===heroEq(F.hero)[F.slot])
+ const delta=[["atk","ATQ"],["def","DEF"],["hp","Vida"],["crit","Crít."]].map(([k,n])=>{
+ const val=o=>!o?0:k==="crit"?(o.crit||0):iv(o,k),d=val(it)-val(current)
+ return d?`<span class="${d>0?"plus104":"minus104"}">${d>0?"+":""}${d}${k==="crit"?"%":""} ${n}</span>`:""}).join("")
+ return `<section class="bench104" aria-label="Encomenda">
+ <div class="recipe104"><div class="smithHero104">${rosto104(F.hero)}${choice("hero","Herói",ids.map(h=>[h,shortName(h)]))}</div>
+ ${choice("slot","Peça",slots.map(s=>[s,slot51(F.hero,s)]))}
+ ${choice("rar","Raridade",RARITY.map((r,i)=>[i,r+" · Nv. "+plans66[i][0]]))}</div>
+ <div class="models104" role="group" aria-label="Modelo">${options}</div>
+ <div class="checkout104" aria-live="polite"><b>${it.n}</b>${it.cset?'<small>'+CLS_SET[it.cls].n+'</small>':''}
+ ${smithCost102(cost)}<button class="btn green" ${reason?"disabled":""} onclick="quote66(${b.id})">${reason||icon("hammer")+" Encomendar peça"}</button></div>
+ ${current?`<div class="diff104">Em relação a ${escHtml(itemName(current))} <b>${delta||"Mesmos atributos"}</b><small>Só atributos das peças</small></div>`:""}</section>`
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  function randomSmith102(b,c){
   const payOK=canPay(c);
   return `<section class="smithRandom102" aria-label="Forja aleatória">
@@ -20624,14 +20803,112 @@ function glifo103(key){
 function gravuras103(){
  const keys='army62 build62 map62 hero62 done48 war62 skill62 leave62 povos63 crew62 tab47_agua tab47_recursos tab47_vila tab47_militar tab47_defesa tab47_deco ouro comida madeira pedra gems energy star scroll sword hammer map castle chest shield helm sun moon user house flower leaf snow ship rain fog rainbow happy amulet tower mug armor book skull flame crown gift cart calendar perolas corais cristais obsidiana essencia gear portal time47 lock boots wheat battle crest coroa m_coral m_cmar m_minc m_geloe m_pbor m_mbrasa m_nmag m_pvulc m_pesp m_csomb m_reliq arena compass parcel103'.split(' ')
  for(const id of ISLE_IDS)for(const b of BASE4)keys.push('x_'+id+'_'+b)
- for(const k of keys){const icon=glifo103(k);if(icon){icons46.set(k,icon);urls46.delete(k)}}
+ for(const k of keys){const icon=recurso104(k)||glifo103(k);if(icon){icons46.set(k,icon);urls46.delete(k)}}
  for(const [k,v] of Object.entries({quest:'scroll',army:'army62',build:'build62',camp:'map62',hero:'hero62',rew:'gift',king:'castle',war:'arena',exp:'compass',shop:'cart',chest:'chest',ship:'ship',portal:'portal',arena:'arena',adv:'book',crew:'crew62'}))UIICO[k]=iconURL(v)
  return keys
 }
+// Silhuetas dos recursos ficam legíveis mesmo reduzidas a 16 pixels.
+function recurso104(k){
+ const {P,L,E,R,finish}=pen45(32,32),I="#1a1736",D="#344174",V="#84619a",G="#ffbc32",A="#ff4541",Y="#ffe68d",W="#ffffe1",B="#4b79df",T="#39e8ff",J="#dbffff",M="#147875",K="#62efa8",X="#bf67ff",N="#53362a"
+ function shine(x,y,c=W){L(x-3,y,x+3,y,c);L(x,y-3,x,y+3,c);R(x-1,y-1,3,3,c)}
+ function shard(x,y,h,w,a,b,d){
+ P(a,x-w,y+h,x-w,y+6,x,y,x+w,y+5,x+w-1,y+h-2,x,y+h+1)
+ P(b,x-w,y+6,x,y,x+1,y+6,x,y+h+1)
+ P(d,x,y,x+w,y+5,x+1,y+7,x-w,y+6)
+ L(x-w+1,y+7,x-w+1,y+h-2,d)
+ }
+ switch(k){
+ case 'cristais':
+ shard(7,11,15,5,D,B,T);shard(24,8,17,5,D,B,J);shard(15,2,26,6,B,T,J);shine(13,10);break
+ case 'm_geloe':
+ for(let i=0;i<6;i++){let a=i*Math.PI/3;const xy=(x,y)=>[16+x*Math.sin(a)+y*Math.cos(a),16+x*Math.cos(a)-y*Math.sin(a)]
+ L(16,16,...xy(13,0),B,5);L(16,16,...xy(13,0),J,3)
+ for(let d of [-1,1])L(...xy(7,0),...xy(11,d*4),T,3)}
+ E(16,16,6,6,D);E(16,15,4,4,T);shine(16,15);break
+ case 'm_minc':
+ P("#324664",2,20,7,10,18,5,27,10,30,23,17,28,6,26);P("#7e91c3",3,21,9,10,21,6,15,19)
+ P(J,3,15,7,6,19,3,26,6,29,12,24,11,23,18,20,11,12,13,9,21,7,14);L(8,7,19,4,W,3)
+ L(16,21,24,18,T,3);L(13,25,20,23,T,2);break
+ case 'm_pbor':
+ E(16,25,10,3,D);P(D,6,19,8,10,17,2,25,7,26,14,21,22,10,22)
+ P(M,7,18,9,10,17,3,24,7,21,16,16,20);P(K,8,16,11,8,17,3,21,5,17,10)
+ L(11,15,18,8,J,2);L(18,8,17,16,J,2);L(17,16,22,11,J,2);R(11,24,10,2,T);break
+ case 'x_gelo_ouro':
+ P("#984f27",5,5,16,2,27,5,26,20,16,30,6,20);P(Y,5,5,16,2,27,5,25,18,16,27,7,18);P(D,8,7,16,5,24,7,23,17,16,24,9,17)
+ P(J,9,17,15,9,18,14,20,11,23,17);P(T,16,16,22,16,16,22);break
+ case 'x_gelo_madeira':
+ P("#21486c",3,24,10,15,6,15,16,2,26,15,22,15,29,25);R(13,22,6,7,N)
+ for(let i=0;i<3;i++){let y=3+i*6,w=6+i*3;P(M,16,y,16+w,y+10,16-w,y+10);P(J,16,y-1,16+w,y+7,16+w/2,y+6,15,y+9,12,y+5,16-w,y+7)}break
+ case 'x_mares_madeira':
+ for(let i of [0,10]){L(8+i,26,12+i,6,M,8);L(7+i,26,11+i,5,K,5);for(let j of [0,9,18])L(8+i-j*.21,5+j,15+i-j*.21,7+j,Y,2)}
+ P("#00814d",18,16,22,8,30,3,27,12);L(18,16,28,6,"#b2ff71",2);break
+ case 'corais':
+ for(const [x,y,color] of [[10,14,'#228db9'],[21,14,'#0f9593'],[15,6,'#d65997']]){
+ P(I,x-8,y,x,y-4,x+8,y,x+7,y+7,x,y+15,x-7,y+7)
+ P(color,x-7,y,x,y-3,x+7,y,x+5,y+7,x,y+13,x-5,y+7)
+ P('#ff9ccc',x-5,y,x,y-3,x+6,y,x,y+6)
+ L(x-5,y+5,x,y+11,J,2);L(x,y+11,x+5,y+5,J,2)
+ }shine(13,6);break
+ case 'x_sombra_ouro':
+ P(I,2,15,10,5,16,2,24,5,30,15,24,26,16,30,9,26)
+ P('#bb70fc',3,15,16,3,29,15,16,29)
+ P('#361851',6,15,16,5,26,15,16,26)
+ E(16,15,8,8,Y);E(19,13,7,7,'#361851');shine(21,11);break
+ case 'm_cmar':
+ P(M,2,16,9,10,16,13,23,10,30,16,24,25,10,25);L(5,17,14,21,T,3);L(14,21,25,16,J,3)
+ P(D,16,2,24,11,16,19,8,10);P(T,16,3,22,10,16,17,10,10);P(J,16,3,16,14,10,10);shine(14,8);break
+ case 'x_lava_pedra':
+ for(let [x,y] of [[7,13],[23,9],[15,4]]){P(I,x-5,y,x+5,y,x+5,24,x,28,x-5,25);P("#665867",x-5,y,x,y+2,x,26,x-5,24);P("#a99da4",x-5,y,x,y-3,x+5,y,x,y+3)}
+ break
+ case 'obsidiana':
+ P("#291c46",4,21,7,12,25,2,23,14,28,11,24,25,13,29);P("#543579",4,21,7,12,25,2,14,15,11,27)
+ P(X,6,18,7,11,25,2,13,11);L(13,16,19,9,"#e4c6ff",2);L(15,25,24,17,V,2);break
+ case 'm_mbrasa':
+ P("#702333",2,17,11,4,23,6,30,19,20,28,6,25);P(I,4,16,11,5,17,7,14,11,18,14,6,21);P(D,7,23,17,17,22,25,16,28)
+ P(I,21,20,17,10,23,7,29,18);L(19,6,15,14,A,4);L(6,23,24,12,G,3);L(18,15,22,25,Y,2);shine(15,16);break
+ case 'm_pvulc':
+ for(let [x,y,w] of [[11,20,9],[22,23,7],[18,11,8]]){E(x,y,w,6,I);E(x,y-2,w-1,5,"#975c60");E(x-2,y-3,3,2,N);R(x+2,y-5,2,2,Y);R(x+3,y-2,3,2,"#432636")}break
+ case 'x_lava_comida':
+ P("#b42127",3,26,11,22,16,7,23,6,28,13,23,23,14,28);P(A,5,26,14,20,18,8,24,8,25,16,17,24);L(21,11,17,20,Y,2)
+ P(M,14,10,19,4,25,5,29,10,22,8);L(20,6,16,3,K,3);break
+ case 'x_lava_madeira':
+ L(6,26,22,9,I,10);L(5,25,21,9,"#78403d",5);L(16,16,11,5,I,6);L(20,13,27,16,I,5);L(6,26,13,17,A,3);L(13,17,11,8,G,2);L(13,17,21,8,A,2);R(21,6,4,3,Y);break
+ case 'x_sombra_madeira':
+ L(6,24,21,9,I,9);L(8,23,20,10,V,5);L(12,14,10,7,I,4);L(21,10,26,6,X,4);L(18,15,26,17,I,4)
+ E(8,23,6,6,I);E(8,23,4,4,X);E(8,23,2,2,I);P(K,14,15,16,7,23,3,22,10);break
+ case 'm_pesp':
+ E(16,24,11,4,"#53377e");E(16,21,10,4,X);P(I,5,13,16,3,27,13,16,23);P(K,7,13,16,5,25,13,16,21);E(16,13,5,5,M);R(15,9,2,8,I);shine(11,9);break
+ case 'm_csomb':
+ P(I,4,16,12,5,24,2,29,8,22,9,18,15,21,21,29,23,20,29,11,27)
+ P(V,4,16,12,5,23,2,14,10,10,16,13,26);P(X,8,16,14,9,21,7,16,15,21,23,14,23);shine(23,14,"#facaff");break
+ default:return null
+ }
+ return finish()
+}
+// O motivo também identifica a silhueta da peça em miniatura.
+function gravar104(it,cv){
+ const model=tipo104(it)
+ if(!model||!cv)return cv
+ const {P,L,E,R,c,finish}=pen45(40,40),day=model==="Alvorada"
+ c.imageSmoothingEnabled=false
+ if(day){
+  for(const x of [3,10,17]){P("#9c3821",x,19,x+1,3,x+8,12,x+7,22);P("#ffad2e",x+1,4,x+6,13,x+3,17);L(x+1,4,x+2,12,"#fffaab",2)}
+  c.drawImage(cv,5,4,34,34)
+  L(3,26,9,20,"#f69e24",2);L(5,28,8,25,"#fff0ab")
+ }else{
+  P("#18214c",2,11,19,4,37,11,33,29,19,38,6,29);P("#5de3ff",4,12,19,6,35,12,31,27,19,36,8,27)
+  P("#334a95",7,13,19,9,32,13,29,26,19,33,10,26);L(5,12,19,7,"#deffff",2)
+  c.drawImage(cv,4,1,32,32)
+  R(17,32,5,3,"#caffff")
+ }
+ return finish()
+}
+
 const chaves103=gravuras103();
 
 
 
+{let css104=document.createElement("style");css104.textContent="/* A bancada de Aurenhal */\nhtml body #modal #mbody:has(>.bagTabs102){display:block!important}\nhtml body #modal #mbody .bagBar102{margin:2px 0 5px!important}\n.rack104,.fit104,.bench104,.links104{font:14px/1.2 \"Segoe UI\",sans-serif;color:#382936}\n.rack104{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:2px 1px 8px}\n.rack104 button.tile104,.bench104 button.pattern104{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;overflow:hidden;color:#2e2432;cursor:pointer;text-align:center;background:#fff6dc;border:1px solid #cfb687;border-radius:10px;font:inherit;box-shadow:0 2px #c8a673;padding:0}\n.rack104 button.tile104:hover,.bench104 button.pattern104:hover{border-color:#377969;box-shadow:0 2px #378170}\n.rack104 .tile104.worn104{border:1px solid #1b775c;background:#edffe6;box-shadow:0 2px #276a51}\n.med104{height:66px;background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--tone) 47%,#233343),transparent 82%),linear-gradient(155deg,#163442,#253454 66%,#142b42);display:grid;place-items:center;position:relative;border-bottom:3px solid var(--tone)}\n.med104 img,.before104 img,.pattern104 img,.smithHero104 img,.owner104 img{image-rendering:pixelated;object-fit:contain}\n#modal #mbody .med104 img{width:54px!important;height:54px!important;filter:drop-shadow(0 3px 0 #15122e94)}\n.med104 small,.med104 em{position:absolute;bottom:3px;font:bold 12px \"Segoe UI\",sans-serif;color:white;text-shadow:0 1px 2px black}\n.med104 small{right:4px;padding:1px 3px;background:#18142eb0;border-radius:4px}\n.med104 em{top:0;left:0;bottom:auto;background:#08704e;border-radius:0 0 7px 0;padding:2px 5px;font-size:11px}\n.rack104 .tile104>b{font:bold 15px Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 5px 1px}\n.rack104 .tile104>small{color:#754822;font-weight:600;font-size:12px;padding:1px 2px}\n.owner104,.smithHero104,.heading104,.links104{display:flex;align-items:center;gap:6px;justify-content:center}\n.owner104{height:30px;font-size:13px;font-weight:700;color:#135552;margin-top:auto}\n#modal #mbody .owner104 img{width:26px!important;height:26px!important;object-fit:contain}\n.heading104{justify-content:space-between;margin-bottom:8px}\n.work104,.two104,.models104,.recipe104{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}\n.before104{display:grid;align-items:center;background:#fffae9;border-radius:8px;grid-template-columns:auto 1fr;gap:4px 10px;padding:7px;min-width:0}\n.before104 strong{color:#514032;grid-column:1/-1}\n.before104 b,.before104 small{display:block;overflow-wrap:anywhere}\n.before104 small{color:#7c4b24}\n.two104 .before104:last-child{background:#e2f4da}\n.two104 .before104:last-child strong{color:#115444}\n.doll104{position:relative;width:85px;height:74px;display:grid;place-items:center}\n#modal #mbody .doll104>img{width:78px!important;height:72px!important;object-fit:contain}\n#modal #mbody .doll104 .slot{width:29px!important;height:29px!important;position:absolute;bottom:0;right:0}\n.changes104{display:grid;grid-template-columns:repeat(2,1fr);margin:8px auto;gap:5px}\n.changes104 span{display:grid;background:#e9d9b784;grid-template-columns:1fr auto;padding:5px 7px;border-radius:6px;font-size:13px}\n.changes104 b{grid-area:2/1/3/3;font-size:15px;color:#173450}\n.changes104 i{font-style:normal;font-weight:800}\n.plus104{color:#0a694b}.minus104{color:#a32229}\n.action104,.pay104,.checkout104{display:flex;flex-direction:column;gap:8px;min-width:0}\n.action104 .cost,.checkout104 .cost{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:4px 10px!important;color:#47352b!important;font:600 14px \"Segoe UI\",sans-serif!important;margin:0!important}\n.action104 .cost span,.checkout104 .cost span{white-space:nowrap}\n.pay104{padding:8px 0 12px;border-block:1px solid #c4a878;margin-top:5px}\n.props104{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 8px;font-weight:700;color:#193857}\n.props104 span{white-space:nowrap}\n.action104 summary{cursor:pointer;font-size:14px;padding:8px 0}\n.danger104{padding:8px 12px;cursor:pointer;background:none;color:#a42427;border:1px solid currentColor;border-radius:6px;font:bold 14px \"Segoe UI\",sans-serif}\n.bench104{display:grid;gap:9px;align-items:stretch}\n.recipe104{grid-template-columns:1.3fr 1fr 1.15fr;gap:8px}\n.smithHero104 label{flex:1}\n#modal #mbody .smithHero104 img{width:42px!important;height:46px!important;object-fit:contain}\n.bench104 label{min-width:0;display:grid;gap:3px;font-size:13px;color:#155556;font-weight:700}\nhtml body #modal #mbody .bench104 select{min-width:0!important;max-width:100%!important;width:100%!important;height:37px;padding:2px 3px!important;border-radius:6px;background:#fff8e6;color:#132f43;border:1px solid #947342;font:600 14px \"Segoe UI\",sans-serif!important}\n.bench104 button.pattern104{padding:8px 3px;gap:3px;align-items:center;justify-content:center;background:linear-gradient(#fff4dc,#ffe6ab);border:2px solid transparent}\n.bench104 button.pattern104:nth-child(2){background:linear-gradient(#f2f7fb,#cfebf5)}\n.bench104 button.pattern104[aria-pressed=true]{border-color:#096356;box-shadow:0 2px #08554d}\n.pattern104[aria-pressed=true]:before{content:'✓';position:absolute;left:0;top:0;background:#096356;color:white;font:bold 15px/1.3 sans-serif;width:21px;border-radius:0 0 7px 0}\n.pattern104>b{color:#843516;font:bold 18px Georgia}\n.pattern104:nth-child(2)>b{color:#214776}\n.pattern104 small{font-weight:bold;text-transform:uppercase;letter-spacing:1px;font-size:11px}\n#modal #mbody .pattern104 .slot{background:none!important;border:0!important;box-shadow:none!important;width:70px!important;height:70px!important}\n#modal #mbody .pattern104 .slot img{width:100%!important;height:100%!important;filter:drop-shadow(0 3px 1px #26133844)}\n.checkout104{justify-content:center;gap:6px}\n.checkout104>b{font:bold 18px/1.1 Georgia;color:#14394b}\n.diff104{font-size:13px;display:flex;gap:4px 9px;align-items:center;flex-wrap:wrap}\n.diff104 b{display:flex;gap:6px;flex-wrap:wrap}\n.diff104 small{font-size:12px}\n@media(min-width:621px){\n.work104{grid-template-columns:1.45fr 1fr;gap:12px}\n.two104 .before104{display:flex;text-align:center;flex-direction:column}\n.bench104{grid-template-columns:1.2fr 1fr;gap:8px 12px}\n.models104{grid-column:1;grid-row:1/3}\n.recipe104,.checkout104{grid-column:2}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\n.recipe104{grid-template-columns:.82fr .94fr 1.14fr;gap:5px}\n}\n@media(max-width:620px){\n.work104,.two104{grid-template-columns:1fr}\n.before104{grid-template-columns:74px 1fr}\n.before104 strong{grid-column:2}\n.doll104{grid-area:1/1/3/2;height:55px;width:70px}\n#modal #mbody .doll104>img{height:55px!important;width:60px!important}\n.props104{font-size:13px}\n}\n@media(max-width:500px){\n.rack104{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.rack104 .tile104>small{font-size:11px}\n.med104{height:59px}.med104 em{font-size:10px}\n#modal #mbody .med104 img{width:46px!important;height:46px!important}\n.recipe104{grid-template-columns:1fr 1fr 1.2fr;gap:5px}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important}\n}\n@media(max-height:440px) and (orientation:landscape){\nhtml body #modal #mbody .smithModes102{margin:0 0 5px!important}\nhtml body #modal #mbody .smithModes102 button{min-height:34px!important;padding:3px 4px!important}\n.bench104{grid-template-columns:1.1fr 1fr;gap:5px 9px}\n.models104{grid-column:1;grid-row:1/3;gap:5px}\n.recipe104,.checkout104{grid-column:2}\n.recipe104{grid-template-columns:.85fr .98fr 1.18fr;gap:4px}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important;height:32px}\n.checkout104{gap:3px}.checkout104>b{font-size:15px}\n#modal #mbody .checkout104 .btn{min-height:34px!important;padding:3px 4px!important}\n#modal #mbody .pattern104 .slot{width:58px!important;height:58px!important}\n.pattern104>b{font-size:15px}.pattern104 .props104{font-size:12px;gap:2px 5px}\n.bench104 button.pattern104{padding:4px 1px}\n.rack104{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.med104{height:50px}\n#modal #mbody .med104 img{width:44px!important;height:44px!important}\n.owner104{height:24px}.rack104 .tile104>small{font-size:11px}\n}\n@media(max-height:355px) and (orientation:landscape){\n#modal #mbody .pattern104 .slot{width:44px!important;height:44px!important}\n.checkout104>b{font-size:13px}.checkout104 small{display:none}\nhtml body #modal #mbody .checkout104 .cost{font-size:12px!important;gap:2px 3px!important}\n}\r\n";document.head.appendChild(css104)}
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
 safe("reparo", () => repairSave());
