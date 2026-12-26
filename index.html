@@ -6623,6 +6623,7 @@ setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
 const NEWS = [{ 
+ v:110,t:"Os guardiões da mata",l:[["map","Dez travessias","Vença os dez trechos da ilha para entrar na masmorra e na ruína. Os xamãs curam a matilha. Salte sobre as runas ou esquive."],["hero62","Poderes na floresta","Use o especial e a suprema do líder. Cada integrante mantém sua recarga."],["scroll","Três destinos","Resolva os selos do pergaminho. Enfrente o Vigia, conquiste o pátio ou procure os três baús secretos."]]},{
  v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
  v:108,t:"As cinco fronteiras",l:[["map","Ilhas redesenhadas","Amplie a vista para descobrir as novas florestas, geleiras, costas e trilhas. Toque na masmorra ou na ruína para explorar."],["hero62","Comando do trio","Novos controles de movimento, salto, ataque e esquiva com a arte das masmorras."]]},{
  v:107,t:"Além das muralhas",l:[["map","Cinco fronteiras","Ao atingir o Castelo 5, abra dez trechos por ilha para descobrir a masmorra e a ruína."],["hero62","Trio em ação","Escolha dois heróis para acompanhar a Casa Valmont. Toque nos retratos para trocar o controle durante a travessia."]]},{
@@ -9291,7 +9292,7 @@ function dgCss() {
 }
 function mkE(o) { return Object.assign({ x: 0, y: 0, r: 15, hp: 100, max: 100, atk: 10, def: 0, crit: 4, spd: 90, team: 1, face: 1, cd: 0, hit: 0, inv: 0, kx: 0, ky: 0, mv: 0, ph: Math.random() * 6, dead: false, spawn: 0, wind: 0 }, o); }
 function dgOpen(cfg) {
-const region107=dgById(cfg.id);if(region107&&!pass107(region107))return lobby107(region107.isle);
+const region107=dgById(cfg.id);if(region107&&!pass107(region107))return lobby107(region107.isle);if(region107&&!dgOk(region107))return fail(lock107(region107)||"Verifique os requisitos da ilha.");
 if(cfg.cat==="dg"&&(cfg.floor55||DUNG.includes(cfg))&&castleLvl()<5)return fail("Requer Castelo de Nova Aurenhal no nível 5.");DG.train88=null;if(!ready55())return need55();if(DUNG.includes(cfg)&&!dgOk(cfg))return fail("Conclua os requisitos em Campanha.");
 if(cfg.cat==="dg"&&DUNG.includes(cfg))return levels55(cfg);
 if(!DG.on)$("book55")?.remove();  if (DG.on) return; try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {}
@@ -9299,9 +9300,9 @@ if(!DG.on)$("book55")?.remove();  if (DG.on) return; try { closeModal(); } catch
   const el = document.createElement("div"); el.id = "dg";
   el.innerHTML = `<canvas></canvas><div id="dgTop"><div><div class="dgNm" id="dgNm"></div><div class="dgBar" style="width:190px"><i id="dgHp"></i></div><div class="dgPt" id="dgPt"></div></div><div style="flex:1"></div><div id="dgRm" style="font:9px var(--pf);margin-top:6px"></div><button class="dgX" id="dgX">SAIR</button></div>
 <div id="dgBoss" class="hidden"><div id="dgBn" style="margin-bottom:4px"></div><div class="dgBar"><i id="dgBh"></i></div></div><div id="dgSay" class="hidden"></div><div id="dgStk" class="hidden"><i></i></div>
-<div id="dgHelp">Mover: arraste do lado esquerdo · WASD/setas<br>Atacar: J ou Espaço · Golpe Real: K · Esquiva: L · Poção: H</div>
+<div id="dgHelp">Arraste à esquerda para se mover</div>
 <button class="dgB" id="dgA"><s></s><span>ATACAR</span></button><button class="dgB" id="dgS"><s></s><span>GOLPE</span></button><button class="dgB" id="dgD"><s></s><span>ESQUIVA</span></button><button class="dgB" id="dgP"><s></s><span id="dgPn">POÇÃO</span></button><div id="dgPan" class="hidden"></div>`;
-  document.body.appendChild(el);powers49();
+  document.body.appendChild(el);powers49();const style=document.createElement("style");style.textContent=paper110;el.append(style);
   Object.assign(DG, { on:true,boss:null,loseT:0,relic:null, cfg, el, cv: el.querySelector("canvas"), t: 0, lt: 0, xp: 0, kills: 0, keys: {}, stick: null, hold: false, end: false, paused: true, pot: 3, shield: 0, shake: 0, fx: [], txt: [], proj: [], chest: null, sayT: 0, pt: "" }); DG.stats80={evade:0,out:0,hurt:0,combo:0};DG.paid74=null;
   DG.cx = DG.cv.getContext("2d");
   const hs = heirStats();
@@ -9327,7 +9328,7 @@ if(!DG.on)$("book55")?.remove();  if (DG.on) return; try { closeModal(); } catch
   requestAnimationFrame(dgFrame);
 }
 function dgPanel(html, btns) {
-  const p = $("dgPan"); if (!p) return; if (!html) { p.classList.add("hidden"); p.innerHTML = ""; return; }
+  const p = $("dgPan"); if (!p) return;delete p.dataset.paper; if (!html) { p.classList.add("hidden"); p.innerHTML = ""; return; }
   p.innerHTML = `<div class="box">${html}<div class="row"></div></div>`; const row = p.querySelector(".row");
   (btns || []).forEach(([l, fn], i) => { const b = document.createElement("button"); b.className = "btn" + (i ? " alt" : " green"); b.innerHTML = l; b.onclick = fn; row.appendChild(b); });
   p.classList.remove("hidden");
@@ -9376,9 +9377,9 @@ function dgWave(n){
  for(let k=0;k<n;k++){const [x,y]=dgSpot();let j=m&&k%3===0?1+((m-1+Math.floor(k/3))%m):0;
  const elite=dgMob(j?mob64(j):f[Math.floor(Math.random()*f.length)],x*z88(),y*z88());if(DG.run53&&DG.cfg.floor55>=4&&k===0&&DG.ri>0){elite.elite89=true;elite.hp=elite.max=Math.round(elite.max*1.2)}}
 }
-function dgSpawnBoss() {
-  const c = DG.cfg, B0 = c.boss, b = dgFoeStats(), T = c.tier;
-  const e = mkE({ kind: "boss", boss: 1, team: 1, x: DGW - 210, y: DGH / 2, r: 26, hp: Math.round(b.hp * (B0.hp || (c.final ? 26 : 16))), atk: Math.round(b.atk * 1.5), def: 3 * T, crit: 6, spd: 82 + T * 5, look: B0.look, skey: "b" + c.id+(c.floor55||""), name: B0.n, cd: 1.5, pt: 2.4, pi: 0, pats: B0.pats || ["charge", "ring", "slam", "summon"], spawn: 2.5, sz: B0.sz || 1.55 });
+function dgSpawnBoss(extra110) {
+  const c = DG.cfg, B0 = extra110||c.boss, b = dgFoeStats(), T = c.tier;
+  const e = mkE({ kind: "boss", boss: 1, team: 1, x: DGW - 210, y: DGH / 2, r: 26, hp: Math.round(b.hp * (B0.hp || (c.final ? 26 : 16))), atk: Math.round(b.atk * 1.5), def: 3 * T, crit: 6, spd: 82 + T * 5, look: B0.look, skey: (extra110?"vigia":"b") + c.id+(c.floor55||""), name: B0.n, cd: 1.5, pt: 2.4, pi: 0, pats: B0.pats || ["charge", "ring", "slam", "summon"], spawn: 2.5, sz: B0.sz || 1.55 });
   e.max = e.hp; DG.ents.push(e); DG.boss = e; setTimeout(() => { if (DG.on&&DG.boss===e&&!DG.end) dgSay(e.name, B0.say || "Ninguém sai daqui vivo!"); }, 700);
 }
 function dgNear(e, team, maxD) { let b = null, bd = maxD || 1e9; for (const o of DG.ents) { if (o.team !== team || o.dead || o.spawn > 0) continue; const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; b = o; } } return b; }
@@ -9401,7 +9402,7 @@ function dgHit(a, t, m, noKb) {
 function dgDie(t) {
   t.hp = 0; t.dead = true; t.df = .45; const T = DG.cfg.tier;
   if (t.team === 1) { DG.kills++; DG.xp += t.boss ? (60+3*(DG.cfg.floor55||0))*T : (t.elite89?10:5)*T; for (let k = 0; k < 10; k++) DG.fx.push({ k: "sp", x: t.x, y: t.y - 16, vx: (Math.random() - .5) * 260, vy: -Math.random() * 220, t: .6, m: .6, c: DG.th.acc });
-    if (t.boss) { DG.shake = .7; DG.boss = null; DG.ents.forEach(o => { if (o.team === 1 && !o.dead) { o.hp = 0; o.dead = true; o.df = .45; } }); DG.proj = []; dgSay(t.name, DG.cfg.boss.die || "Não... impossível..."); } }
+    if (t.boss) { DG.shake = .7; DG.boss = null; DG.ents.forEach(o => { if (o.team === 1 && !o.dead) { o.hp = 0; o.dead = true; o.df = .45; } }); DG.proj = []; dgSay(t.name, t.side110?"O caminho está livre.":DG.cfg.boss.die || "Não... impossível..."); } }
   else if (t.kind === "pl") { DG.loseT = 1; }
   else dgSay(t.name, "Estou fora... continue sem mim!");
 }
@@ -9460,7 +9461,7 @@ function dgMobAI(e, dt) {if(e.ice64>DG.t){e.mv=0;return}if(e.role64)action64(e,d
 }
 function dgBossAI(e, dt) {if(DG.run53)field89(e);
   const P = DG.pl, T = dgNear(e, 0) || P, last53=DG.run53&&e.hp<e.max*.25, ph2 = e.hp < e.max / 2, tt = ph2 ? .6 : .85;
-  if (!e.ph2 && ph2) { e.ph2 = 1; dgSay(e.name, DG.cfg.boss.rage || "Agora chega de brincadeira!"); DG.shake = .4; }
+  if (!e.ph2 && ph2) { e.ph2 = 1; dgSay(e.name, e.side110?"Ainda guardo uma última força!":DG.cfg.boss.rage || "Agora chega de brincadeira!"); DG.shake = .4; }
 if(last53&&!e.rage53){e.rage53=true;dgSay(e.name,"Última fase! Fujam do círculo!");e.pt=.05;e.pi=0;e.pats=["ring",...e.pats]}
   if (e.charge > 0) { e.charge -= dt; e.x += e.cvx * dt; e.y += e.cvy * dt; e.mv = 1; DG.ents.forEach(o => { if (o.team === 0 && !o.dead && !e.chHit.has(o) && dist36(o, e) < o.r + e.r + 6) { e.chHit.add(o); dgHit(e, o, 1.4); } }); return; }
   if (e.tele) { e.tele.t -= dt; e.mv = 0; if (e.tele.t <= 0) { const k = e.tele; e.tele = null; dgBossDo(e, k, ph2); } return; }
@@ -9519,7 +9520,7 @@ if(DG.train88){practice88(P,dt,ml);return}
     return true; });
   // armadilhas
   DG.traps.forEach(t => { const ph = (DG.t + t.o) % 2.4; t.on = ph > 1.8; t.warn = ph > 1.2 && !t.on; if (t.on) DG.ents.forEach(e => { if (e.team === 0 && !e.dead && e.x > t.x && e.x < t.x + 40 && e.y > t.y && e.y < t.y + 40 && !(e.tcd > DG.t)) { e.tcd = DG.t + .65;trap53(e); dgHit({ atk: dgFoeStats().atk * 1.2, crit: 0 }, e, 1, true); } }); });
-find53(P);update89();
+find53(P);if(DG.paused)return;update89();
   // baú da relíquia
   if (!DG.run53?.secret && DG.chest && !DG.chest.open && dist36(P, DG.chest) < 46) dgOpenChest();
   // fim da sala
@@ -9528,7 +9529,7 @@ find53(P);update89();
     DG.cleared = true; DG.team.forEach(e => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); e.x = P.x - 40; e.y = P.y;bounds48(e); } });
     if (DG.relicRoom) { DG.chest = { x: 480*z88(), y: 300*z88(), open: false }; dgSay(DG.cfg.cat === "ru" ? "Jasmine" : P.name, "O caminho está livre. Abra o baú!"); }
     else if (DG.ri >= DG.cfg.rooms.length - 1) {const scene=DG.el;setTimeout(()=>{if(DG.on&&DG.el===scene)dgFinish(true)},900)}
-    else if(DG.run53?.secret)dgSay("Eco","Busque o brilho atrás das pedras a leste.");else dgSay(P.name, "Sala livre! Suba a escada iluminada ao fundo ↑");
+    else if(DG.run53?.secret)(DG.run53.active?claim110(DG.run53,DG.run53.active):dgSay("Eco","Três brilhos escondem tesouros. Aproxime-se ou saia pela escada ao norte."));else dgSay(P.name, "Sala livre! Suba a escada iluminada ao fundo ↑");
   }
   if(exit48() && P.y<=110*z88() && stair48(P) && !P.dead){advance53();return}
   if (DG.loseT > 0 && (DG.loseT -= dt) <= 0) dgFinish(false);
@@ -9562,7 +9563,7 @@ if(c.floor55){html+=grant55(c,rew)}
 if(DG.run53)html+=prize53(c);
       S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
     }
-if(c.replay90)DG.xp=Math.round(DG.xp*.5);    S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, (c.floor55&&c.replay90?9:25)*T); });
+html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
     sfx("win");
     html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${rewTxt(rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
     dgPanel(html, c.floor55?[[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
@@ -9593,7 +9594,7 @@ function dgDraw() {
   const T = DG.th;
   architecture49(c);floor53(c);if(DG.run53)trim53(c,DG.run53);drawExit48(c);if(DG.run53)inlay88(c);c.restore();
   DG.traps.forEach(t => {return pad53(c,t); c.fillStyle = t.on ? "rgba(255,80,60,.45)" : t.warn ? `rgba(255,80,60,${.15 + Math.sin(DG.t * 20) * .1})` : "rgba(0,0,0,.25)"; c.fillRect(t.x + 3, t.y + 3, 34, 34); c.fillStyle = t.on ? "#e8e8f0" : "#5a5466"; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = t.x + 8 + i * 12, y = t.y + 10 + j * 11; if (t.on) { c.beginPath(); c.moveTo(x - 4, y + 4); c.lineTo(x, y - 9); c.lineTo(x + 4, y + 4); c.fill(); } else c.fillRect(x - 2, y, 4, 3); } });
-  if (DG.chest) { const ch = DG.chest; c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(ch.x - 24, ch.y + 2, 48, 8); c.fillStyle = "#8a5428"; c.fillRect(ch.x - 22, ch.y - 24, 44, 26); c.fillStyle = ch.open ? "#3a2010" : "#a86a32"; c.fillRect(ch.x - 22, ch.y - (ch.open ? 40 : 34), 44, ch.open ? 8 : 12); c.fillStyle = "#ffd23f"; c.fillRect(ch.x - 4, ch.y - 22, 8, 8); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(ch.x - 22, ch.y - 24, 44, 26); if (!ch.open) { c.fillStyle = `rgba(255,230,120,${.3 + Math.sin(DG.t * 6) * .2})`; c.beginPath(); c.arc(ch.x, ch.y - 14, 34, 0, 7); c.fill(); } }
+  chests110(c)
   DG.ents.forEach(e => { const k = e.tele; if (!k) return; const a = .25 + Math.sin(DG.t * 18) * .1; c.fillStyle = `rgba(255,50,40,${a})`; c.strokeStyle = "rgba(255,60,50,.9)"; c.lineWidth = 2;
     if (k.k === "charge") { c.save(); c.translate(e.x, e.y); c.rotate(k.a); c.fillRect(0, -28, 300, 56); c.strokeRect(0, -28, 300, 56); c.restore(); }
     else if (k.k === "ring") { c.beginPath(); c.arc(e.x, e.y - 20, 50 + (1 - k.t) * 30, 0, 7); c.fill(); c.stroke(); }
@@ -15586,14 +15587,14 @@ const seals53=["Pena de Ferro","Concha da Névoa","Olho de Ulfgar","Brasa do Cen
 function room53(i,R){
  const a=DG.run53;if(!a)return;
  a.bridge=!i;a.hall=i===1;
- if(a.secret){DG.wq=[];DG.traps=[];a.cache={x:740,y:320}}
+ if(a.secret){DG.wq=[];DG.traps=[]}
  else if(!R.boss){
  const rows=i?[200,400]:[240,440];
  DG.traps=[...rows.flatMap((x,k)=>[260,360].map((y,j)=>({x,y,o:.94*(j+k)}))),{x:680,y:300,o:1.4}];
  if(i===1&&a.rush)DG.wq.push(2)
 if(i===1&&!a.secret)variant54(a);
  }
-expand88();
+expand88();room110(a,i);
  const map=DG.cfg.rooms.map((r,n)=>n<i?"◆":n===i&&!a.secret?"▣":"◇");
  if(a.secret||a.found)map.splice(1,0,a.secret?"★":"✦");
  $("dgRm").textContent=map.join("─")+"  "+(a.secret?"COFRE":R.boss?"FINAL":i?"GALERIA":"PONTE");
@@ -15613,19 +15614,19 @@ function limit53(e,r){
 function advance53(){
  const a=DG.run53;
  if(!a||DG.ri&&!a.secret)return dgRoom(DG.ri+1);
- if(a.secret){a.secret=false;return dgRoom(1)}
+ if(a.secret){a.secret=false;return dgRoom(2)}
  DG.paused=true;DG.hold=false;DG.stick=null;$("dgStk").classList.add("hidden");
- function go(secret,court=false){a.visited54=secret;a.route54=court?'pátio':'galeria';dgPanel();DG.paused=false;a.secret=secret;a.rush=!secret;dgRoom(1)}
- function routes(){dgPanel("<h3>Os três selos se abriram</h3><p>Escolha sua passagem.</p>",[["Câmara secreta",()=>go(true)],["Galeria",()=>go(false)],["Pátio aberto",()=>go(false,true)]])}
- if(DG.cfg.cat!=="dg"){routes();return}
- puzzle60(0,routes)
+ DG.keys={};puzzle60(0,route110)
+
+
+
 }
-function find53(p){
- const a=DG.run53;if(!a?.secret||a.found||p.dead)return;
- const d=dist36(p,a.cache);
- if(d<138)DG.chest=a.cache;
- if(d<46){a.found=a.cache.open=true;sfx("coin");DG.team.forEach(e=>e.hp=Math.min(e.max,e.hp+Math.ceil(e.max*.3)));dgSay("Tesouro",DG.cfg.floor55<15?"Vida restaurada em 30%. Bônus de 25% nos recursos deste nível!":"Vida restaurada em 30%. Vença o chefe para levar o amuleto!")}
-}
+
+
+
+
+
+
 function prize53(c){
  const a=DG.run53;if(!a.found&&S.rpg.done[c.id])return "";
  const it=makeItem("amuleto",a.found?2:1);
@@ -15672,10 +15673,10 @@ court54(c);
  }
  if(a.hall){pit(92,165,348,59);pit(586,165,282,59);pit(92,416,776,105)}
  if(a.hall||a.bridge)for(let y=165;y<224;y+=10){r(452,y,121,10,"#302639");r(452,y,121,6,"#72627b");r(452,y,121,1,gold)}
- if(a.secret&&!DG.chest){
- for(let x=711;x<775;x+=14){r(x,304+x%9,17,17,ink);r(x,301+x%9,14,12,"#675375")}
- glow44(c,739,302,25+7*Math.sin(DG.t*5),"#ffda7655");r(738,299,3,12,gold);r(734,303,11,3,gold)
- }
+
+
+
+
  c.restore()
 }
 
@@ -16233,7 +16234,7 @@ function enter55(id,n,selected){
 }
 function grant55(d,rew){if(DG.paid74===d)return "";DG.paid74=d;progress94(1);
  const first=d.floor55>count55(d);S.rpg.floors55||={};S.rpg.floors55[d.id]=Math.max(d.floor55,count55(d));
- if(d.floor55<15)for(let [k,v] of Object.entries(pay55(d,d.floor55)))rew[k]=Math.floor(v*(first?1:.25)*(DG.run53.found?1.25:1));
+ if(d.floor55<15)for(let [k,v] of Object.entries(pay55(d,d.floor55)))rew[k]=Math.floor(v*(first?1:.25));
  return (first&&d.floor55%5===0?"<p>"+jewel89(d.tier,d.floor55/5-1)+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"<br>Heróis › Casa Valmont · "+(powers57()[d.floor55/5-1]===d.tier?"Em uso":"Disponível para equipar")+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
 }
 function ready55(){return homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)&&!(S.tut?.on&&S.quest<battle76())}
@@ -16941,7 +16942,7 @@ function puzzle60(n,go,err=false){
  setTimeout(()=>{if(!DG.on||!b.isConnected)return;if(ok&&n===2)go(true);else puzzle60(ok?n+1:0,go,!ok)},750)
  }
  dgPanel("<h3>Nível "+lv+" · Selo "+(n+1)+" / 3</h3><p>"+(err?"Sequência reiniciada. ":"")+a.q+"</p>",opts.map((o,i)=>[o,()=>answer(o,i)]).concat(TEST?[["Pular enigmas · teste",()=>go(true)]]:[]));
- const buttons=[...$("dgPan").querySelectorAll("button")];buttons.forEach(b=>b.className="btn alt")
+ const buttons=[...$("dgPan").querySelectorAll("button")];buttons.forEach(b=>b.className="btn alt");dress110("seal")
 }
 function follow60(e,p,dt){
  const d=dist36(e,p),r=e.r||15,sign=e.slot%2?1:-1;
@@ -19060,7 +19061,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "109";
+const BUILD_ID = "110";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -20105,7 +20106,7 @@ function z88(){return DG.run53?Math.sqrt(3):1}
 function expand88(){
  const z=z88();for(const e of DG.ents){e.x*=z;e.y*=z;bounds48(e)}
  for(const t of DG.traps){t.x=(t.x+20)*z-20;t.y=(t.y+20)*z-20}
- if(DG.run53.secret)DG.run53.cache={x:740*z,y:320*z}
+
 }
 function inlay88(c){
  const hue=({home:"#ffd472",mares:"#47e5ce",gelo:"#98dcff",lava:"#ff804a",sombra:"#c495ff"})[DG.cfg.isle]||DG.th.acc;
@@ -20133,7 +20134,7 @@ function radar88(c){
  if(a.hall){c.fillRect(6,6,82,6);c.fillRect(6,31,82,10)}
  function dot(e,color,r){c.fillStyle=color;c.fillRect(Math.round(e.x/z88()/10)-r,Math.round(e.y/z88()/10)-10-r,2*r,2*r)}
  if(exit48()){c.fillStyle="#fff289";c.fillRect(48,1,7,12)}
- if(a.secret&&!a.found)dot(a.cache,"#ffe255",3);
+ if(a.secret)for(const b of a.vaults)if(b.visible&&!b.open)dot(b,"#ffe255",3)
  DG.ents.forEach(e=>{if(!e.dead&&e!==DG.pl)dot(e,e.team?"#fd4747":"#80eeff",e.boss?3:2)});
  dot(DG.pl,"#103827",4);dot(DG.pl,"#71ffae",3);c.restore()
 }
@@ -20466,7 +20467,7 @@ function arm99(id,k=0,apply=false){
 const traits99={aldric:"A carga protege a equipe por 1,5 s.",brom:"O escudo dura 5 s.",sylwen:"Cura 30% da vida de cada aliado vivo.",hilda:"Congela inimigos comuns por 1,3 s.",durgan:"Atordoa o alvo comum por 1 s.",grukk:"Recupera 10% da vida ao acertar.",corvin:"Recupera 5% da vida do grupo ao acertar.",vesper:"Golpe de 350% contra alvos abaixo de 35% de vida.",lyra:"A salva alcança um raio de 150.",orin:"Explosão de 170% de dano.",zarek:"Atinge também os inimigos próximos com 90% de dano."};
 function info99(id){
  const u=ultimate66[id];if(!u)return "";
- return '<details style="margin:8px 0"><summary style="cursor:pointer"><b>Combate · Masmorra e Trio Real</b></summary><p><b>Masmorra</b> · '+traits99[id]+' Recarga de 9 s.</p><div class="row"><span style="display:inline-block;width:34px">'+art66(id,3)+'</span><div><b>Trio · '+u[0]+' · 22 s</b><br>'+u[1]+'</div></div><p>O Trio usa atributos próprios para cada herói.</p></details>'
+ return '<details style="margin:8px 0"><summary style="cursor:pointer"><b>Combate · Masmorra, floresta e Trio Real</b></summary><p><b>Masmorra e floresta</b> · '+traits99[id]+' Recarga de 9 s.</p><div class="row"><span style="display:inline-block;width:34px">'+art66(id,3)+'</span><div><b>Floresta e Trio · '+u[0]+' · 22 s</b><br>'+u[1]+'</div></div><p>O Trio usa atributos próprios para cada herói.</p></details>'
 }
 function mark99(e,P){
  const foes=targets64().filter(x=>dist36(x,P)<=206);
@@ -21892,6 +21893,370 @@ function wildSprite108(id,spec,seed,snow){
  const v=finish();woods108.set(key,v);return v
 }
 
+// O tempo das recargas acompanha a simulação e fica em cada personagem.
+function skills110(r,p,ult,auto=false){
+ const k=ult?"super110":"skill110",id=p.id,h=id==="heir",kind=HSK[id]||"big"
+ if(!p.hp||p[k]>0||r.result||r.paused||r.lesson&&r.lesson.step<8)return
+ const alive=r.units.filter(o=>o.hp),close=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ const near=r.en.filter(e=>e.hp&&close(p,e)<(ult?235:h?155:p.range>100?270:112)).sort((a,b)=>close(p,a)-close(p,b))
+ const q=near[0],support=kind==="heal"||kind==="shield"
+ if(!support&&!q||kind==="heal"&&!alive.some(o=>o.hp<o.max)){
+  if(!auto)notice110(r,kind==="heal"?"Vida cheia":"Aproxime-se de um inimigo")
+  return
+ }
+ if(auto&&(!q||kind==="heal"&&!alive.some(o=>o.hp<o.max*.74)||kind==="shield"&&r.shield>0))return
+ const kit=h?r.kit110[2]:0,color=h?(kit&&ult?hues64[kit]:"#ffdc58"):ultimate66[id][2]
+ p[k]=h?(ult?kit?12-kit*.7:20:7):ult?22:9
+ if(q)p.dir=Math.sign(q.x-p.x)||p.dir
+ p.hit=.24
+ const targets=[],guard=t=>r.shield=Math.max(r.shield||0,t)
+ function heal(o,n){o.hp=Math.min(o.max,o.hp+Math.round(o.max*n))}
+ function hit(e,n,freeze=0,push=0){
+  if(!e.hp)return
+  targets.push(e);impact107(r,e,p.atk*n,Math.sign(e.x-p.x))
+  if(e.type!==3){
+   if(freeze){e.freeze=freeze;e.rush=e.wind=0}
+   e.x=Math.max(25,Math.min(r.len-25,e.x+push*Math.sign(e.x-p.x)))
+  }
+ }
+ if(h){
+  if(!ult||!kit){
+   if(ult)guard(2)
+   for(let e of near)hit(e,ult?2.7:2.2,0,ult?0:30)
+  }else{
+   for(let i=0;i<[0,3,4,5,6,6][kit];i++)hit(near[i%near.length],.69+.09*kit,kit===3?2:0)
+   if(kit===2)heal(p,.10)
+   if(kit===4||kit===5)for(let e of near)if(close(q,e)<140)hit(e,kit===4?1.8:e.type===3?3:10)
+  }
+ }else if(support){
+  if(kind==="heal")alive.forEach(o=>heal(o,ult?.35:.30))
+  else {guard(ult?6:5);if(ult)near.forEach(e=>hit(e,.7,0,76))}
+ }else if(!ult){
+  if(kind==="aoe"){
+   for(let e of r.en)if(close(q,e)<(id==="lyra"?150:120))hit(e,id==="orin"?1.7:1.5,id==="hilda"?1.3:0)
+  }else{
+   hit(q,id==="vesper"&&q.hp<q.max*.35?3.5:2.8,id==="durgan"?1:0)
+   if(id==="aldric")guard(1.5)
+   if(id==="grukk")heal(p,.10)
+   if(id==="corvin")alive.forEach(o=>heal(o,.05))
+   if(id==="zarek")for(let e of r.en)if(e!==q&&close(q,e)<110)hit(e,.9)
+  }
+ }else if(id==="vesper"){
+  const weak=near.reduce((a,b)=>a.hp<b.hp?a:b)
+  p.x=Math.min(r.len-20,Math.max(20,weak.x-25*p.dir));p.inv=.46;hit(weak,4.5)
+ }else{
+  if(id==="aldric")guard(4)
+  if(id==="corvin")alive.forEach(o=>heal(o,.18))
+  for(let e of near){
+   if(id==="grukk")heal(p,.06)
+   if(id==="lyra"){for(let i=0;i<3;i++)hit(e,1.04)}
+   else if(id!=="zarek"||close(q,e)<145)hit(e,id==="orin"||id==="zarek"?3.6:2.45,id==="hilda"?2.3:id==="durgan"?1.4:0)
+  }
+ }
+ if(!h)spell52(r,id,null,[...new Set(support?alive:targets)].map(o=>({x:o.x,y:-o.y})))
+ ;(r.flare110??=[]).push({t:r.t,x:p.x,y:p.y,color,w:ult?112:64})
+ if(!auto){notice110(r,h?(ult?(kit?skills64[kit-1]?.[2]?.[0]||"Relíquia":"Explosão Real"):"Golpe Real"):ult?ultimate66[id][0]:skill65[id]);if(r===run107)sfx("boom")}
+ return true
+}
+function notice110(r,s){r.announce=String(s);r.until=r.t+1.35}
+function updatePowers110(r){
+ const p=r.units[r.lead],h=p.id==="heir",k=binds60()
+ for(const [i,b] of (r.spells??=Array.from(r.node.querySelectorAll(".spell110"))).entries()){
+  const t=p[i?"super110":"skill110"]||0,n=t>0?Math.ceil(t):0
+  if(b.dataset.id!==p.id){
+   const label=h?(i?(r.kit110[2]?skills64[r.kit110[2]-1][2][0]:"Explosão Real"):"Golpe Real"):i?ultimate66[p.id][0]:skill65[p.id]
+   b.dataset.id=p.id;b.title=label;b.setAttribute("aria-label",label)
+   b.innerHTML=(h?'<img alt="" src="'+(i?glifo103('crown'):powerIcon49(1)).toDataURL()+'">':art66(p.id,i?3:2))+(i?"Suprema":"Especial")+"<i>"+escHtml(key60(i?k.r:k.k))+"</i><strong></strong>"
+   b.sec=-1
+  }
+  if(b.sec!==n){b.sec=n;b.querySelector('strong').textContent=n||""}
+  b.disabled=n>0||!!(r.lesson&&r.lesson.step<8)
+ }
+}
+const css110=`
+#trio107 .spell110 strong:not(:empty){position:absolute;inset:0;background:#110f26be;display:grid;place-items:center;font:bold 18px Georgia;border-radius:50%}
+#trio107 .pad108 .spell110{font-size:9px}
+#trio107 .pad108 .spell110:disabled{filter:saturate(.4);opacity:.88}
+@media(max-width:620px),(max-aspect-ratio:4/5){
+ #trio107 .pad108{--key:clamp(43px,13vw,55px);justify-content:space-between;gap:0}
+ #trio107 .pad108 [data-act=jump]{position:relative;right:auto;bottom:auto}
+ #trio107 .pad108 .spell110{position:absolute;right:0;bottom:calc(var(--key)*1.39)}
+ #trio107 .pad108 [data-act=skill]{right:calc(var(--key)*1.23)}
+ #trio107 .pad108 div{gap:7px}
+}
+@media(max-width:365px){#trio107 .pad108{left:9px;right:9px;--key:43px}}
+`
+
+const hints110=["Jasmine acompanha sua primeira travessia.","Uma segunda patrulha vigia a passagem.","Desvie das rajadas das criaturas voadoras.","Derrube os xamãs antes que curem a matilha.","Salte quando a runa no chão começar a pulsar.","Sentinelas absorvem o primeiro golpe. Use um especial.","Os xamãs agora convocam reforços.","Duas runas podem explodir em sequência.","Elites atacam em leque. Troque de líder para reagir.","O guardião desperta com metade da vida. Guarde a suprema."]
+const names110={home:"Xamã do carvalho",mares:"Oráculo de coral",gelo:"Arauto da geada",lava:"Bruxo da caldeira",sombra:"Tecelão do véu"}
+function grow110(r){
+ r.kit110=powers57().slice();r.runes=[];r.shield=0;r.nextRune=3
+ let n=r.n
+ for(let [i,e] of r.en.entries()){
+  if(n>=4&&e.type===1&&(i%3===1||!r.en.some(x=>x.mage))){e.mage=true;e.chant=2.2}
+  if(n>=6&&e.type===2)e.guard=true
+  e.hp=e.max=Math.round(e.max*(n===1?1:1.12+.048*n)*(e.mage?1.2:1))
+ }
+}
+function wildTick110(r,dt){
+ const p=r.units[r.lead],n=r.n,t=r.t
+ r.shield=Math.max(0,r.shield-dt)
+ for(const a of r.units)for(const k of ["skill110","super110"])a[k]=Math.max(0,(a[k]||0)-dt)
+ if(!p.hp||n<4)return
+ let active=false
+ for(let e of r.en){
+  if(!e.hp||Math.abs(e.x-p.x)>235||e.freeze>0)continue
+  active=true
+  if(e.mage){
+   e.chant-=dt
+   if(e.chant<=0){
+    e.chant=5
+    let ally=r.en.filter(b=>b!==e&&b.hp&&b.hp<b.max&&Math.abs(e.x-b.x)<182).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]
+    if(ally){ally.hp=Math.min(ally.max,ally.hp+Math.round(.18*ally.max));e.link=ally;e.linkT=t+.6}
+    if(n>=7&&!e.called){e.called=1;spawn110(r,e,40)}
+   }
+  }
+  if(e.type===3&&!e.fury&&e.hp<=e.max/2){
+   e.fury=true;e.speed*=1.3;e.atk*=1.18
+   spawn110(r,e,-89);spawn110(r,e,89);notice110(r,"Fúria · reforços nas laterais")
+  }
+ }
+ if(active&&n>=5&&t>=r.nextRune){
+  r.nextRune=t+5.7-.21*n
+  r.runes.push({x:p.x,at:t+1,w:40})
+  if(n>=8)r.runes.push({x:p.x+83*p.dir,at:t+1.43,w:37})
+ }
+ for(let z of r.runes)if(t>=z.at&&!z.used){
+  z.used=true
+  for(let a of r.units)if(a.hp&&a.y<31&&Math.abs(a.x-z.x)<z.w)impact107(r,a,(12+n*2.2)*r.power,1)
+ }
+ r.runes=r.runes.filter(z=>z.at+.4>t)
+}
+function spawn110(r,e,dx){
+ const hp=Math.round(e.max*(e.type===3?.11:.47))
+ r.en.push({type:0,hp,max:hp,x:Math.max(24,Math.min(r.len-24,e.x+dx)),y:0,dir:-1,speed:89,atk:e.atk*.71,wind:0,stun:.6,cd:.75,flash:0,blink:.5})
+}
+function sage110(id,f){
+ const key="mage"+id+f
+ if(art107.has(key))return art107.get(key)
+ const [D,B,M,A,H,W,L]=wild107[id][1],{P,E,R,L:line,finish}=pen45(48,48,"#100f20")
+ const y=f%2
+ P(M,17,23,29,22,33,35,29,41-y,23,35,17,40+y,12,34)
+ P(H,13,27,19,16,28,17,34,28,21,34);P(A,16,27,19,19,22,30,32,27,22,33)
+ E(23,19,11,10,B);E(25,20,9,8,"#0c1022")
+ R(21,19,3,4,W);R(29,19,3,4,W)
+ P(A,10,18,15,10,9,4,22,9,26,2,30,10,38,5,34,14,36,18)
+ line(14,15,23,12,H,2);line(23,12,34,15,W,2);E(25,12,3,4,L);R(24,9,2,3,W)
+ line(35,38,40,15+y,H,3);E(39,14+y,5,6,B);E(39,13+y,4,4,L);R(38,11+y,2,3,"#fff")
+ E(37,27,3,3,M);R(36,25,3,2,H)
+ const cv=finish();art107.set(key,cv);return cv
+}
+function canopy110(r,c,floor,w,h,cam,rect){
+ const [D,B,M,A,H,W,L]=wild107[r.id][1],n=r.n,t=r.t
+ const shade=c.createLinearGradient(0,0,0,floor)
+ shade.addColorStop(0,"#0c0c2e"+(35+n*14).toString(16));shade.addColorStop(1,"#11163312");c.fillStyle=shade;c.fillRect(0,0,w,floor)
+ for(let i=Math.floor(cam*.64/236)-1;i<=(cam*.64+w)/236+1;i++){
+  const x=i*236-Math.floor(cam*.64)+70,y=floor-87-(i+13)*17%32
+  if(i%2&&n<7)continue
+  c.globalAlpha=.82
+  for(let j=0;j<2;j++){
+   let X=x+j*88
+   for(let k=0;k<8;k++){let Y=y+k*16;rect(X,Y,23,15,D);rect(X+1,Y,19,13,B);rect(X+2,Y,3,12,M);rect(X,Y,21,2,A);rect(X+6,Y+3,2+k%7,2,M);rect(X+13,Y+6,4,3,D);if(k===5||k===1){rect(X-4,Y-2,31,6,D);rect(X-3,Y-3,29,2,H)}}
+   for(let k=0;k<3;k++){rect(X-4+k*2,y-5+k*5,30-4*k,4,k?B:H);rect(X+17-k*4,y-10+k*3,3,9,L)}
+   for(let k=0;k<6;k++){let Y=y-8-k*5,X1=X+(j?-1:1)*k*7;rect(X1,Y,23,11,B);rect(X1,Y,22,3,M)}
+   for(let s=0;s<3;s++){rect(X-3-s*2,floor-13+s*5,29+s*4,5,B);rect(X-3-s*2,floor-13+s*5,29+s*4,1,A)}
+   if(r.id==="home"||r.id==="sombra")for(let k=0;k<8;k++){let u=X+5+Math.round(Math.sin(k)*7);rect(u,y+k*6,4,9,A);rect(u+3,y+k*6,5,3,H)}
+   if(r.id==="gelo")for(let k=0;k<6;k++){rect(X+k*5-3,y-8,5,6,W);rect(X+k*5-3,y-4,2,3+(k*17)%19,H)}
+   if(r.id==="mares")for(let k=0;k<4;k++){let u=6+Math.sin(t*2+k)*3;rect(X+u+k*4,y-6-k*5,3,10,L);rect(X+u+k*4-3,y-6-k*5,6,3,W)}
+   if(r.id==="lava")for(let k=0;k<9;k++)rect(X+8+Math.round(Math.sin(k)*3),y+k*5,4,7,k%3?L:H)
+   rect(X+8,y+18,7,7,A);rect(X+10,y+19,3,5,W)
+   for(let k=0;k<5;k++)rect(X+k*5,y-8,3,5+(k*17+i*3+100)%26,k%2?M:A)
+  }
+  c.globalAlpha=1
+  for(let j=-3;j<=3;j++){let m=Math.abs(j),v=y-42+m*m*2;rect(x+51+j*6,v,10,15,D);rect(x+51+j*6,v,10,10,j?B:A);rect(x+52+j*6,v,9,2,H)}
+  const yy=y-24+Math.sin(t*2+i)*3
+  glow44(c,x+55,yy,28,L+"88")
+  for(let k=-6;k<=6;k++){let b=6-Math.abs(k);rect(x+55-b,yy+k,b*2,2,L);if(b>2)rect(x+57-b,yy+k,b*2-4,1,W)}
+ }
+ for(let j=0;j<6;j++){
+  const x=(j*171-Math.floor(cam*.8)+5000)%(w+190)-95
+  if(j%2&&h>420)for(let k=0;k<3;k++)c.drawImage(grove107(r.id,j+k),Math.round(x-90+k*52),-84+j*9,164,154)
+  if(j%2)for(let k=0;k<14;k++)rect(x+k*6,0,6,12+((k+j)*37%26),D+"88")
+  for(let k=0;k<4;k++)rect(x+8*k,0,2,13+(j+k)*13%49,B)
+ }
+}
+function runes110(r,c,floor,cam,rect){
+ for(let z of r.runes){
+  const t=z.at-r.t,x=z.x-cam
+  rect(x-z.w,floor-3,z.w*2,5,"#ff3843")
+  if(t>0){
+   rect(x-z.w,floor-5,2*z.w*(1-Math.min(1,t)),3,"#ffe9a1")
+   for(let j=-1;j<=1;j++)rect(x+j*z.w*.8,floor-11+Math.sin(t*20)*4,3,9,"#ff823c")
+  }else{
+   for(let j=-3;j<=3;j++){const a=(1+t/.4)*(48-Math.abs(j)*6);rect(x+j*10-4,floor-a,9,a,"#ed3254");rect(x+j*10-2,floor-a*.83,4,a*.83,"#ffd775")}
+  }
+ }
+}
+function showMagic110(r,c,w,floor,cam){
+ c.save();c.translate(-cam,floor)
+ magic52(c,{fx52:r.fx52},w,performance.now())
+ for(const u of r.units)if(u.hp&&r.shield>0){c.strokeStyle="#7beaff";c.lineWidth=2;c.beginPath();c.ellipse(u.x,-u.y-24,24,29,0,0,7);c.stroke()}
+ if(r.flare110){
+  r.flare110=r.flare110.filter(o=>r.t-o.t<.42)
+  for(let o of r.flare110){let q=(r.t-o.t)/.42;c.globalAlpha=1-q;c.strokeStyle=o.color;c.lineWidth=4;c.beginPath();c.ellipse(o.x,-o.y-16,12+q*o.w,15+22*q,0,0,7);c.stroke()}
+ }
+ c.restore()
+}
+
+// Os contratos vivem só na tentativa atual. O prêmio só é creditado em dgFinish.
+const cache110=[
+ ["Orvalho","Entregue uma poção.","Recupere 35% da vida do grupo."],
+ ["Âmbar","Derrote duas ondas de sentinelas.","Ganhe 20% a mais de ouro, madeira e pedra."],
+ ["Coroa","Vença o Guardião da Coroa.","Ganhe mais 35% de ouro, madeira e pedra."]
+]
+function route110(){
+ const a=DG.run53
+ const list=[["Galeria","Enfrente o Vigia entre armadilhas.","+35% de ouro, madeira e pedra","tower"],["Pátio aberto","Resista às ondas e atravesse oito armadilhas.","+50% de XP para o herdeiro e os heróis","army62"],["Câmara secreta","Procure três baús antes da sala final. Cada tesouro tem um preço.","Cura e até +55% de recursos básicos","chest"]]
+ dgPanel('<h3>Além dos três selos</h3><p>Escolha um caminho. Os bônus de recursos e XP exigem vitória no nível.</p>',list.map(([name,risk,prize,key],i)=>[
+  icon(key)+'<b>'+name+'</b><span>'+risk+'</span><em>'+prize+'</em>',()=>{
+   if(!DG.on||DG.run53!==a||a.path110||DG.ri)return
+   a.path110=name;a.route54=i===1?"pátio":i===0?"galeria":"cofre";a.secret=a.visited54=i===2
+   a.cash=0;a.rush=false
+   dgPanel();DG.paused=false;dgRoom(1)
+  }]))
+ dress110("routes")
+}
+function guardian110(secret){
+ const c=DG.cfg,base=c.boss,old=DG.boss
+ if(old)return
+ const x=DG.pl.x<500*z88()?716:240
+ const name=secret?"Guardião da Coroa":["Vigia das Asas","Vigia da Bruma","Vigia Glacial","Vigia das Cinzas","Vigia das Almas"][c.tier-1]
+ const def={...base,n:name,hp:(secret?7:5)+.25*c.floor55,sz:1.32,say:secret?"Meu tesouro ficará nesta cripta!":"Ninguém atravessa a galeria.",pats:secret?["ring","charge","summon","slam"]:["charge","ring","slam"]}
+ dgSpawnBoss(def)
+ const e=DG.boss;e.side110=true;e.x=x*z88();e.y=317*z88();bounds48(e)
+}
+function room110(a,i){
+ if(i!==1||!a.path110)return
+ if(a.secret){
+  const r=random107(DG.cfg.tier*313+DG.cfg.floor55*31)
+  a.vaults=[[288,304],[510,379],[726,269]].map(([x,y],i)=>({x:(x+r()*58-29)*z88(),y:(y+r()*28-14)*z88(),kind:(i+DG.cfg.floor55+DG.cfg.tier)%3}))
+ }else if(a.route54==="galeria"){DG.wq=[];guardian110(false)}
+}
+function claim110(a,b){
+ if(b.open)return
+ b.open=a.found=true;a.active=null;DG.cleared=true
+ if(b.kind===0)for(let u of DG.team)if(!u.dead)heal64(u,u.max*.35)
+ a.cash+=[0,.2,.35][b.kind]
+ sfx("coin")
+ dgSay(cache110[b.kind][0],["Vida restaurada.","+20% de recursos na vitória.","+35% de recursos na vitória."][b.kind]+" Baús abertos "+a.vaults.filter(o=>o.open).length+"/3.")
+}
+function find53(p){
+ const a=DG.run53;if(!a||p.dead||DG.end||DG.paused||!a.secret)return
+ if(a.active){if(DG.cleared)claim110(a,a.active);return}
+ if(!DG.cleared)return
+ for(let b of a.vaults){
+  if(b.open)continue
+  const d=dist36(b,p)
+  if(d>84)b.asked=false
+  if(d<123)b.visible=true
+  if(d>=50||b.asked)continue
+  b.asked=true;DG.paused=true;DG.hold=false;DG.keys={};DG.stick=null;$("dgStk").classList.add("hidden")
+  const [title,cost,prize]=cache110[b.kind],ok=b.kind!==0||DG.pot>0
+  function back(){dgPanel();DG.paused=false}
+  const opts=[["Continuar a busca",back]]
+  if(ok)opts.unshift([b.kind?"Enfrentar":"Usar uma poção",()=>{
+   if(!DG.on||DG.run53!==a||!DG.paused||a.active||b.open)return
+   back()
+   if(!b.kind){if(DG.pot>0){DG.pot--;claim110(a,b)}return}
+   DG.cleared=false;a.active=b
+   if(b.kind===2)guardian110(true)
+   else{DG.wq=[2,2+Math.floor(DG.cfg.floor55/5)];DG.wDelay=.25}
+  }])
+  dgPanel('<img class="vault110" src="'+loot110(b.kind,false).toDataURL()+'"><h3>Baú de '+title+'</h3><p>'+cost+' '+(ok?"":"Você está sem poções.")+'</p><b>'+prize+'</b>',opts)
+  dress110("coffer");return
+ }
+}
+function award110(rew){
+ const a=DG.run53
+ if(!a?.path110)return ""
+ const xp=a.route54==="pátio",boost=a.route54==="galeria"?.35:a.cash||0
+ for(const key of ["ouro","madeira","pedra"])if(rew[key])rew[key]=Math.round(rew[key]*(1+boost))
+ return "<p><b>"+a.path110+"</b> · "+(xp?"+50% de XP":boost?"+"+Math.round(boost*100)+"% de recursos básicos":"Travessia concluída")+"</p>"
+}
+function loot110(i,open){
+ const k="arca110"+i+open
+ if(art107.has(k))return art107.get(k)
+ const {R,P,E,L,finish}=pen45(48,44,"#110b21")
+ const [d,m,a,g]=[["#10434c","#128e87","#5cffdb","#b7faff"],["#56212b","#bb471c","#ffab25","#fff09a"],["#421c57","#8c3091","#fa71ff","#fff5be"]][i]
+ const ink="#231128",b="#6d3928",w="#fffbd4",gold="#ffc35d"
+ R(4,21,40,18,ink);R(6,22,36,14,d);R(6,24,34,9,m)
+ for(let x of [9,14,19,24,29,34]){R(x,24,1,9,d);R(x+1,24,1,8,a)}
+ for(let x of [5,37]){R(x,19,6,20,b);R(x,20,5,15,gold);R(x,20,2,12,w);R(x-1,34,7,4,gold);R(x,36,5,2,b)}
+ R(7,33,34,2,gold)
+ const y=open?3:10
+ P(d,4,y+11,5,y+4,10,y,38,y,43,y+5,44,y+11)
+ R(7,y+4,34,6,m);R(10,y+2,28,3,a);R(10,y+1,28,1,w)
+ for(let x of [8,35]){R(x,y+2,5,10,b);R(x,y+2,3,10,gold);R(x,y+3,2,4,w)}
+ R(4,y+10,40,3,gold);R(6,y+13,36,2,b)
+ if(open){R(6,16,36,6,d);for(let x=9;x<=40;x+=4){E(x,19+x%3,3,2,gold);R(x,17+x%3,2,2,w)}R(5,22,38,2,gold)}
+ if(i===2)for(let x of [15,24,33]){P(gold,x-4,y+3,x,y-5,x+4,y+3);R(x-1,y,2,2,w)}
+ const y1=open?27:22
+ for(const [r,c] of [[8,ink],[7,gold],[5,d],[4,a]])P(c,24,y1-r,24+r,y1,24,y1+r,24-r,y1)
+ R(22,y1-2,3,2,w);R(24,y1+1,2,2,g)
+ const cv=finish();art107.set(k,cv);return cv
+}
+function chests110(c){
+ const a=DG.run53
+ for(let b of a?.secret?a.vaults:DG.chest?[DG.chest]:[]){
+  const x=b.x,y=b.y,t=DG.t,i=b.kind??2
+  c.save();c.translate(x,y)
+  const hue=["#7cffe3","#ffbb37","#ea76ff"][i]
+  if(a?.secret&&!b.visible){
+   for(let j=0;j<6;j++){c.fillStyle=j%2?"#56485c":"#302941";c.fillRect(-25+j*8,-j*9%13,12,11)}
+   c.globalAlpha=.6+.36*Math.sin(t*3+x);glow44(c,0,-9,30,hue+"99")
+   c.fillStyle="#fff4b9";c.fillRect(-5,-10,11,2);c.fillRect(-1,-14,3,11)
+  }else{
+   c.fillStyle="#12051b88";c.beginPath();c.ellipse(0,0,32,7,0,0,7);c.fill()
+   glow44(c,0,-19,42,hue+"77");c.drawImage(loot110(i,!!b.open),-32,-52,64,59)
+   for(let j=0;j<5;j++){c.fillStyle=j%2?hue:"#fffbd2";c.fillRect(Math.sin(j*18+t)*24,-29-(j*16+20*t)%36,3,3)}
+  }
+  c.restore()
+ }
+}
+function dress110(k){
+ const p=$("dgPan");p.dataset.paper=k
+ if(k==='routes')p.querySelectorAll('button').forEach(b=>b.className='btn alt')
+ if(k==="seal"){
+  const box=p.firstElementChild
+  box.insertAdjacentHTML("afterbegin",'<div class="seal110">✦</div>')
+  box.querySelectorAll("button").forEach((b,i)=>b.dataset.letter="ABC"[i]||"»")
+ }
+}
+const paper110=`
+#dgPan[data-paper]{z-index:12;touch-action:pan-y;overscroll-behavior:contain;background:radial-gradient(ellipse,#19132669,#080516df);padding:8px;overflow:auto}
+#dgPan[data-paper] .box{isolation:isolate;position:relative;box-sizing:border-box;width:min(575px,90vw);overflow:visible;max-height:none;margin:auto;padding:30px 34px;color:#462314;border:none;border-radius:5% 3% 4% 2%;font:17px/1.28 Georgia,"Times New Roman",serif;text-align:center;background:radial-gradient(ellipse,#fff5ce 12%,#f6da98 69%,#be7838 100%);box-shadow:0 10px 26px #08041599,inset 0 0 24px #8d48176b;outline:1px solid #94542b80;outline-offset:-12px}
+#dgPan[data-paper] .box:before,#dgPan[data-paper] .box:after{content:"";position:absolute;height:18px;left:-2%;right:-2%;border:2px solid #613518;border-radius:5px;background:linear-gradient(90deg,#8a451a 1%,#f5b04e 1.2% 2.4%,transparent 2.6% 97.4%,#f5b04e 97.6% 98.8%,#8a451a 99%),linear-gradient(#c48039,#ffedaf 32%,#f7cc7f 63%,#975020);box-shadow:0 3px 4px #42191880}
+#dgPan[data-paper] .box:before{top:-5px}#dgPan[data-paper] .box:after{bottom:-5px}
+#dgPan[data-paper] h3{font:700 clamp(17px,3vw,24px) Georgia,serif;color:#75341a;letter-spacing:.5px;margin:3px 0 6px}
+#dgPan[data-paper] p{margin:6px 0 14px}
+#dgPan[data-paper=seal] p{font:italic 600 clamp(18px,3.3vw,24px)/1.23 Georgia,serif}
+#dgPan[data-paper] .row{justify-content:center;gap:7px;margin:6px 0}
+#dgPan[data-paper] button{touch-action:pan-y;font:700 16px Georgia,serif;white-space:normal;min-height:44px;flex:1;border:1px solid #8b4d24;border-radius:9px;padding:9px;box-shadow:0 2px #7e431f;text-shadow:none}
+#dgPan[data-paper] button.alt,#dgPan[data-paper=routes] button{color:#492316;background:linear-gradient(#fff5d0,#f2c986)}
+#dgPan[data-paper=seal] button:before{content:attr(data-letter);color:#fff1c5;background:#74352a;padding:2px 6px;border-radius:50%;margin-right:6px;font-size:13px}
+#dgPan[data-paper=seal] button.green{background:#23623d;color:white}
+#dgPan[data-paper=seal] button.red{background:#9b2720;color:white}
+#dgPan[data-paper=routes] button{display:flex;flex-direction:column;align-items:center;gap:5px}
+#dgPan[data-paper=routes] button img{width:38px!important;height:38px!important;image-rendering:pixelated}
+#dgPan[data-paper] button span,#dgPan[data-paper] button em{font:14px/1.2 "Segoe UI",sans-serif}
+#dgPan[data-paper] button em{color:#175030;font-weight:bold}
+#dgPan[data-paper] button:enabled:hover{outline:2px solid #a15b24;outline-offset:1px}
+#dgPan .seal110{display:inline-grid;place-items:center;background:radial-gradient(#bd462c,#781c16);font:bold 22px Georgia;width:34px;height:34px;color:#ffdf78;border-radius:50%;box-shadow:0 0 0 2px #9e3421,0 3px 0 3px #591828}
+#dgPan .vault110{width:74px;image-rendering:pixelated}
+@media(max-width:530px){#dgPan[data-paper] .row{flex-direction:column;align-items:stretch}#dgPan[data-paper] .box{padding:27px 21px}#dgPan[data-paper=routes] button{display:block}#dgPan[data-paper=routes] button img{float:left;margin:5px}#dgPan[data-paper=routes] button span,#dgPan[data-paper=routes] button em{display:block}}
+@media(max-height:450px){#dgPan[data-paper] .box{padding:22px 24px;font-size:15px}#dgPan .seal110{display:none}#dgPan[data-paper=seal] p{font-size:clamp(16px,5vh,21px)}#dgPan[data-paper] p{margin:3px 0 6px}#dgPan[data-paper=routes] button img{width:29px!important;height:29px!important}#dgPan[data-paper] button{padding:6px}}
+`
+
 const css108=`
 #trio107 .pad108{position:absolute;left:max(15px,var(--l76,0px),env(safe-area-inset-left));right:max(15px,var(--r76,0px),env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;--key:clamp(46px,min(8.3vw,16vh),68px)}
 #trio107 .pad108 div{display:flex;gap:10px;align-items:center;pointer-events:auto}
@@ -21933,7 +22298,7 @@ function pad108(r){
   }
   return `<button aria-label="${n}" data-act="${a}" style="--edge:${edge};--core:${core}"><img draggable="false" alt="" src="${cv.toDataURL()}">${i===undefined&&a!=="jump"?"":n}<i>${escHtml(key60(k))}</i></button>`
  }
- return '<div class="pad108"><div>'+key("left","Esquerda",b.a,"#ffdb79","#544071")+key("right","Direita",b.d,"#ffdb79","#544071")+'</div><div>'+key("dodge","Esquiva",b.l,"#89f8ff","#2465af",2)+key("jump","Pular",b.w,"#7affce","#16765d")+key("attack","Ataque",b.j,"#ff9965","#982936",0)+'</div></div>'
+ return '<div class="pad108"><div>'+key("left","Esquerda",b.a,"#ffdb79","#544071")+key("right","Direita",b.d,"#ffdb79","#544071")+'</div><div><button class="spell110" data-act="skill" style="--edge:#83f8ff;--core:#136aa6"></button><button class="spell110" data-act="super" style="--edge:#ffc252;--core:#853282"></button>'+key("dodge","Esquiva",b.l,"#89f8ff","#2465af",2)+key("jump","Pular",b.w,"#7affce","#16765d")+key("attack","Ataque",b.j,"#ff9965","#982936",0)+'</div></div>'
 }
 function slide108(r,e){
  if(!["left","right","wait"].includes(r.held.get(e.pointerId)))return
@@ -22012,7 +22377,7 @@ function grove107(id,n){
 }
 function progress107(id=CUR){return Math.max(0,Math.min(10,S.flags["trilha107_"+id]|0))}
 function pass107(d){
- return progress107(d.isle)===10||!!S.rpg.done[d.id]||!!(d.cat==="dg"&&count55(d)>0)||!!S.rpg.relic?.[d.id]
+ return progress107(d.isle)===10
 }
 function reason107(id){
  return castleLvl()<5?"Eleve o Castelo de Nova Aurenhal ao nível 5.":id!==CUR?"Viaje para "+ISLE_NM(id)+".":id!=="home"&&!isleLib(id)?"Liberte esta ilha na campanha.":""
@@ -23175,12 +23540,12 @@ function lobby107(id=CUR){
  openModal(wild107[id][0],()=>{
   const n=progress107(id),why=reason107(id),team=["heir",...choice107],m=wild107[id],q=level107
   const guide=`<div style="display:flex;justify-content:center;gap:3px;margin:7px 0">${Array.from({length:10},(_,i)=>`<button style="padding:5px 0;min-width:0;flex:1;font-size:13px;${i+1===q?"outline:2px solid #963918":""}" class="btn sm ${i<n?"green":i>n?"alt":""}" ${i>n?"disabled":""} onclick="level107=${i+1};last.modal=null;renderUI()">${i+1}</button>`).join("")}</div>`
-  let out=`<div class="card"><b>${ISLE_NM(id)} · ${n}/10</b>${guide}${why?'<div class="warn">'+why+'</div>':`<div class="muted">${m[3]} · ${m[2][q===10?3:q>=5?2:q>=3?1:0]}</div>`}</div>`
+  let out=`<div class="card"><b>${ISLE_NM(id)} · ${n}/10</b>${guide}${why?'<div class="warn">'+why+'</div>':`<div class="muted">${m[3]} · ${m[2][q===10?3:q>=5?2:q>=3?1:0]}<br>${hints110[q-1]}</div>`}</div>`
   if(why)return out
   out+=`<div class="card" style="text-align:center"><style>@media(max-height:450px){#modal button.pick107 img{height:36px!important;width:36px!important;display:inline!important;vertical-align:middle}#modal .pick107{padding:1px!important}}</style><b>Toque em quem vai controlar</b><div style="display:flex;justify-content:center;gap:5px;margin:6px 0">${team.map(h=>`<button class="pick107 btn sm ${leader107===h?"green":"alt"}" style="flex:1;padding:3px 0;min-width:0;height:auto!important;max-height:none!important" onclick="change107('${h}')"><img style="margin:auto;display:block;image-rendering:pixelated;width:52px!important;height:52px!important;max-height:none!important;object-fit:contain" src="${photo107(h)}">${name107(h)}</button>`).join("")}</div>
   ${[0,1].map(j=>`<select aria-label="Aliado ${j+1}" style="width:47%;margin:1%;padding:8px 1px;font:bold 14px Segoe UI;color:#422019;background:#fff5ce" onchange="change107(this.value,${j})">${available107().filter(h=>h!==choice107[1-j]).map(h=>`<option value="${h}" ${choice107[j]===h?"selected":""}>${HEROES[h].n}</option>`).join("")}</select>`).join("")}
   ${team.length===3?`<button class="btn green" onclick="start107('${id}')">${q<=n?"Repetir":"Iniciar"} trecho ${q}</button>`:'<div class="warn">Recrute dois heróis ou aguarde o retorno dos que estão fora.</div><button class="btn sm" onclick="openHeroes()">Heróis</button>'}
-  <p class="muted">${q===1&&newToWoods108()?"Jasmine vai ensinar a mover o trio, atacar, trocar de líder, pular e esquivar.":"Derrote os guardiões. Cada vitória inédita abre um trecho nas duas trilhas."}</p>
+  <p class="muted">${q===1&&newToWoods108()?"Jasmine vai ensinar a mover o trio, atacar, trocar de líder, pular e esquivar.":"Use Especial e Suprema. Cada integrante tem sua própria recarga. Derrote todos os guardiões para avançar."}</p>
   <button class="btn sm alt" onclick="focus107()">Ver a trilha na ilha</button></div>`
   return out
  })
@@ -23248,7 +23613,7 @@ function hint108(r){
  [],
  ["jump","Espinhos! Pule"+key("w")+" enquanto avança para a direita."],
  ["dodge","Viu o sinal amarelo? Esquive"+key("l")+" antes do golpe!"],
- ["attack","Ataque"+key("j")+"! Limpe a clareira para abrir as duas trilhas."],
+ ["attack","Use o especial"+key("k")+" ou a suprema"+key("r")+". Cada aliado tem sua própria recarga."],
  ["left","Ficou um guardião para trás. Volte à esquerda"+key("a")+" e ataque."],
  ["right","Avance à direita"+key("d")+". Falta pouco para liberar o primeiro trecho."]
  ][i]
@@ -23288,14 +23653,14 @@ function make107(id,n,team,lead){
   const st=h==="heir"?heirStats():heroStats(h),hp=Math.round(88+st.hp*.64)
   r.units.push({id:h,x:120-((i+3-team.indexOf(lead))%3)*42,y:0,vy:0,dir:1,cd:0,atk:Math.round(10+st.atk*.82),def:st.def,max:hp,hp,range:st.ranged?174:st.reach?66:51,inv:0,dash:0,hit:0,walk:0})
  }
- const groups=3+Math.floor(n/4)
+ const groups=n===1?3:4+Math.floor(n/3)
  for(let i=0;i<groups;i++){
-  const x=335+i*358+Math.floor(seed()*38),last=i===groups-1
-  let num=1+(n>=2&&i%2===0?1:0)+(n>=6&&i%2?1:0)+(n>=9&&last?1:0)
+  const x=335+i*390+Math.floor(seed()*38),last=i===groups-1
+  const num=n===1?1:1+(i%2===0||n>=4?1:0)+(n>=6&&(i%2||n>=9)?1:0)+(n>=8&&last?1:0)
   for(let k=0;k<num;k++){
    const type=last&&!k&&n===10?3:!k&&n>=5&&(i%2===0||last)?2:n>=3&&(k||i%2)?1:0
-   const hp=Math.round((55+12*n+1.31*n*n)*[1,.77,1.35,3.1][type]*power)
-   r.en.push({x:x+k*57,y:type===1?31:0,type,hp,max:hp,atk:Math.ceil((9+2.2*n)*power*(type===3?1.27:1)),dir:-1,cd:.1+k*.36,flash:0,wind:0,stun:0,speed:39+n*4+seed()*18})
+   const hp=Math.round((65+15*n+1.45*n*n)*[1,.77,1.35,3.1][type]*power)
+   r.en.push({x:x+k*57,y:type===1?31:0,type,hp,max:hp,atk:Math.ceil((10+2.65*n)*power*(type===3?1.27:1)),dir:-1,cd:.1+k*.36,flash:0,wind:0,stun:0,speed:39+n*4+seed()*18})
   }
   if(!last){
    let a=x+135+Math.floor(seed()*35)
@@ -23303,7 +23668,7 @@ function make107(id,n,team,lead){
    r.steps.push({x:a-54,w:102+Math.floor(seed()*23),y:42+Math.floor(seed()*19)})
   }
  }
- r.len=r.en.at(-1).x+140
+ r.len=r.en.at(-1).x+150;grow110(r)
  return r
 }
 function start107(id){
@@ -23341,10 +23706,11 @@ function pilot107(r,n){
 function impact107(r,p,d,dir){
  if(p.hp<=0||p.inv>0)return
  const foe=p.type!==undefined
+ if(!foe&&r.shield>0)d*=.5;if(foe&&p.guard){p.guard=false;if(d<p.max*.35)d*=.25}
  p.hp=Math.max(!foe&&r.lesson&&r.lesson.step<8?1:0,p.hp-Math.max(3,Math.round(d*(foe||r.units[r.lead]===p?1:.65)-(p.def||0)*.55)))
  if(foe&&!p.hp&&r.en.filter(e=>e.hp<=0).length%2===0){
   for(const a of r.units)if(a.hp>0){
-   a.hp=Math.min(a.max,a.hp+Math.ceil(a.max*.115))
+   a.hp=Math.min(a.max,a.hp+Math.ceil(a.max*(r.n<4?.09:.05)))
    r.fx.push({x:a.x,y:a.y+31,vx:0,vy:100,t:.32,col:"#69ff87"})
   }
  }
@@ -23360,7 +23726,7 @@ function sim107(r,dt){
  if(r.result||r.paused)return
  if(r.lesson&&train108(r))return
  const lesson=r.lesson?.step??99
- r.t+=dt
+ r.t+=dt;wildTick110(r,dt)
  let lead=r.units[r.lead],keys=r.keys
  const min=Math.min,max=Math.max,abs=Math.abs,alive=r.units.filter(p=>p.hp>0),foes=r.en.filter(p=>p.hp>0)
  const nearest=(p,a)=>a.reduce((s,q)=>!s||abs(q.x-p.x)<abs(s.x-p.x)?q:s,null)
@@ -23372,7 +23738,7 @@ function sim107(r,dt){
   if(!p.hp)continue
   for(const k of ["cd","hit","inv","dash"])p[k]=max(0,p[k]-dt)
   const own=p===lead,q=nearest(p,foes),dx=q.x-p.x,d=abs(dx),close=lesson>=2&&abs(lead.x-p.x)<176&&abs(q.x-lead.x)<208,follow=lead.x-lead.dir*(43+((i+3-r.lead)%3-1)*40)-p.x
-  let dir=own?+pressing("right")-pressing("left"):close&&d>p.range*.81?Math.sign(dx):close?0:abs(follow)>10?Math.sign(follow):0
+  if(!own&&lesson>=8&&close)skills110(r,p,false,true);let dir=own?+pressing("right")-pressing("left"):close&&d>p.range*.81?Math.sign(dx):close?0:abs(follow)>10?Math.sign(follow):0
   if(own&&lesson<8)dir=lesson===6?1:lesson===0||lesson===4?Math.max(dir,0):0
   if(!p.dash&&dir)p.dir=dir
   const jump=own?keys.jump:r.haz.some(h=>abs(h.x-p.x)<64&&dir*(h.x-p.x)>0)||lead.y>40&&abs(follow)>24
@@ -23407,7 +23773,7 @@ function sim107(r,dt){
  keys.jump=false
  for(const e of foes){
   if(e.hp<=0||lesson<2||lesson<8&&e!==r.en[0])continue
-  e.flash=max(0,e.flash-dt);e.cd=max(0,e.cd-dt);e.stun=max(0,e.stun-dt)
+  if(e.freeze>0){e.freeze-=dt;continue}e.flash=max(0,e.flash-dt);e.cd=max(0,e.cd-dt);e.stun=max(0,e.stun-dt)
   const q=nearest(e,alive),dx=q.x-e.x,d=abs(dx),type=e.type
   if(type===1)e.y=28+Math.sin(r.t*3+e.max)*(r.id==="mares"?13:7)
   if(e.blink>0)e.blink-=dt
@@ -23415,7 +23781,7 @@ function sim107(r,dt){
   if(e.wind>0){
    e.wind-=dt
    if(e.wind<=0){
-    if(type===1||type===3){fire107(r,e,e.aim,true);if(type===3){fire107(r,e,e.aim,true,.26);fire107(r,e,e.aim,true,-.26)}}
+    if(type===1||type===3){fire107(r,e,e.aim,true);if(type===3||r.n>=9){fire107(r,e,e.aim,true,.26);fire107(r,e,e.aim,true,-.26)}}
     if(type!==1){e.rush=[.115,0,.36,.38][type];e.stride=type===0?116:274}
     if(type===3){
      switch(r.id){
@@ -23426,7 +23792,7 @@ function sim107(r,dt){
       case "sombra":e.x=max(26,min(r.len-28,q.x+e.dir*74));e.dir*=-1;e.blink=.35;break
      }
     }
-    e.cd=1.6-.045*r.n;e.stun=.38
+    e.cd=1.57-.052*r.n-(e.fury?.25:0);e.stun=.38
    }
   }else if(e.rush>0){
    e.rush-=dt;e.x=min(r.len-22,max(18,e.x+e.dir*dt*e.stride))
@@ -23533,7 +23899,7 @@ function scene107(r){
  c.globalAlpha=1
  const haze=c.createLinearGradient(0,floor-110,0,floor)
  haze.addColorStop(0,"#ffffff00");haze.addColorStop(.73,"#ffeeb345");haze.addColorStop(1,D+"c7");c.fillStyle=haze;c.fillRect(0,floor-110,w,110)
- for(let j=0;j<64;j++){
+ canopy110(r,c,floor,w,h,cam,rect);for(let j=0;j<64;j++){
   const x=((j*127.41-Math.floor(cam*.52)+1800+Math.floor(t*6))%w),y=(j*j*17.23+j*33+Math.floor(t*(hot?-19:11))+20000)%floor
   rect(x,y,2,2,j%3?H:W)
  }
@@ -23562,7 +23928,7 @@ function scene107(r){
   for(let i=-a.w/2;i<a.w/2;i+=6)for(let j=0;j<5;j++)rect(a.x-cam+i+j*.5,floor-j*2,6-j,3,j>2?W:hot?L:"#ef4457")
   rect(a.x-cam-a.w/2,floor,a.w,4,"#ff5a30")
  }
- const gate=r.len-42-cam
+ runes110(r,c,floor,cam,rect);const gate=r.len-42-cam
  if(gate<w+100){const d=DUNG.find(d=>d.isle===id&&d.cat==="dg");if(r.n===10)c.drawImage(gate46(d).cv,gate-67,floor-102,134,134);else{rect(gate,floor-52,5,52,B);rect(gate-3,floor-50,26,13,"#ffbf52");rect(gate+4,floor-45,14,3,D);rect(gate+14,floor-48,3,9,D)}}
  function bar(p,x,y,size,col){
   rect(x-size/2-1,y-1,size+2,5,D);rect(x-size/2,y,size,3,"#4e233a");rect(x-size/2,y,Math.ceil(size*p.hp/p.max),3,col)
@@ -23574,8 +23940,8 @@ function scene107(r){
   if(x< -80||x>w+80)continue
   shade(x,size);c.save();c.translate(Math.round(x),Math.round(y));c.scale(e.dir,1)
   if(e.flash||e.blink>0)c.globalAlpha=.55
-  c.drawImage(beast107(id,e.type,Math.floor(t*6)%4),-Math.floor(size/2),-Math.floor(size*.9),size,size);c.restore()
-  bar(e,x,y-size*.9,32,"#ff6951")
+  c.drawImage(e.mage?sage110(id,Math.floor(t*6)%4):beast107(id,e.type,Math.floor(t*6)%4),-Math.floor(size/2),-Math.floor(size*.9),size,size);c.restore()
+  if(e.guard||e.freeze>0){c.strokeStyle=e.freeze>0?"#a8ffff":"#ffc15a";c.lineWidth=2;c.beginPath();c.ellipse(x,y-size*.45,size*.4,size*.48,0,0,7);c.stroke()}if(e.linkT>t){c.strokeStyle="#71ff9e";c.beginPath();c.moveTo(x,y-23);c.lineTo(e.link.x-cam,floor-e.link.y-23);c.stroke()}bar(e,x,y-size*.9,32,"#ff6951")
   if(e.wind>0){
    rect(x-1,y-size-10,3,7,"#fff174");rect(x-1,y-size-2,3,2,L)
    if(e.type!==1)rect(x,floor-2,e.dir*(e.type?108:43),3,"#ff4848")
@@ -23596,7 +23962,7 @@ function scene107(r){
  }
  for(let b of r.shots){rect(b.x-cam-4,floor-b.y-4,9,9,b.foe?"#ff3275":"#51cfff");rect(b.x-cam-2,floor-b.y-2,5,5,"#fffbb5")}
  for(let f of r.fx)rect(f.x-cam,floor-f.y,3,3,f.col)
- for(let j=0;j<=w/86+1;j++)c.drawImage(grove107(id,j%7),j*86-(cam%86)-50,h-46+j%2*12,108,104)
+ showMagic110(r,c,w,floor,cam);for(let j=0;j<=w/86+1;j++)c.drawImage(grove107(id,j%7),j*86-(cam%86)-50,h-46+j%2*12,108,104)
  const target=r.en.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
  if(target&&(target.x-cam<0||target.x-cam>w)){
   const dir=target.x-cam<0?-1:1
@@ -23625,14 +23991,14 @@ function panel107(r){
  #trio107 .end107 strong{font-size:20px;color:#ffdf79}
  #trio107 .end107 button{padding:10px;margin:4px}
  @media(max-width:520px){#trio107 .party107 img{width:30px}#trio107 .bar107{font-size:12px}#trio107 .lower107{bottom:8%!important}}
- ${css108}${styleLesson108}</style><canvas></canvas><div class="bar107" style="top:max(8px,env(safe-area-inset-top))"><div class="party107">${r.team.map((id,i)=>`<button data-unit="${i}" aria-label="Controlar ${name107(id)}"><img src="${photo107(id)}"><div style="height:4px;background:#633446"><div style="height:4px;background:#62e8a3"></div></div></button>`).join("")}</div><div><b>${wild107[r.id][0]} · ${r.n}/10</b><div id="msg107" style="color:#ffe592"></div></div><button aria-label="Pausar" data-cmd="pause">Ⅱ</button></div>
+ ${css108}${css110}${styleLesson108}</style><canvas></canvas><div class="bar107" style="top:max(8px,env(safe-area-inset-top))"><div class="party107">${r.team.map((id,i)=>`<button data-unit="${i}" aria-label="Controlar ${name107(id)}"><img src="${photo107(id)}"><div style="height:4px;background:#633446"><div style="height:4px;background:#62e8a3"></div></div></button>`).join("")}</div><div><b>${wild107[r.id][0]} · ${r.n}/10</b><div id="msg107" style="color:#ffe592"></div></div><button aria-label="Pausar" data-cmd="pause">Ⅱ</button></div>
  ${pad108(r)}<div class="end107" style="display:none"></div>`
  r.canvas=v.querySelector("canvas");r.members=[...v.querySelectorAll("[data-unit]")];r.end=v.querySelector(".end107")
  v.onpointermove=e=>slide108(r,e);v.onpointerdown=e=>{
   const a=e.target.closest("button")?.dataset.act
   if(!a||r.result||r.paused)return
   e.preventDefault();e.target.closest("button").setPointerCapture(e.pointerId);r.held.set(e.pointerId,a)
-  if(a==="jump")r.keys.jump=true
+  if(a==="skill"||a==="super")skills110(r,r.units[r.lead],a==="super");if(a==="jump")r.keys.jump=true
   if(a==="dodge")r.keys.dodge=true
   if(a==="attack")r.keys.attack=true
  }
@@ -23655,7 +24021,7 @@ function key107(e){
  if(k===b.esc||k==="escape"){if(down&&!e.repeat&&!r.result)pause107(r,!r.paused);return}
  if(r.paused||r.result)return
  if(down&&["1","2","3"].includes(k))pilot107(r,+k-1)
- const act=({[b.a]:"left",[b.d]:"right",[b.w]:"jump",[b.j]:"attack",[b.l]:"dodge",arrowleft:"left",arrowright:"right",arrowup:"jump"})[k]
+ if(down&&!e.repeat&&(k===b.k||k===b.r))skills110(r,r.units[r.lead],k===b.r);const act=({[b.a]:"left",[b.d]:"right",[b.w]:"jump",[b.j]:"attack",[b.l]:"dodge",arrowleft:"left",arrowright:"right",arrowup:"jump"})[k]
  if(act&&!(e.repeat&&act==="jump")){r.keys[act]=down;(r.keydown107??={})[act]=down}
 }
 for(const e of ["keydown","keyup"])window.addEventListener(e,key107,true)
@@ -23674,10 +24040,10 @@ function loop107(r,t){
  const mode=r.result||(r.paused?"pause":"")
  if(r.canvas.width!==width||r.canvas.height!==height){r.canvas.width=width;r.canvas.height=height;r.prev=null}
  if(!mode||r.prev!==mode)scene107(r)
- feedback108(r);hint108(r)
+ updatePowers110(r);feedback108(r);hint108(r)
  const foes=r.en.filter(e=>e.hp),m=wild107[r.id],b=binds60()
  const q=foes.sort((a,b)=>Math.abs(a.x-r.units[r.lead].x)-Math.abs(b.x-r.units[r.lead].x))[0]
- const status=r.t<3&&ratio>1.45&&matchMedia("(pointer:fine)").matches?key60(b.a)+" / "+key60(b.d)+" mover · "+key60(b.w)+" pular · "+key60(b.j)+" atacar · "+key60(b.l)+" esquivar":q?m[2][q.type]+" · "+foes.length+(foes.length===1?" restante":" restantes"):"Caminho livre"
+ const status=r.until>r.t?r.announce:r.t<3&&ratio>1.45&&matchMedia("(pointer:fine)").matches?key60(b.a)+" / "+key60(b.d)+" mover · "+key60(b.w)+" pular · "+key60(b.j)+" atacar · "+key60(b.l)+" esquivar · "+key60(b.k)+" / "+key60(b.r)+" poderes":q?(q.mage?names110[r.id]:m[2][q.type])+" · "+foes.length+(foes.length===1?" restante":" restantes"):"Caminho livre"
  if(r.note!==status){$("msg107").textContent=status;r.note=status}
  r.members.forEach((button,i)=>{
   const u=r.units[i],hp=Math.ceil(u.hp/u.max*100)
