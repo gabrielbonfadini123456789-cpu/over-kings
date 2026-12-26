@@ -1927,6 +1927,7 @@ const SPELLS = [
 ];
 function renderSpellbar() {
   let el = $("spellbar"); if (!el) { el = document.createElement("div"); el.id = "spellbar"; el.className = "spellbar"; document.body.appendChild(el); }
+  el.toggleAttribute("data-mar",!!raidAnim?.pir)
   if (!raidAnim||raidAnim.pre53||placing||brush54||view52) { el.innerHTML = ""; el.style.display = "none"; return; }
   el.style.display = "flex";
   el.innerHTML = SPELLS.map(sp => { const lock = castleLvl() < sp.lvl, used = raidAnim.used && raidAnim.used[sp.id];
@@ -5192,7 +5193,7 @@ function renderUI() {
   { const bl = $("bLoot"); if (bl) { const on = arenaOpen() && CUR === "home"; bl.style.display = on ? "" : "none"; if (on) set(bl, `${icon("sword")}SAQUEAR`, "loot"); } }
   set($("bChest"), `${icon("chest")}BAÚ${chestReady() ? '<span class="dot"></span>' : ""}`, "chest");
   $("bRaid").classList.toggle("hidden", !(CUR==="home"?S.raid:S.iraid?.[CUR]));
-  {const r=CUR==="home"?S.raid:S.iraid?.[CUR];if(r)set($("bRaid"),icon("sword")+"<span data-end="+r.at+">"+fmtT(r.at-now())+"</span>","attack"+CUR+r.at)}
+  {const r=CUR==="home"?S.raid:S.iraid?.[CUR];if(raidAnim)set($("bRaid"),icon(raidAnim.pir?"ship":"shield")+"<span>Defesa</span>","defesa106"+CUR+raidAnim.pir);else if(r)set($("bRaid"),icon("sword")+"<span data-end="+r.at+">"+fmtT(r.at-now())+"</span>","attack"+CUR+r.at)}
   { const tw = traderWin(); $("bTrader").classList.toggle("hidden", !tw.open || castleLvl() < 2); if (tw.open) set($("bTrader"), `${icon("cart")}MERCADOR${(S.trader && S.trader.w === tw.w ? S.trader.bought.length : 0) < 4 ? '<span class="dot"></span>' : ""}`, "trader" + tw.w + (S.trader ? S.trader.bought.length : 0)); }
   set($("bSail"), `${icon(isPortalIsle(CUR) ? "portal" : "ship")}${isPortalIsle(CUR) ? "PORTAL" : "NAVIO"}`, "sail" + CUR);
   { const gb = $("bGate"), on = CUR === "gelo" && hasPortal(); if (gb.style.display !== (on ? "" : "none")) gb.style.display = on ? "" : "none"; set(gb, `${icon("portal")}PORTAL`, "gate"); }
@@ -6615,6 +6616,7 @@ setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
 const NEWS = [{ 
+ v:106,t:"Velas à vista",l:[["crown","Aurenhal","Nova abertura com os heróis, em pé ou com a tela deitada."],["ship","Desembarques","Em Defesa, toque no navio para ver sua rota e a praia. Cada frente tem seu próprio atalho."]]},{
  v:105,t:"O herói veste a peça",l:[["hero62","Equipamentos","Do elmo às botas, o mesmo desenho na ficha e no herói."],["tower","Muralhas","Cinco níveis de material, da paliçada à fortificação real."],["star","Aurenhal","Nova abertura e um arco-íris com o dobro do alcance."]]},{
  v:104,t:"A oficina dos heróis",
  l:[["chest","Arsenal","Toque numa peça para comparar atributos e ver o traje no herói."],
@@ -12792,12 +12794,12 @@ function labMenu43(){
  if(!TEST)return;
  openModal("Testes da vila",()=>'<div class="card"><h3>'+ISLE_NM(CUR)+'</h3><p>O clima de teste muda só a imagem. O ataque usa as defesas e os recursos desta vila de teste.</p><button class="btn" onclick="closeModal();CINE.replay44=true;startIntro()">Rever a abertura</button><button class="btn alt" onclick="closeModal();cam.x=0;cam.y=N*TH/2;cam.z=Math.min(W/(N*TW+300),H/(N*TH+340))">Ver ilha inteira</button><div class="av43">'+[["","Automático"],["sol","Sol"],["chuva","Chuva"],["neve","Neve"],["arcoiris","Arco-íris"],["neblina","Neblina"]].map(([k,n])=>'<button class="btn '+(k===previewWeather43?'green':'alt')+'" onclick="previewWeather43=\''+k+'\';closeModal()">'+n+'</button>').join("")+'</div></div><div class="av43">'+(CUR==="home"?'<button class="btn" onclick="demoRaid43(false)">Corvos</button><button class="btn" onclick="demoRaid43(true)">Piratas</button>':'<button class="btn" onclick="demoRaid43(false)">Defender ilha</button>')+'<button class="btn alt" onclick="findShop43()">Ver mercador</button>'+(CUR==="home"?'<button class="btn alt" onclick="demoShip43()">Reconstruir em 30 s</button>':'')+'</div>');
 }
-function raidInfo66(){return '<div class="card">Defesa em andamento. Você pode continuar jogando.</div><button class="btn" onclick="watch66()">Acompanhar defesa</button>'}
-function watch66(){
- let R=raidAnim;if(!R)return;
- const e=R.entry43[0],q=R.raiders.find(r=>r.alive)||e,p=R.pir?vessel60(e,R):iso(q.x,q.y);
- closeModal();cam.x=p.x;cam.y=p.y;cam.z=Math.min(cam.z,Math.max(.45,Math.min(W/660,H/620)))
-}
+
+
+
+
+
+
 function demoRaid43(pir){
  if(!TEST||raidAnim||ATK||DG.on||BT||S.ship)return;
  if(CUR==="home"){S.raid={at:now(),power:raidPower(),pirate:pir};startRaidAnim()}
@@ -16541,9 +16543,9 @@ document.head.append(css58);document.head.append(style59);
 
 
 function ocean60(x,y,margin=.6){return shore44(CUR,x,y)<-margin}
-function hull60(x,y){
+function hull60(x,y,margin=1.15){
  const p=seaPoint66(x,y);
- for(let i=-64;i<=64;i+=16)for(let j=-30;j<=30;j+=10){const q=gridF(p.x+i,p.y+j);if(!ocean60(q.x,q.y,1.15))return false}
+ for(let i=-64;i<=64;i+=16)for(let j=-30;j<=30;j+=10){const q=gridF(p.x+i,p.y+j);if(!ocean60(q.x,q.y,margin))return false}
  return true
 }
 function ports60(pir){
@@ -16562,7 +16564,7 @@ function ports60(pir){
   for(;d<10;d+=.2){
    if(!hull60(e.x+d*dx,e.y+d*dy))continue;
    let clear=true;
-   for(let k=.125;k<=4;k+=.125)if(!hull60(e.x+(d+k)*dx,e.y+(d+k)*dy)){clear=false;d+=k;break}
+   for(let k=.125;k<=2;k+=.125)if(!hull60(e.x+(d+k)*dx,e.y+(d+k)*dy)){clear=false;d+=k;break}
    if(clear)break
   }
   if(d>=10)break
@@ -16574,7 +16576,7 @@ function ports60(pir){
  const blocks=S.blds.map(b=>{let p=bCenter(b);return {x:p.x,y:p.y,w:52+fpOf(b.type)*45,h:36+(B[b.type].h||95)}});
  for(let [side,entries] of sides.entries()){
  let clear=entries.filter(e=>{
- const l=seaPoint66(e.x,e.y),p=seaPoint66(e.ax+4*e.dx,e.ay+4*e.dy);
+ const l=seaPoint66(e.x,e.y),p=seaPoint66(e.ax+2*e.dx,e.ay+2*e.dy);
  for(let i=0;i<=16;i++){
  const x=l.x+(p.x-l.x)*i/16,y=l.y+(p.y-l.y)*i/16;
  if(blocks.some(b=>Math.abs(x-b.x)<b.w&&y>b.y-b.h&&y<b.y+91))return false
@@ -16585,15 +16587,15 @@ function ports60(pir){
  }
  }
  const out=[],a=sides.filter(l=>l.length),key62=CUR+pir,deck=ports60.deck??={},last=deck[key62]||[];deck[key62]=[];
- while(a.length&&out.length<(pir?6:9)){let free=a.filter(l=>!last.includes(l[0].side)),pool=free.length?free:a,l=pool[Math.floor(Math.random()*pool.length)];a.splice(a.indexOf(l),1);deck[key62].push(l[0].side);let mid=Math.floor(Math.random()*l.length);for(let k of [0,1,-1]){let b=l[mid+k],c=l[mid];out.push({...(!b||Math.hypot(b.x-c.x,b.y-c.y)>1.5?c:b)})}}
+ while(a.length&&out.length<(pir?6:9)){let free=a.filter(l=>!last.includes(l[0].side)),pool=free.length?free:a,l=pool[Math.floor(Math.random()*pool.length)];a.splice(a.indexOf(l),1);deck[key62].push(l[0].side);if(pir){let near=l.filter(e=>shore44(CUR,e.x,e.y)<1.1);if(near.length>=3)l=near}let mid=Math.floor(Math.random()*l.length);for(let k of [0,1,-1]){let b=l[mid+k],c=l[mid];out.push({...(!b||Math.hypot(b.x-c.x,b.y-c.y)>1.5?c:b)})}}
  return pir?ships66(out):out
 }
-function vessel60(e,R){const k=4*Math.max(0,(R.pre53-1.55)/2.05);return seaPoint66(e.ax+e.dx*k,e.ay+e.dy*k)}
+function vessel60(e,R){const k=2*Math.min(1,Math.max(0,((R.pre53||0)-1.55)/2.05));return seaPoint66(e.ax+e.dx*k,e.ay+e.dy*k)}
 function arrival60(R,t){
  if(!R)return;
  if(R.pir)for(let i=0;i<R.entry43.length;i++){const anchor=R.entry43[i].ship66;if(anchor!==i&&R.entry43[anchor]?.side===R.entry43[i].side&&anchor<i)continue;
  const e=R.entry43[i],p=vessel60(e,R),ghost=CUR==="mares";
- ctx.save();ctx.translate(p.x,p.y+2*Math.sin(t*2+i));ctx.scale(e.dx-e.dy<0?-1.16:1.16,1.16);
+ ctx.save();ctx.globalAlpha=1;ctx.translate(p.x,p.y+2*Math.sin(t*2+i));ctx.scale(e.dx-e.dy<0?1.16:-1.16,1.16);
  const r=rect54,lit=ghost?"#58ffd7":"#ffcf66";
  for(let j=0;j<12;j++)r(-47+4*j,10+j,94-8*j,2,j%4===0?"#c8ffff8a":"#8bd6e72a");
  for(let j=0;j<16;j++)r(-46+j, j-6,92-2*j,2,j===2||j===10?lit:ghost?"#271e40":"#723e31");
@@ -16605,6 +16607,13 @@ function arrival60(R,t){
  for(let j=0;j<11;j++)r(side*(34+j*2),9+Math.sin(t*3+j*.7)*2+j*.55,3,2,ghost?"#6af5de":"#bfefff")
  }
  for(let j=0;j<9;j++)r(-24+j*3,-64+Math.round(2*Math.sin(t*5+j*.45)),3,6-Math.floor(j/2),ghost?"#53d1bc":"#f55538");
+ // A chalupa fica ao lado do casco enquanto a tripulação combate na vila.
+ if(R.pre53>1.55){
+  for(let k=0;k<12;k++){const o=(k*4+t*16)%48;r(-45-o,6+Math.sin(k+t)*3,5,1,'#cff6ff96')}
+ }else if(!R.pre53){
+  const bob=Math.round(2*Math.sin(t*2));for(let j=0;j<4;j++)r(15+j,16+bob+2*j,26-2*j,2,j===0?lit:j===3?"#301828":"#895036")
+  r(12,24+bob,33,1,"#c8f9ff")
+ }
  ctx.restore()
  }
  if(!R.pre53)return;
@@ -17662,15 +17671,89 @@ function rim66(p){
  c.restore()
 }
 function seaPoint66(x,y){return {x:(x-y)*TW/2,y:(x+y)*TH/2}}
+// Uma rota por grupo de desembarque. Tanto a chalupa quanto o navio usam a mesma âncora.
 function ships66(entries){
- let origins=new Map();
- for(let e of entries){
- let a=origins.get(e.side);
- if(!a||Math.hypot(a.x-e.x,a.y-e.y)>1.6){a=e;origins.set(e.side,a)}
- e.ship66=entries.indexOf(a)
+ const anchors=[]
+ for(let i=0;i<entries.length;i++){
+  const e=entries[i]
+  let parent=anchors.find(j=>entries[j].side===e.side&&Math.hypot(entries[j].x-e.x,entries[j].y-e.y)<=1.6)
+  e.ship66=parent??i
+  if(parent==null)anchors.push(i)
+ }
+ for(const index of anchors){
+  const e=entries[index],land=iso(e.x,e.y)
+  let best=Infinity,path=null
+  // A projeção do terreno tem altura. Uma normal fixa por lado pode deixar o casco
+  // muito longe de uma baía. Compare também as diagonais a partir da praia real.
+  for(const a of [0,.35,-.35,.7,-.7,1,-1]){
+   const dx=e.dx*Math.cos(a)-e.dy*Math.sin(a),dy=e.dy*Math.cos(a)+e.dx*Math.sin(a)
+   for(let k=14;k<=98;k+=2){
+    const x=e.x+dx*k/10,y=e.y+dy*k/10
+    if(!hull60(x,y,.26))continue
+    const p=seaPoint66(x,y),vx=p.x-land.x,vy=p.y-land.y
+    const score=Math.hypot(vx,vy)+Math.max(0,Math.abs(vy)-144,Math.abs(vx)-174)*2.2+Math.abs(a)*14
+    if(score>=best)break
+    let safe=true
+    for(let t=0;t<=2.001;t+=.0625){
+     if(!hull60(x+dx*t,y+dy*t,.26)){safe=false;break}
+     const q=seaPoint66(x+dx*t,y+dy*t)
+     // Além do plano da água, descarte o topo projetado dos penhascos.
+     for(const side of [-51,0,51]){
+      const f=toGrid(q.x+side,q.y+16)
+      if(!isWaterM(CUR,f.x,f.y)){safe=false;break}
+     }
+     if(!safe)break
+    }
+    if(!safe)continue
+    if(anchors.some(j=>j<index&&Math.hypot(entries[j].ax-x,entries[j].ay-y)<2.1))continue
+    path={ax:x,ay:y,dx,dy};best=score;break
+   }
+  }
+  // O trajeto cardinal já passou pelo teste completo de casco em ports60.
+  if(path)Object.assign(e,path)
+  for(const m of entries)if(m.ship66===index)Object.assign(m,{ax:e.ax,ay:e.ay,dx:e.dx,dy:e.dy})
  }
  return entries
 }
+function bases106(R){
+ return R.entry43.map((e,i)=>i).filter(i=>(R.entry43[i].ship66??i)===i)
+}
+function raidInfo66(){
+ const R=raidAnim
+ if(!R)return ""
+ const buttons=R.pir?bases106(R).map((index,i)=>'<button class="btn" onclick="watch66('+index+')">'+icon("ship")+' Ver navio '+(i+1)+' · '+["Nordeste","Sudeste","Sudoeste","Noroeste"][R.entry43[index].side]+'</button>').join(""):''
+ return '<div class="card">Defesa em andamento. Você pode continuar jogando.</div>'+buttons+'<button class="btn alt" onclick="watch66(-1)">Acompanhar defesa</button>'
+}
+function watch66(index=-1){
+ const R=raidAnim;if(!R)return
+ const q=R.raiders.find(r=>r.alive)||R.entry43[0]
+ closeModal()
+ if(!R.pir||index<0&&!R.pre53){
+  const p=iso(q.x,q.y);cam.x=p.x;cam.y=p.y;cam.z=Math.min(cam.z,Math.max(.45,Math.min(W/660,H/620)));clampCam();return
+ }
+ const i=index<0?0:index,e=R.entry43[i]||R.entry43[0]
+ const points=[vessel60(e,R),seaPoint66(e.ax,e.ay),...R.entry43.filter(r=>r.ship66===i).map(r=>iso(r.x,r.y))]
+ const xx=points.map(p=>p.x),yy=points.map(p=>p.y)
+ const left=Math.min(...xx)-76,right=Math.max(...xx)+76,top=Math.min(...yy)-105,bottom=Math.max(...yy)+40
+ const mx=Math.min(78,W*.2),up=Math.min(H*.14,76),down=H<W?Math.min(139,H*.36):Math.min(205,H*.29)
+ const z=Math.max(.45,Math.min(1.45,(W-2*mx)/(right-left),(H-up-down)/(bottom-top)))
+ cam.x=(left+right)/2;cam.y=(top+bottom)/2+(down-up)/(2*z);cam.z=z
+ const dock=points[1],floor=H-Math.min(down,H*.36)-28*z,ceil=Math.min(H*.22,72)+80*z
+ const sy=H/2+(dock.y-cam.y)*z;cam.y+=(sy-Math.max(ceil,Math.min(sy,floor)))/z
+ // Este enquadramento só é chamado pelo jogador. Não há seguimento automático.
+ clampCam()
+}
+
+
+
+
+
+
+
+
+
+
+
 function ash66(kit,j){
  const {R,E,L,P,finish}=kit,d="#231b30",b="#493345",m="#795055",h="#b57867";
  function twig(x,y,u,v,w){L(x,y,u,v,d,w+2);L(x,y-1,u,v-1,b,w);L(x-1,y-2,u-1,v-2,m,1)}
@@ -18274,134 +18357,225 @@ for(let k of ["pointercancel","pointerup","scroll"])document.addEventListener(k,
 document.addEventListener("contextmenu",e=>{if(e.target.closest("[data-hold68]"))e.preventDefault()});
 
 
-// Pôster da abertura. Coordenadas inteiras, composição refeita ao girar.
+// Pintura do fundo nas áreas que sobram em telas altas, largas ou quadradas.
+function palco106(canvas,art,w,h,width,height,tall){
+ const dpr=Math.min(2,window.devicePixelRatio||1,2560/Math.max(w,h))
+ const W=canvas.width=Math.round(w*dpr),H=canvas.height=Math.round(h*dpr)
+ const c=canvas.getContext('2d'),A=art.naturalWidth,B=art.naturalHeight,x=Math.max(0,Math.round((W-width*dpr)/2)),y=Math.max(0,Math.round((H-height*dpr)/2))
+ const sw=W-2*x,sh=H-2*y
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high"
+ c.drawImage(art,x,y,sw,sh)
+ if(!tall){
+  // Fundo da ação. A legenda e o estado pertencem ao botão HTML.
+  const u=Math.floor(x+sw*.345),v=Math.ceil(sw*.31)
+  const ground=c.createLinearGradient(0,y+.85*sh,0,y+sh)
+  ground.addColorStop(0,"#111335");ground.addColorStop(1,"#0c082d")
+  c.fillStyle=ground;c.fillRect(u,y+sh*.85,v,sh*.15)
+ }
+ function shade(dx,dy,dw,dh,horizontal){
+  const g=c.createLinearGradient(dx,dy,horizontal?dx+dw:dx,horizontal?dy:dy+dh)
+  g.addColorStop(0,"#0a083100");g.addColorStop(.65,"#100a3a77");g.addColorStop(1,"#09052bb0")
+  c.fillStyle=g;c.fillRect(dx,dy,dw,dh)
+ }
+ if(y){
+  // A continuação da água e o campo de estrelas vêm das faixas sem personagens.
+  c.save();c.translate(0,H);c.scale(1,-1)
+  c.drawImage(art,0,B-(tall?120:11),A,tall?120:11,0,0,W,y)
+  c.drawImage(art,0,0,A,tall?72:6,0,H-y,W,y)
+  c.restore();shade(0,y,W,-y);shade(0,H-y,W,y)
+ }
+ if(x){
+  // O centro mantém a escala. Só a moldura da paisagem se estende até os cantos.
+  for(const right of [0,1]){
+   c.save();if(!right){c.translate(W,0);c.scale(-1,1)}
+   const block=Math.max(1,Math.round(H/245))
+   for(let k=0;k<x;k+=block){
+    const d=k/x,bend=Math.round((11*Math.sin(d*4)+7*Math.sin(d*9)+3*Math.sin(d*37))*d*H/350)
+    const bank=Math.round((14*Math.sin(d*6)-42*d+2*Math.sin(d*35))*H/350)
+    const a=Math.min(block,x-k)
+    c.drawImage(art,right?A-4:0,0,4,B,W-x+k,0,a,H)
+    c.drawImage(art,right?A-5:0,0,5,B*.41,W-x+k,0,a,H*.41+bend)
+    c.drawImage(art,right?A-7:0,B*.41,7,B*.59,W-x+k,H*.41+bend,a,H*.59-bend)
+    const r=Math.round(H*.59+bank)
+    c.drawImage(art,right?A-9:0,B*.59,9,B*.41,W-x+k,r,a,H-r)
+   }
+   c.save();if(right){c.translate(W-x,0);c.scale(-1,1)}
+   const sky=Math.min(A*.13,x*A/sw),sy=tall?.22:.196
+   c.drawImage(art,right?A-sky:0,0,sky,B*sy,right?-x:W-x,0,x,H*sy)
+   c.restore()
+   shade(W-x-1,0,x+1,H,true)
+   const p=Math.max(1,Math.round(H/340))
+   for(let j=0;j<16;j++){c.fillStyle=j%2?"#fffdd3":"#cfb9ff";c.fillRect(W-x+((j*43+12*right)*p)%x,((j*71+right*41)*p)%(H*.33),p,p)}
+   for(let j=0;j<6;j++){
+    const a=W-x+j*x/5,Y=H*(.9-.13*j/5),z=H*(.09+.23*j/5)
+    c.fillStyle=j%2?"#0b0b34":"#171344"
+    for(let n=0;n<4;n++){
+     let k=z*(n+2)/22
+     c.beginPath();c.moveTo(a,Y-z+n*z/5);c.lineTo(a+k,Y-z*.6+n*z/5);c.lineTo(a-k,Y-z*.6+n*z/5);c.fill()
+    }
+    c.fillRect(a-p,Y-z/9,p*2,z*.38)
+   }
+   c.restore()
+  }
+ }
+}
+
+
+
+// O painel recebe só a composição que corresponde à orientação atual.
 function panorama105(canvas){
  if(!canvas?.isConnected)return
- let w=canvas.clientWidth,h=canvas.clientHeight
+ const root=canvas.parentElement,w=root.clientWidth,h=root.clientHeight
  if(w<1||h<1)return
- const ratio=w/h, portrait=ratio<.94
- const b=portrait?Math.max(300,Math.round(240/ratio)):270,a=Math.round(b*ratio)
- if(canvas.dataset.grid===a+'x'+b)return
- canvas.dataset.grid=a+'x'+b;canvas.width=a;canvas.height=b
- const c=canvas.getContext('2d'),px=Math.round,X=px(a/2),Y=px(b*(portrait?.585:.62))
- c.imageSmoothingEnabled=false
- let seed=1801
- function rand(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(n*seed/4294967296)}
- function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(px(x),px(y),px(w),px(h))}
- function disc(x,y,r,h,k){for(let i=-h;i<=h;i++){let m=px(r*Math.sqrt(1-i*i/(h+.2)**2));rect(x-m,y+i,m*2+1,1,k)}}
- function grad(y,h,colors){let g=c.createLinearGradient(0,y,0,y+h);colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));rect(0,y,a,h,g)}
- function star(x,y,r){rect(x-r,y,r*2+1,1,'#fff9bf');rect(x,y-r,1,r*2+1,'#fff9bf')}
- grad(0,Y+2,['#101345','#353b8d','#9b6ca7','#ff9669','#ffd274'])
- const glow=c.createRadialGradient(X,Y-32,4,X,Y-32,Y*.8)
- glow.addColorStop(0,'#fff9b8');glow.addColorStop(.32,'#ffb65599');glow.addColorStop(1,'#ff8b4100')
- rect(0,0,a,Y,glow)
- for(let j=0;j<a/3;j++){let x=rand(a),y=rand(Y*.6);if(j%14===0)star(x,y,1);else rect(x,y,1,1,'#ffeedaaa')}
- disc(X,Y-40,48,48,'#fff0ae');disc(X,Y-40,44,44,'#ffface')
- for(let j=0;j<a/11;j++){
-  let x=rand(a),y=px(Y*.33)+rand(Y*.59),r=rand(18)+8
-  for(let m=0;m<3;m++){
-   let t=x+m*r*.9,u=y+rand(3),d=rand(10)+3
-   disc(t,u,r,d+2,y<Y*.58?'#b675a0':'#ffb16f')
-   disc(t,u+2,r,d,y<Y*.58?'#875f9a':'#f48c69')
-   rect(t-r-8,u+3,r*2+13,2,'#ffbd88')
-  }
- }
- for(let j=0;j<3;j++){
-  let y=0
-  for(let x=0;x<a;x++){
-   if(x%3===0)y=Math.cos(x/17+j)*7+Math.sin(x/9+j)*4+4*rand(2)+9*Math.cos(x/53+j)
-   let t=Y-32+j*15+y-(Math.abs(x-X)/a)*65
-   rect(x,t,1,Y-t+2,['#c67b8f','#88669b','#514c85'][j])
-   if(j===0||rand(4)===0)rect(x,t,1,1,'#ffd28d99')
-  }
- }
- grad(Y,b-Y,['#ffbe78','#bd7492','#40569a','#183860','#0b1435'])
- for(let j=0;j<a*3;j++){
-  let x=rand(a),y=rand(b-Y)
-  rect(x,Y+y,rand(10)+2,1,Math.abs(X-x)<15+rand(45)?'#ffdf8588':'#ffc1ac44')
- }
- function tree(x,y,h,k){
-  rect(x-1,y-h,2,h,k)
-  for(let r=0;r<4;r++){let t=px(h*(r+1)/5),w=px((r+3)*h/26)
-   for(let j=0;j<t/2+2;j++){let m=Math.floor(w*j/(t/2+3));rect(x-m,y-h+t*.7+j,m*2+1,1,k)}
-  }
- }
- let scale=portrait?Math.min(1,b/402):.68,foot=Y+5
- disc(X,Y+6,62,6,'#ffdf96')
- disc(X,Y,61,10,'#543459')
- for(let i=-56;i<=56;i+=4){
-  let t=px(Math.abs(i)/6)+rand(4)
-  rect(X+i,Y+t-15,4,19-t,i%8?'#94606e':'#654269')
-  if(Math.abs(i)>27&&rand(3)===0)tree(X+i,Y-2,15+rand(17),'#463359')
- }
- const fort=castle48('home',10).cv
- c.drawImage(fort,X-px(54*scale),foot-px(124*scale),px(108*scale),px(134*scale))
- for(let i=0;i<9;i++){
-  let x=X+(i%2?-1:1)*(57+rand(a/4)),y=Y-46-rand(39)
-  rect(x,y,2,1,'#493052');rect(x+2,y+1,2,1,'#493052');rect(x+4,y,2,1,'#493052')
- }
- for(const s of [-1,1]){
-  for(let j=0;j<2;j++){
-   const start=j===0?.3:.38
-   for(let i=0;i<a*start;i++){
-    const x=s<0?i:a-i-1,y=px(Y-6-27*(1-i/(a*start))+i*.13+Math.sin(i*.13)*2+25*j)
-    const k=j?'#202252':'#39346c'
-    rect(x,y,1,7+j*9,k)
-    if(rand(6)===0)tree(x,y+1,11+rand(25),k)
-   }
-  }
- }
- const base=px(b*(portrait?.773:.84)),dl=portrait?.48:.36
- for(const s of [-1,1]){
-  const len=px(a*dl)
-  for(let i=0;i<len;i++){
-   const x=s<0?i:a-i-1,y=base-px((1-i/len)*23+3*Math.sin(i/10))+rand(2)
-   rect(x,y,1,b-y,'#161435');rect(x,y,1,7+rand(8),'#37315b');rect(x,y-1,1,3+rand(3),'#655177');rect(x,y-1,1,2,'#ef9371')
-   if(rand(4)===0)rect(x,y-4,1,4,'#ffb34f')
-   if(i<11||i>len-11)tree(x,y+4,rand(24)+11,'#1d1940')
-  }
- }
- function hero(id,side,f,y,sz,frame){
-  const v=doll45(id,frame,0,{eq:{},mode:"idle"}),big=v.width===88
-  c.save();c.translate(px(side===1?f*a:a*(1-f)),px(y));c.scale(side,1)
-  disc(0,1,px(15*sz),3,'#1c1234ab')
-  c.drawImage(v,-px(v.width*.5*sz),-px((big?61:48)*sz),px(v.width*sz),px(v.height*sz));c.restore()
- }
- const z=Math.min(2.7,a/151,b/113)
- hero('lyra',1,portrait?.105:.085,base-21,z*.74,2);hero('hilda',-1,portrait?.11:.089,base-20,z*.79,2)
- hero('aldric',1,portrait?.289:.221,base-4,z,3)
- hero('orin',-1,portrait?.31:.232,base-7,z,3)
- grad(base+4,b-base-4,['#110f3300','#171337c9','#0b0a22'])
- for(let j=0;j<55;j++){let x=rand(a),y=base+rand(62)-12;if(Math.abs(x-X)>a*.23)rect(x,y,1,rand(2)+1,'#ffca66')}
- // Inscrição em relevo, matriz própria de sete linhas.
- const letters={O:[14,27,27,27,27,27,14],V:[27,27,27,27,27,14,4],E:[31,24,24,30,24,24,31],R:[30,27,27,30,28,30,27],K:[27,27,30,28,30,27,27],I:[15,6,6,6,6,6,15],N:[27,27,31,31,31,27,27],G:[15,24,24,23,27,27,15],S:[15,24,24,14,3,3,30]}
- function title(t,y,sz){
-  const rows=[],length=t.length*6-1-(t.includes('I')?1:0)
-  let x=X-Math.floor(length*sz/2)
-  for(const ch of t){
-   const width=ch==='I'?4:5
-   letters[ch].forEach((m,j)=>{for(let i=0;i<width;i++)if(m&(1<<(width-1-i)))rows.push([x+i*sz,y+j*sz,j])})
-   x+=(width+1)*sz
-  }
-  for(const [pad,off,col] of [[sz*.65,sz,'#150e2c'],[sz*.65,0,'#150e2c'],[sz*.19,sz*.73,'#8e3522'],[0,0,null]]){
-   const w=px(pad)
-   for(const [x,y,j] of rows)rect(x-w,y-w+px(off),sz+2*w,sz+2*w,col||['#fffcd4','#ffe799','#ffde70','#ffcd45','#ffa832','#ffbf37','#ffe585'][j])
-  }
- }
- const sz=Math.max(3,Math.min(6,Math.floor(a/36),Math.floor(b/62))),top=Math.max(14,px(b*.052))
- title('OVER',top,sz-1);title('KINGS',top+9*(sz-1)+2,sz)
- for(const s of [-1,1]){
-  const x=X+s*(12*(sz-1)+6)
-  star(x,top+3*sz,3)
-  for(let j=0;j<3;j++)rect(s<0?x-6-5*sz+j*5:x+6,top+2*sz+j*4,5*sz-j*5,2,j===0?'#fff8c1':'#efaa44')
- }
- star(X+11*sz,top+9*(sz-1)+3,3)
+ const tall=w/h<1,ratio=tall?940/1672:16/9
+ // Preserva o desenho inteiro. Margens estendidas em celulares compridos e tablets.
+ const width=Math.min(w,ratio*h),height=width/ratio
+ root.classList.toggle("vertical106",tall)
+ const file=tall?"./valmont-69e1b867bb35.png":"./valmont-f99f78cd90eb.jpeg"
+ const art=canvas._img106||(canvas._img106=new Image())
+ const draw=()=>{if(canvas.isConnected&&art.naturalWidth)palco106(canvas,art,w,h,width,height,tall)}
+ art.onload=draw
+ if(art.getAttribute("src")!==file)art.src=file
+ else if(art.complete)draw()
+ root.style.setProperty('--height106',height+'px')
+ root.style.setProperty('--width106',width+'px')
+ root.style.setProperty('--y106',(h/2+height*(tall?.354:.413))+'px')
+ root.style.setProperty('--bw106',Math.round(tall?Math.min(w*.83,Math.max(240,width*.67)):Math.max(214,width*.321))+'px')
+ root.style.setProperty('--bh106',Math.round(tall?Math.max(50,Math.min(72,height*.092)):Math.max(46,height*.133))+'px')
+ canvas.dataset.grid=Math.round(width)+'x'+Math.round(height)
 }
-function mostrar105(root){
- const cv=root.querySelector('.pan105')
- if(cv&&!cv.dataset.grid)panorama105(cv)
-}
-window.addEventListener('resize',()=>document.querySelectorAll('.pan105').forEach(panorama105))
+function mostrar105(root){panorama105(root.querySelector('.pan105'))}
+window.addEventListener("resize",()=>document.querySelectorAll(".pan105").forEach(panorama105))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -18410,7 +18584,7 @@ function entry69(busy,slow,bad){
  return `<main class="intro105" aria-label="Over Kings"><canvas class="pan105" aria-hidden="true"></canvas><div class="access105">
 
 
- <button class="enter69" aria-busy="${busy&&!slow}" onclick="${slow&&!TEST?'cloudRetry();showLoginGate()':'gateLogin()'}" ${busy&&!slow?'disabled':''}>${TEST?icon("ship"):'<span class="google105" aria-hidden="true">G</span>'}${login}</button>
+ <button class="enter69" aria-busy="${busy&&!slow}" onclick="${slow&&!TEST?'cloudRetry();showLoginGate()':'gateLogin()'}" ${busy&&!slow?'disabled':''}>${TEST?icon("ship"):'<span class="google105" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.2q0-1.1-.2-2.2H12v4.3h6a5.2 5.2 0 0 1-2.2 3.4v2.8h3.6q3.2-3 3.2-8.3"/><path fill="#34a853" d="M12 23q4.5 0 7.4-2.5l-3.6-2.8q-1.5 1-3.8 1a6.7 6.7 0 0 1-6.3-4.6H2v2.8A11.1 11.1 0 0 0 12 23"/><path fill="#fbbc05" d="M5.7 14.1q-.7-2.1 0-4.2V7.1H2a11 11 0 0 0 0 9.8z"/><path fill="#ea4335" d="M12 5.3q2.6 0 4.3 1.7l3.2-3.1A11 11 0 0 0 2 7.1l3.7 2.8A6.7 6.7 0 0 1 12 5.3"/></svg></span>'}${login}</button>
  ${!TEST&&(CLOUD.err||bad)?'<p role="alert">'+escHtml(CLOUD.err||'Verifique sua conexão com o Google.')+'</p>':""}
  ${!apk75&&IN_APP?'<p>Para entrar com Google, abra este endereço no Chrome ou Safari.</p>':""}
 
@@ -18463,19 +18637,52 @@ dialog.zoom105{max-width:94vw;box-sizing:border-box;background:radial-gradient(#
 .bar105 button{cursor:pointer;min-width:38px;min-height:40px;border:none;border-radius:6px;padding:4px 9px;color:#151533;background:#ffdf95;font:bold clamp(12px,3.5vw,16px) system-ui}
 
 
-html body #gate:has(.intro105){padding:0!important;background:#14102c!important;display:block!important;overflow:hidden!important;inset:0!important}
-.intro105,.pan105{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0!important;padding:0!important;image-rendering:pixelated}
-.intro105{background:#191b49;overflow:hidden}
-.access105{position:absolute;left:50%;transform:translateX(-50%);bottom:max(4.6%,env(safe-area-inset-bottom,0px));width:min(90%,300px);text-align:center;max-height:84%;overflow-y:auto;padding:6px 5px 11px;box-sizing:border-box}
-#gate .access105 p,.access105 p{margin:6px auto 0!important;padding:7px;color:white;background:#0f1028f2;font:600 14px/1.3 system-ui;overflow-wrap:anywhere;border-radius:6px}
-#gate .intro105 .enter69,.access105 .btn{width:100%;padding:9px;min-height:48px;box-sizing:border-box;border:2px solid #fff0ac;color:#20142a;font:750 17px system-ui;box-shadow:0 4px 0 #995225,0 6px 0 2px #201332;background:linear-gradient(#fffbea,#ffdf91);border-radius:9px;cursor:pointer;text-shadow:none}
-.google105{font:900 22px/26px Arial;color:#2b5fdc;background:white;border-radius:50%;width:26px;height:26px}
+body #gate:has(.intro105){padding:0!important;overflow:hidden!important;background:#0d0c42!important}
+.intro105,.pan105{display:block;position:absolute;inset:0;width:100%;height:100%;padding:0!important;margin:0!important;pointer-events:none}
+.intro105,.splash106{isolation:isolate;overflow:hidden;background:#100e39;pointer-events:auto}
+.access105{position:absolute;left:50%;top:min(var(--y106),calc(100% - max(env(safe-area-inset-bottom,0px),4px) - var(--bh106)/2 - 3px));transform:translate(-50%,-50%);width:var(--bw106);text-align:center}
+body #gate .intro105 .enter69,.splash106 .access105 .btn{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:.64em;
+ height:var(--bh106);width:100%;min-height:0;margin:0;padding:0 6px 2px;box-sizing:border-box;white-space:nowrap;cursor:pointer;
+ color:#2a130f;font:800 clamp(14px,calc(var(--bw106)*.061),32px)/1 system-ui,sans-serif;letter-spacing:-.03em;
+ border:3px solid #542314;border-radius:clamp(11px,calc(var(--bh106)*.25),26px);
+ background:linear-gradient(#fffcdf,#ffebbc 47%,#ffe4a9 48%,#ffda98);text-shadow:0 1px #fff8db;
+ box-shadow:inset 0 0 0 2px #ffb549,inset 0 0 0 4px #fffce7,0 0 0 2px #18091c,0 4px 0 1px #e67b13,0 6px 0 2px #190b26
+}
+body #gate .intro105 .enter69:active{filter:brightness(.94)}
+.google105{display:grid;place-items:center;background:white;width:1.72em;height:1.72em;border-radius:50%}
+.google105 svg{width:76%;height:76%}
+#gate .access105 p,.splash106 .access105 p{position:absolute;bottom:calc(100% + 12px);width:min(82vw,360px);left:50%;transform:translateX(-50%);margin:0!important;padding:8px;color:#fff6d6;background:#100e38f2;font:600 14px/1.35 system-ui;overflow-wrap:anywhere;border-radius:8px;max-height:34vh;overflow:auto}
+#gate .access105 p+p,.splash106 .access105 p+p{bottom:auto;top:calc(100% + 13px)}
+.splash106 #sync78:empty{display:none}
 .access105 [aria-busy="true"]{opacity:1!important;cursor:wait}
 .access105 [aria-busy="true"]::before{content:"";border:3px solid #9d61293d;border-top-color:#92511d;width:14px;height:14px;border-radius:50%;animation:load105 1s linear infinite}
 .access105 [aria-busy="true"] .google105{display:none}
 @keyframes load105{to{transform:rotate(360deg)}}
 #gate .person105{width:clamp(90px,min(37vw,28vh),164px);height:auto;image-rendering:pixelated;background:radial-gradient(#6264a3,transparent 68%)}
-@media(orientation:landscape) and (max-height:540px){.access105{bottom:max(1.2%,env(safe-area-inset-bottom,0px));width:245px}#gate .intro105 .enter69{min-height:44px;font-size:15px;padding:6px}}
+@media(max-height:480px){#gate .access105 p+p,.splash106 .access105 p+p{top:auto;bottom:calc(100% + 84px)}}
+.pan105{z-index:-1}
+@media(orientation:landscape) and (max-height:620px){
+ html body #spellbar.spellbar{bottom:max(62px,calc(56px + env(safe-area-inset-bottom,0px)));gap:5px}
+ html body #spellbar.spellbar button.btn{min-width:52px;min-height:44px;margin:0;padding:3px 6px;gap:0;font:700 10px/1.2 system-ui}
+ html body #spellbar.spellbar img{width:25px;height:25px}
+ html body:has(#spellbar[data-mar]) #toast{top:max(5px,env(safe-area-inset-top,0px))!important;bottom:auto!important;gap:2px;max-width:min(43vw,320px)}
+ html body:has(#spellbar[data-mar]) #toast .dk{font-size:11px!important;line-height:1.1!important;padding:3px 7px!important}
+ html body:has(#spellbar[data-mar]) #toast .dk img{width:14px;height:14px}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 `;
 document.head.append(gateStyle69);
@@ -18630,7 +18837,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "105";
+const BUILD_ID = "106";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -19438,7 +19645,7 @@ TUT[6]="A estrada está livre! Evolua o <b>Castelo</b> para ampliar o reino.";
 let disconnected75=navigator.onLine===false||location.protocol!=="https:"&&!["localhost","127.0.0.1"].includes(location.hostname);
 const veil75=document.createElement("div");
 veil75.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#0d1833f7;color:#ffe8ad;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:20px";
-veil75.innerHTML='<canvas class=pan105 aria-hidden=true></canvas><div class=access105><p>Conecte-se à internet para jogar.</p><p id="sync78"></p><button class="btn">Tentar novamente</button></div>';
+veil75.classList.add("splash106");veil75.innerHTML='<canvas class=pan105 aria-hidden=true></canvas><div class=access105><p>Conecte-se à internet para jogar.</p><p id="sync78"></p><button class="btn">Tentar novamente</button></div>';
 document.body.appendChild(veil75);
 // A prévia pertence somente à sessão visual. O custo é conferido de novo na confirmação.
 const confirm78=document.createElement("button");
