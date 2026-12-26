@@ -1515,7 +1515,7 @@ const CASTLE_UP = {
 };
 function costOf(type, L) { if (type === "cabana" && HUT_UP[L]) return { ...HUT_UP[L].cost }; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; } if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost }; const c = {}; for (const k in B[type].cost) c[k] = Math.round(B[type].cost[k] * COST_G[L]); return c; }
 function timeOf(type, L) { if (isWallT(type) && castleLvl() <= 10) return 0; const e = (1 - .08 * rsc("engenharia")) * hutMult(); if (type === "cabana" && HUT_UP[L]) return Math.round(HUT_UP[L].t * e) * 1000; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
-function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(B[b.type].rate * b.lvl * prodMult(b,isle)*bonus54(b,isle) * 10) / 10 : 0; }
+function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(B[b.type].rate * b.lvl * prodMult(b,isle) * 10) / 10 : 0; }
 function capOfBuilding(b){return B[b.type].prod&&b.lvl?Math.ceil(B[b.type].rate*b.lvl*(36+6*(b.lvl-1))):0}
 function capRes() { let c = 400 + castleLvl() * 300; allBlds().forEach(b => { if (b.type === "armazem") c += b.lvl * 500; }); return TEST ? Math.max(c, 99999) : c; }
 function quartelLvl(){const local=maxLvl("quartel");return CUR!=="home"&&!local?homeBlds().reduce((n,b)=>b.type==="quartel"?Math.max(n,b.lvl):n,0):local}
@@ -1532,11 +1532,11 @@ const isWater = (x, y) => isWaterM(CUR, x, y);
 function bldAt(x, y, ignore) { return S.blds.find(b => { if (b.id === ignore) return false; const f = fpOf(b.type); return x >= b.x && x < b.x + f && y >= b.y && y < b.y + f; }); }
 function decorAt(x, y) { const d = DECOR.get(x + "," + y); return d && !S.cleared[x + "," + y] ? d : null; }
 function freeTile(x, y, ignore, type) {
-if(tile54(x,y))return false;
+
   if (field44(CUR,x+.5,y+.5)||!(x >= 0 && y >= 0 && x < N && y < N) || bldAt(x, y, ignore)) return false;
   if (type === undefined && placing) type = placing.type || (placing.move && (S.blds.find(b => b.id === placing.move) || {}).type);
-  if (type && isWaterB(type)) return waterOK(x, y);   // prédios de margem: só na água rasa
-if((placing||LE)&&reserved107(x,y))return false;
+  if ((placing||LE)&&reserved107(x,y,type))return false;
+  if (type && isWaterB(type)) return waterOK(x, y);
   return !isWater(x, y) && inTerr(x, y) && !decorAt(x, y) && !(CUR === "home" && x === CHEST.x && y === CHEST.y);
 }
 function canPlaceFp(x, y, fp, ignore, type) { for (let i = 0; i < fp; i++) for (let j = 0; j < fp; j++) if (!freeTile(x + i, y + j, ignore, type)) return false; return true; }
@@ -1592,7 +1592,7 @@ function addXp(n) {
    ===================================================================== */
 function fail(msg, ic) { sfx("error"); toast(msg, ic); }
 function placeBuilding(type, x, y) {
-  if (!canPlaceFp(x, y, fpOf(type), undefined, type)) return fail("Não dá para construir aqui.");
+  if (taken108(x,y,type))return fail("Área de exploração protegida."); if (!canPlaceFp(x, y, fpOf(type), undefined, type)) return fail("Não dá para construir aqui.");
   if (count(type) >= limitOf(type)) return fail("Evolua o Castelo para construir mais deste prédio.");
   if (!isWallT(type) && !instantT(type) && busyBuilders() >= maxBuilders()) return fail("Todos os construtores estão ocupados.");
   const c = costOf(type, 1); if (!canPay(c)) return fail("Recursos insuficientes.");
@@ -1929,7 +1929,7 @@ const SPELLS = [
 function renderSpellbar() {
   let el = $("spellbar"); if (!el) { el = document.createElement("div"); el.id = "spellbar"; el.className = "spellbar"; document.body.appendChild(el); }
   el.toggleAttribute("data-mar",!!raidAnim?.pir)
-  if (!raidAnim||raidAnim.pre53||placing||brush54||view52) { el.innerHTML = ""; el.style.display = "none"; return; }
+  if (!raidAnim||raidAnim.pre53||placing||view52) { el.innerHTML = ""; el.style.display = "none"; return; }
   el.style.display = "flex";
   el.innerHTML = SPELLS.map(sp => { const lock = castleLvl() < sp.lvl, used = raidAnim.used && raidAnim.used[sp.id];
     return `<button class="btn sm ${used ? "alt" : "gem"}" ${lock || used ? "disabled" : ""} onclick="castSpell('${sp.id}')" title="${sp.d}">${icon(sp.ic)}${lock ? "CAST. " + sp.lvl : used ? "USADO" : sp.n}</button>`; }).join("");
@@ -2488,7 +2488,7 @@ function applyRaid(out, away) {record62(out.win?"Defesa vitoriosa":"Vila invadid
 function startRaidAnim() {
   S.raid.pirate=CUR==="mares"||CUR==="home"&&!!S.raid.pirate;const entry43=ports60(S.raid.pirate);if(!entry43.length){S.raid.at=now()+30000;return}S.raid.entry43=entry43;const out={def:defense(),atk:S.raid.power,pirate:!!S.raid.pirate,broken:[],troops:{},lost:{},bl:{},blk:{}}; S.raid.started = true; save();
   const pir = !!S.raid.pirate;
-  if(!modalFn&&!placing&&!brush54&&!view52)sfx("horn"); 
+  if(!modalFn&&!placing&&!view52)sfx("horn"); 
   const n = Math.min(16, 5 + Math.round(S.raid.power / 40)), raiders = [], types = ["lanceiro", "arqueiro", "cavaleiro"];
   for(let i=0;i<n;i++){const e=entry43[i%entry43.length];raiders.push({x:e.x+Math.random()*.44-.22,y:e.y+Math.random()*.44-.22,type:types[i%(pir?2:3)],pir,alive:true,die:0,step:Math.random()*5})}
   raidAnim = {call52:performance.now(), t: 0, entry43,dur: 16, out, raiders, pir, kills:n, killed: 0, shotT: 0, shots: [], used: {}, bonus: 0 };
@@ -4619,30 +4619,30 @@ function buildSea() {
 if(sea)sea.width=0; sea=ocean63(null,w,h,null,padY);
  sea.origin67={x:-w/2,y:-padY,w,h,padX,padY,id:CUR};
 }
-/* estradas de terra: do castelo até a porta de cada prédio (só em chão livre, dentro do território) */
-let ROADS = new Set(), TORCHES = [];
-function computeRoads() {
-  ROADS = new Set(); TORCHES = [];computeRoads.prev64=new Map();computeRoads.ends64=new Map();
-if(Object.keys(tiles54()).length)return;
-  const castleB = S.blds.find(b => b.type === "castelo"); if (!castleB) return;
-  const pass = (x, y) => x >= 0 && y >= 0 && x < N && y < N && inTerr(x, y) && !isWater(x, y) && !decorAt(x, y) && !(x === CHEST.x && y === CHEST.y) && (() => { const o = bldAt(x, y); return !o || o.type === "portao"; })();
-  const key = (x, y) => y * N + x, prev = new Map(), q = [], depth78=new Map();
-  doorsOf(castleB).forEach(t => { if (pass(t.x, t.y)) { prev.set(key(t.x, t.y), -1);depth78.set(key(t.x,t.y),0); q.push(t); } });
-  for(let i78=0;i78<q.length;i78++) { const { x, y } = q[i78]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!prev.has(k) && pass(nx, ny)) { prev.set(k, key(x, y));depth78.set(k,1+depth78.get(key(x,y)));q.push({ x: nx, y: ny }); } } }
-  S.blds.forEach(b => {
-    if (b.type === "castelo" || b.type === "muralha" || b.lvl < 1 || isTrap(b.type) || ["tocha","poste","estatua","banco","jardim","flor","placa"].includes(b.type)) return;
-    const ds = doorsOf(b).filter(t => prev.has(key(t.x, t.y))); if (!ds.length) return;
-    const paths=ds.map(p=>key(p.x,p.y));let k=paths.reduce((a,b)=>depth78.get(a)<=depth78.get(b)?a:b);
-    if(!computeRoads.ends64.has(k))computeRoads.ends64.set(k,new Set());computeRoads.ends64.get(k).add(b);while (k !== -1 && k !== undefined) { computeRoads.prev64.set(k,prev.get(k));ROADS.add(k); k = prev.get(k); }
-  });
-  let i = 0;
-  [...ROADS].sort((a, b) => a - b).forEach(k => { const x = k % N, y = Math.floor(k / N); if ((x * 7 + y * 13) % 11 === 0 && i++ < 10) TORCHES.push({ x, y }); });
-}
-const isRoad = (x, y) => x >= 0 && y >= 0 && x < N && y < N && ROADS.has(y * N + x);
+const TORCHES=[],isRoad=()=>false
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 let ground = null, groundSig = "";
 const CLIFF = 64;
 function buildGround() {
-  computeRoads();
+  if(!ATK&&!LE)restoreDock67(S,CUR);
  const cv0=terrain44(),c=cv0.getContext("2d"),r=rng(31),dot=(x,y,col)=>{c.fillStyle=col;c.fillRect(x,y,3,2)};c.scale(.5,.5);c.translate(cv0.width,820);
 
 
@@ -4678,7 +4678,7 @@ function buildGround() {
 
 
 
- paths64(c,r);protection64(c);
+ protection64(c);
  details44(c,r);
 
 
@@ -4718,7 +4718,7 @@ function resize() {
  if(cv.width!==Math.floor(W*dpr))cv.width=W*dpr;
  if(cv.height!==Math.floor(H*dpr))cv.height=H*dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; }
 addEventListener("resize", resize); resize();
-function clampCam() { cam.z = Math.max((ATK||LE)?.45:zoom108(), Math.min(2.2, cam.z)); cam.x = Math.max(-N * TW / 2, Math.min(N * TW / 2, cam.x)); cam.y = Math.max(-590, Math.min(N * TH, cam.y)); if(!ATK&&!LE){const w=Math.max(0,Math.min(1,(.37-cam.z)/(.37-zoom108())));cam.x*=1-w*w;cam.y+=(963-cam.y)*w*w}; }
+function clampCam(){cam.z=Math.max((ATK||LE)?.45:zoom108(),Math.min(2.2,cam.z));cam.x=Math.max(-N*TW/2,Math.min(N*TW/2,cam.x));cam.y=Math.max(-590,Math.min(N*TH,cam.y))}
 function centerCam() { const p = iso(CX + 1, CY + 1); cam.x = p.x; cam.y = p.y - 30; cam.z = Math.max(cam.z, .9); }
 const toWorld = (sx, sy) => ({ x: (sx - W / 2) / cam.z + cam.x, y: (sy - H / 2) / cam.z + cam.y });
 function toGrid(wx,wy){const d=wx/TW;let a=-64,b=96;for(let i=0;i<22;i++){let m=(a+b)/2;if(iso(m+d,m-d).y<wy)a=m;else b=m}return {x:Math.floor(b+d+.00001),y:Math.floor(b-d+.00001)}}
@@ -4743,7 +4743,7 @@ function spawnPeople() {
 }
 /* Caminhada pelos tiles: aldeões não atravessam muros, prédios, árvores, rochas nem a água. */
 
-function walkable(x, y) { const o = x >= 0 && y >= 0 && x < N && y < N ? bldAt(x, y) : null; if(tile54(x,y))return (!o||o.type==="portao"&&o.lvl>0)&&road54(x,y);return x >= 0 && y >= 0 && x < N && y < N && inTerr(x, y) && !isWater(x, y)&&!(CUR==="lava"&&field44(CUR,x+.5,y+.5)) && (!o || (o.type === "portao" && o.lvl > 0)) && !decorAt(x, y) && !(x === CHEST.x && y === CHEST.y); }
+function walkable(x, y) { const o = x >= 0 && y >= 0 && x < N && y < N ? bldAt(x, y) : null; return x >= 0 && y >= 0 && x < N && y < N && inTerr(x, y) && !isWater(x, y)&&!(CUR==="mares"&&terrain107?.id===CUR&&terrain107.pools.some(o=>inOasis(iso(x+.5,y+.5),o,5)))&&!(CUR==="lava"&&field44(CUR,x+.5,y+.5)) && (!o || (o.type === "portao" && o.lvl > 0)) && !decorAt(x, y) && !(x === CHEST.x && y === CHEST.y); }
 function doorsOf(b) {   // tiles livres encostados no prédio, a "frente" primeiro
   const f = fpOf(b.type), out = [];
   for (let j = 0; j < f; j++) out.push({ x: b.x + f, y: b.y + j });
@@ -4753,7 +4753,7 @@ function doorsOf(b) {   // tiles livres encostados no prédio, a "frente" primei
   return out.filter(t => walkable(t.x, t.y));
 }
 function findPath(sx, sy, goals) {
-if(S.town54?.[CUR])return path54(sx,sy,goals);
+
   const key = (x, y) => y * N + x, goal = new Set(goals.map(g => key(g.x, g.y))), prev = new Map([[key(sx, sy), -1]]), q = [[sx, sy]];
   while (q.length) {
     const [x, y] = q.shift();
@@ -4765,7 +4765,7 @@ if(S.town54?.[CUR])return path54(sx,sy,goals);
 function walkTarget(p) {
   const sx = Math.max(0, Math.min(N - 1, Math.floor(p.x))), sy = Math.max(0, Math.min(N - 1, Math.floor(p.y)));
   for (let tries = 0; tries < 4; tries++) {
-    const b = (!tries&&trip54(p))||(!tries&&!p.finished45&&!p.kind?.startsWith("menin")&&S.blds.find(o=>o.type===office44[p.job44]))||S.blds[Math.floor(Math.random() * S.blds.length)], doors = doorsOf(b);
+    const b = (!tries&&trip54(p))||(!tries&&!p.finished45&&!p.kind?.startsWith("menin")&&S.blds.find(o=>o.type===office44[p.job44]))||S.blds[Math.floor(Math.random() * S.blds.length)], doors = b.type==="doca"&&SHIP_ISLES.includes(CUR)?[]:doorsOf(b);
     const path = doors.length && findPath(sx, sy, doors);
     if (path && path.length > 1) {
       const pts = path.slice(1).map(t => ({ x: t.x + .5, y: t.y + .5, tx: t.x, ty: t.y }));
@@ -4827,7 +4827,7 @@ function frame(t) {
 }
 function update(dt) {
   if((update.isle78!==CUR)||(update.next78=(update.next78||0)-dt)<=0){spawnPeople();update.isle78=CUR;update.next78=.35}
-if(brush54&&(ATK||brush54.isle!==CUR||DG.on))end54();
+
   people.forEach(p => {
 if(flee53(p,raidAnim,dt))return;
     if (p.wait > 0) { p.wait -= dt; return; }
@@ -4952,14 +4952,14 @@ function draw(time) {
 
   sea43(time);  safe("barcos", () => drawSeaLife(time));
  if(ground){ctx.drawImage(ground,-ground.width,-820,ground.width*2,ground.height*2);live44(time)}
-
+  hitList=[];
 
 
 
 
   if ((draw.sigT = (draw.sigT || 0) + 1) % 30 === 0) { const sig = S.blds.map(b => b.x + "," + b.y + ":" + (b.lvl > 0 ? 1 : 0)).join("|") + "/" + Object.keys(S.cleared).length + "/" + mapLvl() + "/" + seasonIdx() + CUR + (natal101()?'N':''); if (sig !== groundSig) { groundSig = sig; dirtyGround = true; } }
 
-  layout49();scene54(time,dk);paint54(time);links50(ctx);if (placing) {
+  layout49();scene54(time,dk);links50(ctx);if (placing) {
     const fp = fpOf(placing.type), ign = placing.move;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (freeTile(x, y, ign)) { const T = iso(x, y), R = iso(x + 1, y), Bt = iso(x + 1, y + 1), L = iso(x, y + 1); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], "rgba(140,255,120,.2)"); }
     if (placing.row) drawRowGhost(); else if (hover) { const ok = canPlaceFp(hover.x, hover.y, fp, ign,placing.type); const T = iso(hover.x, hover.y), R = iso(hover.x + fp, hover.y), Bt = iso(hover.x + fp, hover.y + fp), L = iso(hover.x, hover.y + fp); poly(ctx, [[T.x, T.y], [R.x, R.y], [Bt.x, Bt.y], [L.x, L.y]], ok ? "rgba(80,255,80,.45)" : "rgba(255,60,60,.45)", "#fff", 2); }
@@ -4967,7 +4967,7 @@ function draw(time) {
   atkGroundFx();
   const objs = [];
   const reach78=W/2/cam.z+175, high78=H/2/cam.z+245;
-belt107(objs,time)
+try{belt107(objs,time)}finally{pier108(time)}
   S.blds.forEach(b => { if (placing && (placing.move === b.id || (placing.row && placing.row.some(r => r.id === b.id)))) return; const f = fpOf(b.type); objs.push({ d: b.x + b.y + f * 2 - 1, b }); });
   DECOR.forEach(d => {const dx=(d.x-d.y)*TW/2,dy=(d.x+d.y+1)*TH/2;if(Math.abs(dx-cam.x)>reach78||Math.abs(dy-cam.y)>high78)return; if (!S.cleared[d.x + "," + d.y]) objs.push({ d: d.x + d.y + 1, dec: d }); });
   if (CUR === "home") objs.push({ d: CHEST.x + CHEST.y + 1, chest: true });
@@ -4978,21 +4978,21 @@ belt107(objs,time)
   if (people.some(p => !p.hero&&!p.pool&&!p.occ)) objs.push({ d: dog.x + dog.y, a: { kind: "cao", x: dog.x, y: dog.y, step: dog.step, flip: dog.flip, wait: 0 } });}
   if (raidAnim&&!raidAnim.pre53) raidAnim.raiders.concat((raidAnim.guards53||[]).filter(g=>g.delay<=0)).forEach(r => { if (r.alive || r.die < .6) objs.push({ d: r.x + r.y, r }); });
   objs.sort((a, b) => a.d - b.d);
-  hitList = [];
+
   // recorte: só desenha o que está na tela (margem para prédios altos)
   const V = { x0: cam.x - W / 2 / cam.z - 120, x1: cam.x + W / 2 / cam.z + 120, y0: cam.y - H / 2 / cam.z - 40, y1: cam.y + H / 2 / cam.z + 220 };
 const festivalTime85=(!pending85&&!cheer85)?0:festival85();  for (const o of objs) try {
-if(o.wood107){canopy107(o);continue}
+if(o.swim){drawSwimmer108(ctx,o.swim,time);continue}if(o.arch108){archPort108(ctx,o.arch108,time);continue}if(o.wood107){canopy107(o);continue}
     const gx = o.b ? o.b.x + .5 : o.dec ? o.dec.x + .5 : o.p ? o.p.x : o.a ? o.a.x : o.r ? o.r.x : o.torch ? o.torch.x + .5 : null;
     if (gx !== null) { const gy = o.b ? o.b.y + .5 : o.dec ? o.dec.y + .5 : o.p ? o.p.y : o.a ? o.a.y : o.r ? o.r.y : o.torch.y + .5, m = iso(gx, gy); if (o.b?.type!=="doca"&&o.b?.type!=="portal"&&(m.x < V.x0 || m.x > V.x1 || m.y < V.y0 || m.y > V.y1)) continue; }
     if (o.b) {
-if(o.b.type==='doca'&&!ATK&&SHIP_ISLES.includes(CUR)&&harbor108())continue
+if(o.b.type==='doca'&&!ATK&&SHIP_ISLES.includes(CUR))continue
       const b = o.b, f = fpOf(b.type), c = bCenter(b), an = ANIM[b.type];
       const raw49 = b.lvl > 0 && isBroken(b) && !isTrap(b.type) ? ruinSprite(b) : b.lvl === 0 ? tileSprite(`site:${f}`, f, cc => drawSite(cc, f)) : bldSprite(b.type, b.lvl, isWallT(b.type) ? wallMask(b) : an && !b.until ? Math.floor(time * an.fps) % an.n : 0);const s=fit49(b,raw49);
       if (isBroken(b) && isTrap(b.type)) ctx.filter = "brightness(.45) saturate(.35)";
       if(isWallT(b.type)&&b.lvl&&!isBroken(b))joint55(ctx,b,c);else ground64(b,c,s,time);ctx.filter="none";if(b.lvl)tower60(b,c,s,time);
 house54(b,c,s,time,dk);
-if(brush54&&B[b.type].prod&&bonus54(b)>1)pixText("+5%",c.x,c.y-41,11,"#abff9f");
+
       if (isBroken(b)) drawBroken(b, c, f, time);
       hitList.push({ b, s, sx: c.x - s.ox, sy: c.y - s.oy, x0: c.x - TW / 2 * f * .9, x1: c.x + TW / 2 * f * .9, y0: c.y - B[b.type].h, y1: c.y + TH / 2 * f });
       if (b.until && b.lvl > 0) { const st = tileSprite(`scaf:${f}`, f, cc => { cc.strokeStyle = "#8a4f2a"; cc.lineWidth = 3; const hw = TW / 2 * f * .7, hh = TH / 2 * f * .7; [[-hw, 0], [0, hh], [hw, 0]].forEach(p => { cc.beginPath(); cc.moveTo(p[0], p[1]); cc.lineTo(p[0], p[1] - 50 * f); cc.stroke(); }); for (const hy of [18, 36]) { cc.beginPath(); cc.moveTo(-hw, -hy * f); cc.lineTo(0, hh - hy * f); cc.lineTo(hw, -hy * f); cc.stroke(); } }); ctx.drawImage(st.cv, c.x - st.ox, c.y - st.oy, st.w, st.h); }
@@ -5010,9 +5010,9 @@ if(brush54&&B[b.type].prod&&bonus54(b)>1)pixText("+5%",c.x,c.y-41,11,"#abff9f");
       ctx.drawImage(s.cv, px(m.x - s.ox), px(m.y - s.oy), s.w, s.h);
     } else if (o.p) {
       const p = o.p, c = iso(p.x, p.y), f = p.path.length && p.wait <= 0 ? Math.floor(p.step / 1.57) % 4 : 0;
-      const s=p.poi?.d?largeGate107(p.poi.d):village45(p,time,f);if(p.pool){swim60(p,c,s,time)}else{if(!p.poi)shade44(ctx,c.x,c.y,s.w*.123);
+      const s=p.poi?.d?largeGate107(p.poi.d):village45(p,time,f);{if(!p.poi)shade44(ctx,c.x,c.y,s.w*.123);
       ctx.drawImage(s.cv, px(c.x - s.ox), px(c.y - s.oy - (festivalTime85?cheerPerson85(p,c,festivalTime85):0)), s.w, s.h);
-}life54(p,c,time);
+}if(p.poi?.d)lanternsSea(ctx,c,s,time);else life54(p,c,time);
       if (p.crew) crewFx(p, c, s, time);
       touch43(p,c,s);
     } else if (o.a) {
@@ -5025,7 +5025,7 @@ if(brush54&&B[b.type].prod&&bonus54(b)>1)pixText("+5%",c.x,c.y-41,11,"#abff9f");
       if (r.loot && r.alive) { ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 11), px(c.y - s.oy - 20), 22, 20); ctx.fillStyle = "#c8945a"; ctx.fillRect(px(c.x - 9), px(c.y - s.oy - 18), 18, 16); ctx.drawImage(iconCv(r.loot), px(c.x - 8), px(c.y - s.oy - 18), 16, 16); }
     }
   } catch (e) { ctx.globalAlpha = 1; showErr(o.b ? "prédio " + o.b.type : o.p ? "aldeão" : o.a ? "animal" : o.dec ? "árvore" : "objeto", e); }
-breakers108(ctx,time);pier108(time);haze108(time)
+breakers108(ctx,time);haze108(time)
 sign107(time)
   arrival60(raidAnim,time);if(!view52)drawRanges(); atkDrawFx();if(raidAnim?.hp62)bars62(raidAnim);
   if (placing && placing.decor && hover) drawDecorGhost();
@@ -5064,7 +5064,7 @@ mist54(time);
   }
   if(!view52)for (const h of hitList) {
     if (!h.b) continue;
-    const b = h.b, c = bCenter(b), top = c.y - B[b.type].h - 8;
+    const b = h.b, c = bCenter(b), top = b.type==="doca"&&h.sy!=null?h.sy-6:c.y - B[b.type].h - 8;
     if (b.type==="doca" && S.ship && SHIP_ISLES.includes(CUR)) {ctx.fillStyle="#24142a";ctx.fillRect(c.x-52,top-22,104,25);ctx.fillStyle="#53dfa0";ctx.fillRect(c.x-49,top-4,98*shipProg(),5);pixText(fmtT(S.ship.e-tnow)+"  "+Math.floor(100*shipProg())+"%",c.x,top-9,9,"white",true)} else     if (b.until) {
       if (b.type === "muralha" && b.lvl === 0) continue;
       const total = b.lvl === 0 ? timeOf(b.type, 1) : timeOf(b.type, b.lvl + 1), pr = Math.max(0, Math.min(1, 1 - (b.until - tnow) / total));
@@ -5097,12 +5097,12 @@ function pixText(t, x, y, size, col, noStroke, align) {
    ENTRADA
    ===================================================================== */
 const ptrs = new Map(); let downAt = null, moved = false, pinch = null;
-cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { downAt = { x: e.clientX, y: e.clientY }; moved = false; } if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; moved = true; } });
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { downAt = { x: e.clientX, y: e.clientY }; moved = false; } if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)), z:cam.z, anchor:toWorld((a.x+b.x)/2,(a.y+b.y)/2) }; moved = true; } });
 cv.addEventListener("pointermove", e => {
   const w = toWorld(e.clientX, e.clientY); if(!placing?.pending78)hover = toGrid(w.x, w.y);
   if (!ptrs.has(e.pointerId)) return;
   const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; cam.z = pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d; clampCam(); return; }
+  if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];cam.z=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d;clampCam();cam.x=pinch.anchor.x-(a.x+b.x-W)/(2*cam.z);cam.y=pinch.anchor.y-(a.y+b.y-H)/(2*cam.z);clampCam();return}
   if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) moved = true;
   if(moved&&drag78?.owner===placing&&drag78?.id===e.pointerId&&ptrs.size===1){const g=toGrid(w.x,w.y);if(g.x!==placing.pending78?.x||g.y!==placing.pending78?.y)select78(placing.type,g.x,g.y);return}
   if (moved && ptrs.size === 1 && !DRAG && !(ATK?.hold?.e>.3)) { cam.x -= (e.clientX - prev.x) / cam.z; cam.y -= (e.clientY - prev.y) / cam.z; clampCam(); }
@@ -5206,7 +5206,7 @@ function renderUI() {
   { const ab = $("bArena"), on = CUR === "home" && castleLvl() >= 3; if (ab.style.display !== (on ? "" : "none")) ab.style.display = on ? "" : "none"; set(ab, `${icon("sword")}ARENA`, "arena"); }
   $("res").classList.toggle("five", CUR !== "home" && CUR !== "mares" && CUR !== "gelo"); $("res").classList.toggle("six", CUR === "mares" || CUR === "gelo");
   { const kn = document.querySelector(".kname"), lb = CUR === "home" ? (TEST ? "★ TESTE" + (S.profile ? " · " + (isPrincess() ? "PRINCESA " : "PRÍNCIPE ") + S.profile.name.toUpperCase() : "") : S.profile ? (isPrincess() ? "PRINCESA " : "PRÍNCIPE ") + S.profile.name.toUpperCase() : "CASA VALMONT") : ISLES[CUR].n.toUpperCase() + (TEST ? " ★ TESTE" : ""); if (kn && kn.textContent !== lb) kn.textContent = lb; }
-  if(raidAnim&&!!$("spellbar")&&!!(placing||brush54||view52||raidAnim.pre53)!==($("spellbar").style.display==="none"))renderSpellbar();if (modalFn) body102(modalFn());
+  if(raidAnim&&!!$("spellbar")&&!!(placing||view52||raidAnim.pre53)!==($("spellbar").style.display==="none"))renderSpellbar();if (modalFn) body102(modalFn());
   updateTimers();
 }
 function updateTimers() { const t = now(); document.querySelectorAll("[data-end]").forEach(el => { if(!el.firstElementChild){const v=fmtT(+el.dataset.end-t);if(v!==el.textContent)el.textContent=v} }); }
@@ -5261,7 +5261,7 @@ function openBuildMenu(g, focus) {
         ${I.lock ? `<div class="warn">${icon("lock")} ${I.lock}</div>` : I.noB ? `<div class="warn">Construtores ocupados</div>` : !I.can ? `<div class="warn">Faltam recursos</div>` : ""}
         <button class="btn sm ${I.can ? "green" : ""}" ${I.can ? "" : "disabled"} onclick="${act}">Construir</button>${description102(k,I.d.d)}</div>`;
     }).join("");
-    return `<section class="yard47 desk102" data-zone="${CUR}"><div class="tabs" aria-label="Categorias de construção">${tabs}</div><div class="navSkin101"><button class="btn sm" style="margin:0;background:#25615e;color:#fff1c0" onclick="town54()">${icon("hammer")} Caminhos e jardins</button>${CUR==="home"&&!tutForced()?atalhoVisual101():""}${!tutForced()?worksBtn():""}</div>
+    return `<section class="yard47 desk102" data-zone="${CUR}"><div class="tabs" aria-label="Categorias de construção">${tabs}</div><div class="navSkin101">${CUR==="home"&&!tutForced()?atalhoVisual101():""}${!tutForced()?worksBtn():""}</div>
       <div class="row muted work102"><span>${icon("crew62")} Livres <b>${Math.max(0,free)}/${maxBuilders()}</b> <button class="btn sm gem" style="min-height:0;padding:2px 7px" aria-label="Abrir loja de construtores" onclick="openShop()">+</button></span>${tile ? `<span>Lugar: ${tile.x},${tile.y}</span>` : ""}</div>
       <div class="muted tip102">${cat.id==="agua"?coast56():cat.id==="recursos"&&ISLE_RES[CUR]?"Produção local de "+Object.values(ISLE_RES[CUR]).join(", ")+".":CAT_TIP[cat.id]}</div><div class="grid">${cards}</div></section>`;
   });
@@ -5975,7 +5975,8 @@ const TUT = {
   19: `Último passo comigo: evolua o <b>Castelo para o nível 3</b>. Com ele o reino começa a crescer de verdade!`,
   20: `Pronto, meu senhor! Agora você sabe o essencial: <b>construa</b>, <b>colete</b>, <b>evolua o castelo</b>, <b>treine o exército</b> e siga a <b>Campanha</b>. As missões no alto da tela sempre mostram o próximo passo. Um dia, retomaremos Aurenhal!`,
 };
-function tutCheck() { if($("book55")||DG.on||BT||!$("camp").classList.contains("hidden"))return;
+function tutCheck() { if(run107||$("book55")||DG.on||BT||!$("camp").classList.contains("hidden"))return;
+  if(!run107&&invite108(true))return;
   if (!S || !S.tut || !S.tut.on || !S.intro || CINE.on || $("gate") || $("jbox") || placing || raidAnim || !$("modal").classList.contains("hidden")) return;
   const q = quests76()[S.quest];
   if(S.quest>last76()&&!S.tut.bye69&&CUR==="home"&&uiIdle()){S.tut.bye69=true;S.tut.on=false;guideClear();save();return jasSay("O reino é seu, <b>{nome}</b>! Continue a Campanha e siga as Missões. "+milestone85(castleLvl()),'<button class="btn green" onclick="jasClose()">Pelo reino!</button>')}
@@ -6520,7 +6521,7 @@ function startMoveRow(id, axis) {
 function canPlaceRow(x, y) {
   const ids = new Set(placing.row.map(r => r.id));
   return placing.row.every(r => { const tx = x + r.dx, ty = y + r.dy;
-    if (!(tx >= 0 && ty >= 0 && tx < N && ty < N) || isWater(tx, ty) || !inTerr(tx, ty) || decorAt(tx, ty) || (CUR === "home" && tx === CHEST.x && ty === CHEST.y)) return false;
+    if (!(tx >= 0 && ty >= 0 && tx < N && ty < N) || reserved107(tx,ty,'muralha') || isWater(tx, ty) || !inTerr(tx, ty) || decorAt(tx, ty) || (CUR === "home" && tx === CHEST.x && ty === CHEST.y)) return false;
     return !S.blds.some(o => !ids.has(o.id) && tx >= o.x && tx < o.x + fpOf(o.type) && ty >= o.y && ty < o.y + fpOf(o.type)); });
 }
 function placeRow(x, y) {
@@ -6622,6 +6623,7 @@ setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
 const NEWS = [{ 
+ v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
  v:108,t:"As cinco fronteiras",l:[["map","Ilhas redesenhadas","Amplie a vista para descobrir as novas florestas, geleiras, costas e trilhas. Toque na masmorra ou na ruína para explorar."],["hero62","Comando do trio","Novos controles de movimento, salto, ataque e esquiva com a arte das masmorras."]]},{
  v:107,t:"Além das muralhas",l:[["map","Cinco fronteiras","Ao atingir o Castelo 5, abra dez trechos por ilha para descobrir a masmorra e a ruína."],["hero62","Trio em ação","Escolha dois heróis para acompanhar a Casa Valmont. Toque nos retratos para trocar o controle durante a travessia."]]},{
  v:106,t:"Velas à vista",l:[["crown","Aurenhal","Nova abertura com os heróis, em pé ou com a tela deitada."],["ship","Desembarques","Em Defesa, toque no navio para ver sua rota e a praia. Cada frente tem seu próprio atalho."]]},{
@@ -6882,7 +6884,7 @@ function spriteHit(h, x, y) {
 function hitPick(w, g) {
   const cand = [];
   for (let i = hitList.length - 1; i >= 0; i--) { const h = hitList[i], pad = h.p ? 0 : 6; if (w.x >= h.x0 - pad && w.x <= h.x1 + pad && w.y >= h.y0 - pad && w.y <= h.y1 + pad) cand.push(h); }
-  const shop=cand.find(h=>h.p?.poi?.id==="merc"&&Math.abs(w.x-h.sx-h.s.ox)<18&&Math.abs(w.y-h.sy-h.s.oy+20)<26); if(shop)return shop;const actor=cand.find(h=>h.p && (h.p.hero||h.p.poi) && spriteHit(h,w.x,w.y)); if(actor)return actor;  const solid = cand.find(h => !h.p && h.s && spriteHit(h, w.x, w.y)); if (solid) return solid;   // o que está desenhado mais na frente
+  const shop=cand.find(h=>h.p?.poi?.id==="merc"&&Math.abs(w.x-h.sx-h.s.ox)<18&&Math.abs(w.y-h.sy-h.s.oy+20)<26); if(shop)return shop;const actor=cand.find(h=>h.p && (h.p.hero||h.p.poi) && spriteHit(h,w.x,w.y)); if(actor)return actor; const swimmer=cand.find(h=>h.p?.aquatic);if(swimmer)return swimmer;  const solid = cand.find(h => !h.p && h.s && spriteHit(h, w.x, w.y)); if (solid) return solid;   // o que está desenhado mais na frente
   const b = bldAt(g.x, g.y); if (b) return cand.find(h => h.b === b) || { b };                      // o chão embaixo do dedo
   const dec = cand.find(h => h.dec && h.dec.x === g.x && h.dec.y === g.y); if (dec) return dec;
   return cand.find(h => h.p && !h.p.hero && !h.p.poi && Math.abs(w.x-h.sx-h.s.ox)<15) || null;
@@ -6895,15 +6897,15 @@ function tapAt(sx, sy) {
     if (placing.row) return placeRow(g.x, g.y);
     if (placing.decor) return placeDecor(g.x, g.y);
     if (placing.move) {
-      if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail("Escolha um espaço livre e verde.");
+      if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail(taken108(g.x,g.y,placing.type)?"Área de exploração protegida.":"Escolha um espaço livre e verde.");
       const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
       cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true; changed(); return;
     }
     if(regular78(placing.type))return select78(placing.type,g.x,g.y);if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
     return;
   }
-if(!placing&&!ATK&&!LE&&!brush54&&SHIP_ISLES.includes(CUR)){const a=harbor108(),b=S.blds.find(b=>b.type==='doca');if(a&&b&&((w.x-a.x)**2/17161+(w.y-a.y+75)**2/19321<1||Math.hypot(w.x-a.u,w.y-a.v)+Math.hypot(w.x-a.x,w.y-a.y)<Math.hypot(a.x-a.u,a.y-a.v)+28))return tapBuilding(b)}
-if(!placing&&!ATK&&!LE&&!brush54&&!view52)for(const m of marks107)if(m.id===CUR&&Math.abs(w.x-m.x)<m.r&&Math.abs(w.y-m.y)<m.h)return m.d?openPoi('d:'+m.d.id):lobby107(CUR);
+if(!view52&&!placing&&!ATK&&!LE&&SHIP_ISLES.includes(CUR)){const a=harbor108(),b=S.blds.find(b=>b.type==='doca');if(a&&b&&((w.x-a.x)**2/17161+(w.y-a.y+95)**2/21025<1||Math.hypot(w.x-a.u,w.y-a.v)+Math.hypot(w.x-a.x,w.y-a.y)<Math.hypot(a.x-a.u,a.y-a.v)+28))return tapBuilding(b)}
+if(!placing&&!ATK&&!LE&&!view52)for(const m of marks107)if(m.id===CUR&&Math.abs(w.x-m.x)<m.r&&Math.abs(w.y-m.y)<m.h)return trailTap108(m);
   const h = hitPick(w, g); if(!h?.p?.hero&&!h?.p?.poi&&tapField44(w))return;
   if (h) {
     if (h.b) return tapBuilding(h.b);
@@ -7407,7 +7409,7 @@ function leTap(sx, sy) {
   if (placing && placing.row) return placeRow(g.x, g.y);
   if (placing && placing.move) {
     const b = S.blds.find(x => x.id === placing.move) || LE.tray.find(x => x.id === placing.move); if (!b) return cancelPlace();
-    if (!canPlaceFp(g.x, g.y, fpOf(b.type), b.id, b.type)) return fail("Escolha um espaço livre e verde.");
+    if (!canPlaceFp(g.x, g.y, fpOf(b.type), b.id, b.type)) return fail(taken108(g.x,g.y,b.type)?"Área de exploração protegida.":"Escolha um espaço livre e verde.");
     b.x = g.x; b.y = g.y; const fromTray = !S.blds.includes(b);
     if (fromTray) { S.blds.push(b); LE.tray = LE.tray.filter(x => x !== b); }
     cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true;
@@ -7443,7 +7445,7 @@ function applyPos(pos) {
     if (p && !fixedT(b.type)) { b.x = p[1]; b.y = p[2]; }
     if (!fixedT(b.type) && !canPlaceFp(b.x, b.y, f, undefined, b.type)) {
       let best = null, bd = 1e9;
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.abs(x - b.x) + Math.abs(y - b.y); if (d < bd && canPlaceFp(x, y, f, undefined, b.type)) { bd = d; best = { x, y }; } }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.abs(x - b.x) + Math.abs(y - b.y); if (d < bd && !taken108(x,y,b.type) && canPlaceFp(x, y, f, undefined, b.type)) { bd = d; best = { x, y }; } }
       if (best) { b.x = best.x; b.y = best.y; moved++; }
     }
     S.blds.push(b);
@@ -7593,7 +7595,7 @@ function listToPos(list) {
   const by = {}; S.blds.forEach(b => (by[b.type] = by[b.type] || []).push(b));
   for (const k in by) by[k].sort((a, b) => b.lvl - a.lvl || a.id - b.id);
   const pos = [], used = {}, inList = new Set(list.map(e => e[0]));
-  list.forEach(([t, x, y]) => { const a = by[t], i = used[t] || 0; if (a && a[i]) { pos.push([a[i].id, x, y]); used[t] = i + 1; } });
+  list.forEach(([t, x, y]) => { const a = by[t], i = used[t] || 0; if (a && a[i]&&!taken108(x,y,t)) { pos.push([a[i].id, x, y]); used[t] = i + 1; } });
   S.blds.forEach(b => { if (!inList.has(b.type)) pos.push([b.id, b.x, b.y]); });   // água, casinhas etc. ficam onde estão
   const ids = new Set(pos.map(p => p[0]));
   S.blds.forEach(b => { if (!ids.has(b.id)) pos.push([b.id, b.x, b.y]); });   // o que sobrou fica onde está (ou no lugar livre mais perto)
@@ -10889,7 +10891,7 @@ function maxLvlHtml(b) {
 }
 
 /* ---------- ilhas: lagos das sereias, portal, Valdric congelado, masmorras ---------- */
-const MARES_POOLS=[[5,2.3],[19,2.1],[1.3,12],[1.4,23],[26,1.6]];
+
 
 const POI_SPOTS = { home: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], mares: [[26, 9], [26, 18], [9, 26], [18, 26], [25, 25]], gelo: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], lava: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]], sombra: [[25, 7], [25, 15], [7, 25], [15, 25], [24, 23]] };
 function poiList() {
@@ -10904,8 +10906,8 @@ function poiSpawn() {
   want.forEach(w => { const prior=people.find(p=>p.poi && p.poi.id===w.id); if(prior){if(w.d){prior.poi=w;POI_BY[w.id]=w}if(w.d||w.id==="merc"){prior.x=w.x+.5;prior.y=w.y+.5;}return;}
     if(!w.d)for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) try { if(!DECOR.get((Math.floor(w.x)+dx)+','+(Math.floor(w.y)+dy))?.ok)DECOR.delete((Math.floor(w.x) + dx) + "," + (Math.floor(w.y) + dy)); } catch (e) {}
     POI_BY[w.id] = w; people.push({ poi: w, kind: "#poi:" + w.id, name: w.d ? w.d.n : "Valdric congelado", x: w.x + .5, y: w.y + .5, path: [], step: 0, wait: 1e12, carry: null }); });
-  // sereias moram nos lagos
-  if (CUR === "mares") people.forEach((p, i) => { if (!p.poi && !p.hero && !p.crew && !p.occ && !p.human68 && FOLK.mares[p.kind] && FOLK.mares[p.kind].type === "sereia" && !p.pool) { const [a, b] = MARES_POOLS[i % MARES_POOLS.length]; p.pool = 1; p.x = a + (Math.random() - .5) * 1.2; p.y = b + (Math.random() - .5) * 1.2; p.path = []; p.wait = 1e12; } });
+
+
 }
 function poiSprite(w) {
   const T = Math.floor(performance.now() / 300) % 2;
@@ -11194,15 +11196,15 @@ function paintBiome(c) {
 
 
 
-// sereias nadando (e os espíritos flutuando nos pântanos)
-setInterval(() => { try {
-  if (CUR !== "mares" || !people) return; const t = performance.now() / 1000;
-  people.forEach((p, i) => { if (!p.pool) return;
-    if (!p.pc) { let best = MARES_POOLS[0], bd = 1e9; MARES_POOLS.forEach(q => { const d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd) { bd = d; best = q; } }); p.pc = best; p.ph = i * 1.9; p.sp = .35 + (i % 3) * .12; }
-    const a = t * p.sp + p.ph; p.x = p.pc[0] + Math.cos(a) * .8; p.y = p.pc[1] + Math.sin(a) * .62; p.step = (p.step || 0) + .3;
-    if (Math.random() < .004) { const c = iso(p.x, p.y); for (let k = 0; k < 6; k++) parts.push({ x: c.x, y: c.y - 6, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 30, life: .6, max: .6, r: 2, col: "200,240,255" }); }
-  });
-} catch (e) {} }, 50);
+
+
+
+
+
+
+
+
+
 
 /* ---------- 4) mercador andante (no lugar do barco parado) ---------- */
 const MERC_LOOK = {
@@ -13681,41 +13683,41 @@ if(tipo104(it)){for(const j of [-1,1]){if(tipo104(it)==="Alvorada"){poly("#ff712
 const stone46={home:["#8b7092","#54507b","#6eeaff"],mares:["#4f99aa","#285179","#66ffe8"],gelo:["#91bdea","#435999","#9efaff"],lava:["#704362","#3a2947","#ff682c"],sombra:["#665989","#372e5f","#a2f584"]};
 function gate46(d,locked=false,won=false){
  const id=d.id,k=id+locked+won;if(world46.has(k))return world46.get(k);
- const {P,L,R,E,finish}=pen45(72,72),[M,D,A]=stone46[d.isle],I="#1b142f",H=hx(M,.45),G="#ffc259",W="#fff7cb",T="#ce3d50",ru=d.cat==="ru",trim=ru?G:H;
- const ice=d.isle==="gelo",sea=d.isle==="mares",hot=d.isle==="lava";
- function crystal(x,y,h,a=A){P(a,x-4,y-3,x,y-h,x+5,y-4,x,y+1);P(hx(a,-.35),x,y-h,x+5,y-4,x,y+1);L(x-2,y-5,x,y-h+2,W)}
- function pillar(x,y,h,b=5){
- R(x-b,y-h,b*2,h,M);R(x+1,y-h,b-1,h,D);R(x-b,y-h,2,h,H);
- for(let i=0;i<h;i+=6)R(x-b,y-i,b*2,1,D);
- for(let i of [y-h,y-3]){R(x-b-1,i,b*2+2,4,D);R(x-b-1,i,b*2+2,2,trim)}
- }
- function fire(x,y){P("#fc3b27",x-6,y,x-7,y-10,x-4,y-7,x+1,y-19,x+3,y-10,x+6,y-13,x+6,y-3,x+2,y);P(G,x-3,y,x,y-11,x+4,y);R(x,y-4,2,4,W)}
- function skull(x,y){E(x,y,8,6,"#c0adbd");E(x-1,y-2,7,5,W);R(x-4,y+4,9,4,W);for(let j of [-1,1]){E(x+j*4,y,2,2,I);R(x+j*4,y,1,1,A);R(x+j*2,y+6,1,2,I)}R(x,y+2,1,2,D)}
- for(let j=0;j<3;j++){let y=58-j*3;E(36,y,30-j*3,9,D);E(36,y-2,30-j*3,9,j===2?M:H)}
- if(sea)for(let j of [-1,1]){E(36+j*20,58,13,4,"#27799c");L(36+j*10,59,36+j*25,57,A,2);L(36+j*21,60,36+j*31,58,W)}
- P(D,10,50,13,31,24,23,36,19,51,26,61,39,62,51,36,57);
- if(id==="r_obs"){E(36,28,20,15,"#384592");E(33,25,15,11,"#5972bd");R(14,27,44,4,G);for(let a=-3;a<3.2;a+=.09){const x=Math.cos(a)*14,y=Math.sin(a)*6;for(let j of [-1,1])R(35+x,15+y+j*x*.48,2,2,G)}crystal(36,23,16)}
- if(id==="r_templo"){for(let j=-4;j<=4;j++){L(36,31,36+j*5,10+j*j*.72,j%2?"#ff937e":"#ffe1ac",6);L(36,31,36+j*5,10+j*j*.72,W)}E(36,21,8,8,"#986fd1");E(35,20,7,7,A);E(33,18,4,4,W)}
- if(id==="r_reis"){for(let j=-2;j<=2;j++)crystal(36+j*8,32,28-Math.abs(j)*6);P(G,23,15,31,21,36,11,42,21,49,15,46,26,26,26);E(36,21,3,3,"#3976cc")}
- if(id==="r_arquivo"){P(D,12,30,36,6,60,30);for(let j of [-1,1]){P(G,36,29,36,14,36+j*16,9,36+j*17,24);P(W,36,26,36,14,36+j*14,10,36+j*14,22);for(let i=0;i<3;i++)L(36+j*3,16+i*3,36+j*11,14+i*3,M)}}
- if(id==="r_fogo"){E(36,22,16,16,G);E(36,22,14,14,I);fire(36,26);R(24,25,24,4,G)}
- if(id==="d_forja"){for(let j of [-1,1]){pillar(36+j*11,36,22);fire(36+j*11,15)}P(I,22,20,51,20,48,25,40,27,40,32,31,32,31,27);R(22,20,29,2,H)}
- if(id==="d_nevoa"){R(33,4,3,28,"#a26443");P(I,35,5,55,7,50,12,54,17,35,16);L(39,8,47,14,W,2);L(39,14,47,8,W,2);P("#894544",10,25,35,29,62,24,51,38,22,38);L(12,26,59,26,G,2)}
- if(id==="d_corvo"){for(let j of [-1,1])for(let a=0;a<3;a++)P(a===1?D:I,36,23,36+j*(24-a*4),7+a*7,36+j*15,25+a*4,36,33);E(36,18,7,8,I);P(G,33,19,40,19,36,27);R(31,16,3,2,T);R(39,16,3,2,T)}
- if(id==="d_saque"){R(18,21,37,14,M);for(let a=0;a<5;a++)R(18+a*8,16,5,8,H);for(let j of [-1,1]){L(36+j*8,13,36-j*8,29,G,2);E(36+j*8,13,4,3,W)}}
- if(id==="d_cripta"){P(I,13,30,36,8,59,30);L(36,4,36,19,H,3);L(30,9,42,9,H,3);skull(36,22)}
- for(let j of [-1,1]){
- const x=36+j*18,h=ru?23:ice?32:18;
- pillar(x,51,h);if(ice)crystal(x,53-h,15);else if(hot)fire(x,52-h);else if(!ru&&!sea)P(I,x-7,33,x,17,x+8,33);
- R(x-2,37,4,9,ru?D:T);R(x-1,38,2,5,A);
- if(id==="r_templo"){const z=36+j*26;L(z,55,z,39,"#ff6c64",3);L(z,49,z+j*5,44,"#ffab74",3);R(z+j*5,40,2,5,"#ffab74")}
- if(ice||d.isle==="sombra")crystal(36+j*26,56,11);
- if(hot)L(x,52,x+j*7,61,A,3)
- }
- for(const [b,col] of [[13,trim],[11,M],[9,I]]){E(36,41,b,b,col);R(36-b,41,2*b+1,13,col)}
- for(let i=0;i<4;i++){R(29-i*2,54+i*3,15+i*4,3,D);R(29-i*2,54+i*3,15+i*4,1,H)}
- if(!ru)for(let i=-2;i<=2;i++)P(M,35+i*3,34+Math.abs(i),38+i*3,34+Math.abs(i),36+i*3,41+Math.abs(i));
- crystal(36,34,8);L(30,52,42,52,A);
+ const {cv}=largeGate107(d),{c,R,E,L,finish}=pen45(72,72),G="#ffbe4e",W="#fff7c1",I="#161129";c.imageSmoothingEnabled=false;c.drawImage(cv,1,4,70,64)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  if(locked){E(36,44,4,5,G);E(36,44,2,3,I);R(30,44,13,8,G);R(35,46,3,4,I)}
  if(won){E(55,53,6,6,G);E(55,53,5,5,"#127568");L(52,53,54,56,W,2);L(54,56,59,50,W,2)}
  const s={cv:finish(),w:128,h:128,ox:64,oy:95};world46.set(k,s);return s
@@ -14278,9 +14280,9 @@ function ampliar105(bt){
 
 
 
-function travelArt47(zone,portal,stage=4,frame=0,progress=0){
- const key=["ocean47",zone,portal,stage,frame,progress].join("-");
- if(world46.has(key))return world46.get(key);
+function travelArt47(zone,portal,stage=4,frame=0,progress=0,moored=false){
+ const key=["ocean47",zone,portal,stage,frame,progress,moored].join("-");
+ if(world46.get(key)?.cv?.width&&world46.get(key).cv.height)return world46.get(key);
  const {R,E,P,L,finish}=pen45(108,108),[M,D,A]=stone46[zone],I="#191530",G="#ffb63c",W="#fff3c4",C="#ac5938",B="#563048",T="#1e718c",H="#68fce9",jade=stage===4;
  if(portal){
  const ice=zone==="gelo",fire=zone==="lava",q=ice?"#54fff0":fire?"#ff8d31":"#d694ff";
@@ -14314,8 +14316,8 @@ function travelArt47(zone,portal,stage=4,frame=0,progress=0){
  E(54,45,4,5,q);E(54,45,2,3,W);
  P(G,42,13,54,2,66,13,54,25);P(I,46,13,54,5,62,13,54,21);E(54,13,4,5,q);R(52,10,3,3,W)
  }else{
- for(let i=0;i<13;i++){let x=8+i*6,y=59+i*2;L(x,y,x-5,y+11,B,7);L(x,y,x-5,y+8,C,5);L(x-1,y,x-5,y+7,G)}
- for(const x of [5,32,74]){const y=58+x*.33;R(x,y-4,5,21,B);E(x+2,y-4,3,2,G)}
+ if(!moored)for(let i=0;i<13;i++){let x=8+i*6,y=59+i*2;L(x,y,x-5,y+11,B,7);L(x,y,x-5,y+8,C,5);L(x-1,y,x-5,y+7,G)}
+ if(!moored)for(const x of [5,32,74]){const y=58+x*.33;R(x,y-4,5,21,B);E(x+2,y-4,3,2,G)}
  const wreck=stage===0||(stage===1&&progress<4),mast=(x,y,a)=>{
  L(x,73,x,y,I,3);L(x-1,72,x-1,y,C);P(jade?H:"#f54453",x,y,x+18,y+3,x+12,y+5,x+18,y+8,x,y+7);
  for(let j=0;j<2;j++){
@@ -14336,7 +14338,7 @@ function travelArt47(zone,portal,stage=4,frame=0,progress=0){
  if(jade||stage===3)for(let j=0;j<(jade?11:progress);j++){let x=29+j*5,y=80-Math.max(0,x-64)*.38;P(H,x-3,y,x+3,y,x,y+6)}
  P(G,88,61,96,42,104,40,100,47,102,53,97,52,94,64);R(98,43,2,2,I)}
  if(stage===1||stage===3)for(let i=0;i<4;i++){let x=22+i*19;L(x,93,x,58,B,3);L(x-1,92,x-1,58,G);if(i<3)L(x,87,x+19,70,C,3)}
- for(let i=0;i<9;i++){let x=17+i*9,y=85+Math.sin(i*.52)*8;L(x,y,x+8,y+Math.cos(i*.52)*3,i%3?H:W,2)}
+ if(!moored)for(let i=0;i<9;i++){let x=17+i*9,y=85+Math.sin(i*.52)*8;L(x,y,x+8,y+Math.cos(i*.52)*3,i%3?H:W,2)}
  }
  const s={cv:finish(),w:201,h:201,ox:100.5,oy:145};world46.set(key,s);return s
 }
@@ -15741,7 +15743,7 @@ function prepare53(R){
  R.pre53=3.6;R.hits53=0;R.breach53=0;R.guards53=[];
  R.out.broken=[];R.cost53=Array.from({length:N*N},(_,i)=>{
  let x=i%N,y=Math.floor(i/N),b=bldAt(x,y);
- return (isWater(x,y)&&tile54(x,y)!==4)?Infinity:tile54(x,y)===8?2:road54(x,y)?.76:1+(b&&isWallT(b.type)&&!isBroken(b)?(R.goal53===2?3:10)+b.lvl:b&&!isTrap(b.type)?4:0)+(R.goal53===1?0:towers.some(t=>Math.hypot(t.x-x,t.y-y)<3)?.8:0)
+ return isWater(x,y)?Infinity:1+(b&&isWallT(b.type)&&!isBroken(b)?(R.goal53===2?3:10)+b.lvl:b&&!isTrap(b.type)?4:0)+(R.goal53===1?0:towers.some(t=>Math.hypot(t.x-x,t.y-y)<3)?.8:0)
  });
  R.shelter53=up(["castelo","casa","taverna"]).flatMap(doorsOf);
  const hall=up(["guildhall"])[0];if(hall)for(const type of reinforcements59()){const d=doorsOf(hall)[0]||hall;R.guards53.push({type,team:0,alive:true,x:d.x+.5,y:d.y+.5,step:0,cd:0,delay:R.guards53.length*.25})}
@@ -15906,114 +15908,114 @@ function ambience53(){
  }
 }
 
-let brush54=null,network54=null;
-const dirs54=[[1,0],[0,1],[-1,0],[0,-1]],names54=["Apagar","Terra","Pedra","Madeira","Ponte","Praça","Escada","Jardim","Cerca","Monumento"];
-function tiles54(){return S?.town54?.[CUR]||{}}
-function tile54(x,y){return S?.town54?.[CUR]?.[x+","+y]||0}
-function road54(x,y){const k=tile54(x,y);return k>0&&k<=6}
-function bonus54(b,id=CUR){
- const tiles=S?.town54?.[id];if(!tiles)return 1;
- const list=isleBlds(id);if(!list.some(x=>x===b||x.id===b.id&&x.type===b.type&&x.x===b.x&&x.y===b.y))return 1;
- const base=list.find(b=>b.type==="castelo"),sig=id+"."+base?.x+"."+base?.y;
- const tiles54=()=>tiles,road54=(x,y)=>{const k=tiles[x+","+y];return k>0&&k<=6};
- if(network54?.tiles!==tiles54()||network54.sig!==sig){
- const seen=new Set,q=[];
- function add(x,y){let k=x+","+y;if(road54(x,y)&&!seen.has(k)){seen.add(k);q.push([x,y])}}
- for(const [k,v] of Object.entries(tiles54()))if(v===5)add(...k.split(",").map(Number));
- if(base)for(let p of doorsOf(base))add(p.x,p.y);
- for(let [x,y] of q)for(let [i,j] of dirs54)add(x+i,y+j);
- network54={sig,tiles:tiles54(),seen}
- }
- return doorsOf(b).some(p=>network54.seen.has(p.x+","+p.y))?1.05:1
-}
-function path54(x,y,goals){
- const key=(x,y)=>x+y*N,start=key(x,y),end=new Set(goals.map(g=>key(g.x,g.y))),q=[start],cost={[start]:0},prev={};
- while(q.length){
- q.sort((a,b)=>cost[b]-cost[a]);let k=q.pop();
- if(end.has(k)){let path=[];while(k!=null){path.unshift({x:k%N,y:Math.floor(k/N)});k=prev[k]}return path}
- for(let [i,j] of dirs54){
- let u=k%N+i,v=Math.floor(k/N)+j,h=key(u,v),d=cost[k]+(road54(u,v)?6:10);
- if(d<(cost[h]??Infinity)&&walkable(u,v)){prev[h]=k;cost[h]=d;q.push(h)}
- }
- }
- return null
-}
-function town54(){
- if(ATK||placing||isleOcc(CUR))return toast("Termine a ação atual antes de urbanizar.");
- closeModal();end54();brush54={isle:CUR,k:2,history:[]};
- let bar=document.createElement("div");bar.id="town54";
- bar.style="position:fixed;bottom:5px;left:50%;transform:translateX(-50%);z-index:19;width:min(94vw,740px);background:#102037f7;border:2px solid #dfa953;border-radius:10px;padding:9px;color:#fff1c0;text-align:center;font:600 14px Segoe UI";
- document.body.append(bar);
- bar.innerHTML='<div style="overflow-x:auto;display:flex;gap:5px;padding-bottom:7px">'+names54.map((v,i)=>({2:RES.pedra,3:RES.madeira,4:"Ponte · "+regions57[CUR][0],7:({home:"Jardim",mares:"Corais",gelo:"Cristais",lava:"Geodos",sombra:"Esporos"})[CUR]})[i]||v).map((n,i)=>'<button class="btn sm alt" value="'+i+'">'+n+'</button>').join("")+'</div><div id="tip54"></div><button class="btn sm alt" onclick="undo54()">Desfazer</button> <button class="btn sm green" onclick="end54()">Concluir</button>';
- const buttons=[...bar.firstChild.children];buttons.forEach(b=>b.onclick=()=>{
- brush54.k=+b.value;buttons.forEach(el=>el.className="btn sm "+(b===el?"green":"alt"));
- $("tip54").textContent=["Arraste para remover peças urbanas.","Arraste para traçar ruas. Ligue produtores à praça ou castelo para ganhar 5%.","Pedra · Arraste para ligar caminhos. Produção conectada +5%.","Madeira · Arraste para substituir o piso.","Ponte · Trace sobre água costeira junto a terra ou outra ponte.","Praça · Início de uma rede de produção. Bônus de 5%.","Escada · Liga caminhos em desnível.","Jardim · Flores da região.","Cerca · Arraste para ligar as estacas.","Monumento · "+ISLE_NM(CUR)][brush54.k]});
- buttons[2].click()
-}
-function end54(){if(!brush54)return;brush54=null;$("town54")?.remove();changed()}
-function rebuild54(){dirtyGround=true;network54=null;for(let p of people)if(!p.poi&&!p.crew)p.path=[];changed()}
-function undo54(){const a=brush54.history.pop();if(!a)return;for(let [k,v] of a)v?tiles54()[k]=v:delete tiles54()[k];rebuild54()}
-function lay54(x,y){
- const b=brush54,k=b.k,old=tile54(x,y),id=x+","+y;
- if(old===k)return;if(!k&&old===4&&people.some(p=>Math.floor(p.x)===x&&Math.floor(p.y)===y))return $("tip54").textContent="Aguarde a travessia.";
-if(k&&k!==4&&reserved107(x,y))return $("tip54").textContent="Área de exploração protegida.";
- if(k&&(x<0||y<0||x>=N||y>=N||bldAt(x,y)||decorAt(x,y)||field44(CUR,x+.5,y+.5)||CUR==="home"&&x===CHEST.x&&y===CHEST.y||isWater(x,y)!==(k===4)||(k===4?!waterOK(x,y)&&!inTerr(x,y):!inTerr(x,y))||k===4&&!dirs54.some(([i,j])=>tile54(x+i,y+j)===4||walkable(x+i,y+j))))return $("tip54").textContent="Área indisponível. Use terreno livre ou ponte na margem.";
- if(!b.stroke.size)for(const z of S.blds)if(B[z.type].prod)accrue(z,now());
- if(!b.stroke.has(id))b.stroke.set(id,old);
- S.town54||={};S.town54[CUR]||={};if(k)tiles54()[id]=k;else delete tiles54()[id];
- network54=null
-}
-for(let ev of ["pointerdown","pointermove","pointerup","pointercancel"])cv.addEventListener(ev,e=>{
- const b=brush54;if(!b)return;e.stopImmediatePropagation();e.preventDefault();
- if(ev==="pointerdown"&&b.id==null){b.id=e.pointerId;cv.setPointerCapture(b.id);b.stroke=new Map();b.last=null}
- if(b.id!==e.pointerId)return;
- if(ev==="pointerup"||ev==="pointercancel"){if(b.stroke.size){b.history.push(b.stroke);rebuild54()}b.id=null;return}
- const w=toWorld(e.clientX,e.clientY),p=toGrid(w.x,w.y),q=b.last||p;
- let x=q.x,y=q.y;
- while(x!==p.x||y!==p.y){if(Math.abs(p.x-x)>Math.abs(p.y-y))x+=Math.sign(p.x-x);else y+=Math.sign(p.y-y);lay54(x,y)}
- lay54(p.x,p.y);b.last=p
-},true);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function rect54(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function line54(a,b,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-function paint54(t){
- ctx.save();ctx.lineCap="round";
- const [,rim,post,slab,light,accent]=regions57[CUR];
- for(let pass of [0,1])for(const [id,k] of Object.entries(tiles54())){
- let [x,y]=id.split(",").map(Number),p=iso(x+.5,y+.5),u=p.x,v=p.y;
- if(Math.abs(cam.x-u)>W/cam.z/2+120||Math.abs(cam.y-v)>H/cam.z/2+130)continue;
- const links=dirs54.filter(([i,j])=>k===8?tile54(x+i,y+j)===8:road54(x+i,y+j)).map(([i,j])=>iso(x+.5+i*.51,y+.5+j*.51));
- if(!pass&&k>6)continue;if(k<=6){
- const c=["",hx(post,.18),slab,post,hx(post,.25),light,slab][k],edge=rim;
- if(!links.length)links.push({x:u+1,y:v});
- for(let [w,col] of (pass?[[26,c]]:[[32,edge]]))for(let q of links)line54(p,q,w,col);
- if(!pass)continue;for(let q of links)for(let j=1;j<6;j++){
- let a=j/5,X=u+(q.x-u)*a,Y=v+(q.y-v)*a;
- if(k===1||k===2||k===5)rect54(X-3,Y+(j%2?3:-4),k===1?4:8,3,j%2?"#fff2ce80":"#53393855");
- else{const dx=Math.sign(q.y-v)*8,dy=Math.sign(q.x-u)*10;line54({x:X-dx,y:Y+dy},{x:X+dx,y:Y-dy},3,edge);line54({x:X-dx,y:Y+dy-2},{x:X+dx,y:Y-dy-2},2,"#ffdc97")}
- }
- if(k===4)for(let j of [-1,1]){rect54(u+j*12,v-16,5,19,edge);rect54(u+j*12,v-16,5,4,"#ffdb86")}
- if(k!==5)continue
- }
- if(k===8){for(const q of links)for(let h of [4,13])line54({x:u,y:v-h},{x:q.x,y:q.y-h},4,post);rect54(u-4,v-22,8,24,rim);rect54(u-3,v-21,5,20,slab);continue}
- for(let j=0;j<4;j++){ctx.fillStyle=[ "#453246","#967562","#f5d694",k===7?post:slab][j];ctx.beginPath();ctx.ellipse(u,v-j*2,39-j*2,22-j,0,0,7);ctx.fill()}
- if(k===7){for(let j=0;j<18;j++){let a=u+Math.sin(j*4)*26,b=v+Math.cos(j*7)*12-6;rect54(a,b-9,3,10,slab);rect54(a-2,b-12,7,6,[accent,light,slab][j%3]);if(CUR==="sombra")rect54(a,b-14,4,3,accent);if(CUR==="lava"||CUR==="gelo")rect54(a,b-18,2,8,accent)}}
- else if(k===5){for(let j=0;j<8;j++)rect54(u+23*Math.sin(j*.785)-3,v+10*Math.cos(j*.785)-9,6,6,"#ffdf90");rect54(u-8,v-14,16,12,accent)}
- else{
- for(let j=0;j<5;j++)rect54(u-20+j*3,v-10-j*6,40-j*6,7,j%2?rim:slab);
- const r=({home:[7,4,6,4,7],mares:[2,8,12,8,2],gelo:[5,9,15,9,5],lava:[8,4,11,6,9],sombra:[4,7,7,7,4]})[CUR];
- for(let j=-2;j<=2;j++){const h=r[j+2]*3;rect54(u+j*6-3,v-32-h,6,h,accent);rect54(u+j*6-3,v-32-h,6,4,"#ffe394")}
- glow44(ctx,u,v-49,34,accent+"77")
- }
- }
- ctx.restore()
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
 function wet54(){return !isPortalIsle(CUR)&&(["chuva","neve"].includes(previewWeather43||weatherAt())||CUR==="gelo"&&weatherAt()==="chuva")}
 function wind54(){return wet54()?3.5:1.7}
 function kid54(p){return p.kind?.startsWith("menin")}
-function speed54(p){return (kid54(p)?1.48:.92)*(wet54()?1.24:1)*(road54(Math.floor(p.x),Math.floor(p.y))?1.48:1)}
+function speed54(p){return (kid54(p)?1.48:.92)*(wet54()?1.24:1)}
 function trip54(p){
  if(p.hero||p.poi||p.crew)return;
  const kid=kid54(p),r=Math.random(),ty=wet54()&&r<.65?"casa":kid?"fonte":p.finished45||r<.22?r<.5?"banco":"taverna":null;
@@ -16024,8 +16026,9 @@ function trip54(p){
  return ty&&S.blds.find(b=>b.type===ty&&b.lvl&&!isBroken(b))
 }
 function talk54(p){
+ if(p.aquatic)return p.name+" · "+(isleOcc(CUR)?"Ficamos longe dos piratas até a costa estar segura.":p.pool?p.kind==="mulher"?"As nascentes aqui brilham quando a maré sobe.":"Estou cuidando dos peixinhos da lagoa.":p.kind==="mulher"?"Ouço o canto das minhas irmãs do outro lado do recife.":"Vigio as correntes junto à costa.")
  const b=S.blds.find(b=>b.id===p.site45);
- let s=raidAnim?"Os vigias deram o alerta! Rápido, procure abrigo!":p.work45&&p.job44===13?"A forja está pronta. Aqui trabalhamos com "+regions57[CUR][0].toLowerCase()+".":p.job44===11&&harvest56[CUR]&&!kid54(p)?harvest56[CUR].story:wet54()?CUR==="gelo"?"A nevasca apertou. Vamos para perto do fogo!":"Vamos esperar a chuva passar na taverna.":kid54(p)?"Aposto que chego primeiro à fonte!":p.goal==="banco"?"Daqui dá para ver o reino crescendo.":p.goal==="taverna"?"Dizem que há um cofre atrás dos três selos.":b&&bonus54(b)>1?"Com esta estrada, produzimos 5% a mais.":S.blds.some(isBroken)?"Já estamos ajudando nos reparos.":darkness(now())>.45?"Acendemos as janelas para guiar a guarda.":({home:"É época de "+["ervilhas","trigo","abóboras","nabos"][seasonIdx()]+".",gelo:"Toque no gelo rachado para pescar.",mares:"Na maré baixa dá para ver os corais.",lava:"Depois da erupção, procure basalto nos veios.",sombra:"Os cogumelos alimentam nossa gente a cada cinco minutos."})[CUR];
+ let s=raidAnim?"Os vigias deram o alerta! Rápido, procure abrigo!":p.work45&&p.job44===13?"A forja está pronta. Aqui trabalhamos com "+regions57[CUR][0].toLowerCase()+".":p.job44===11&&harvest56[CUR]&&!kid54(p)?harvest56[CUR].story:wet54()?CUR==="gelo"?"A nevasca apertou. Vamos para perto do fogo!":"Vamos esperar a chuva passar na taverna.":kid54(p)?"Aposto que chego primeiro à fonte!":p.goal==="banco"?"Daqui dá para ver o reino crescendo.":p.goal==="taverna"?"Dizem que há um cofre atrás dos três selos.":S.blds.some(isBroken)?"Já estamos ajudando nos reparos.":darkness(now())>.45?"Acendemos as janelas para guiar a guarda.":({home:"É época de "+["ervilhas","trigo","abóboras","nabos"][seasonIdx()]+".",gelo:"Toque no gelo rachado para pescar.",mares:"Na maré baixa dá para ver os corais.",lava:"Depois da erupção, procure basalto nos veios.",sombra:"Os cogumelos alimentam nossa gente a cada cinco minutos."})[CUR];
  return (p.name||"Aldeão")+" · "+s
 }
 function life54(p,c,t){
@@ -16271,7 +16274,7 @@ const lessons55={
  raid:["Defesa da vila","Construa muralhas, torres e postos e mantenha tropas disponíveis no Quartel. As sentinelas indicam o objetivo do ataque.","Após o desembarque, use as magias liberadas. Proteja os alvos e consulte as brechas e as perdas no relatório."],
  attack:["Ataque a outra vila","Treine tropas e reserve ouro para procurar um alvo. Observe as torres antes de posicionar o exército.","Escolha a tropa e toque fora da área bloqueada. Destrua o castelo e as construções para obter estrelas."],
  events:["Eventos e missões de heróis","Selecione a missão e confira as condições de entrada. Deixe o herói exigido livre de outras tarefas.","Siga o objetivo da sala, use a esquiva contra áreas de perigo e conclua o encontro para receber a recompensa."],
- town:["Construções e urbanização","Abra Construir, escolha a categoria, toque em Construir no cartão e depois em terreno livre. Para encerrar uma sequência de muros, toque em Cancelar.","Em Urbanização, arraste para ligar as laterais dos produtores ao castelo ou a uma praça. Toque em Concluir para voltar à vila."]
+ town:["Construções","Abra Construir, escolha a categoria e toque em um terreno livre. Para encerrar uma sequência de muros, toque em Cancelar.","O acesso ao píer é permanente. Vença os dez trechos de exploração para abrir a trilha da masmorra."]
 };
 function lesson55(k){return k&&lessons55[k]?`<span hidden data-lesson102="${k}"></span>`:""}
 function manual55(key="",step=0){
@@ -16648,16 +16651,217 @@ function arrival60(R,t){
  })
 }
 
-function swim60(p,c,s,t){
- const a=t*p.sp+p.ph||0,w=Math.sin(t*5+a),dir=Math.cos(a)+.78*Math.sin(a);
- ctx.save();ctx.translate(c.x,c.y+Math.sin(t*2+a)*2);ctx.scale(dir<0?-1:1,1);
- ctx.fillStyle="#13415c55";ctx.beginPath();ctx.ellipse(0,6,17,5,0,0,7);ctx.fill();
- for(let i=0;i<15;i++)rect54(-i*1.6,Math.sin(i*.3+t*5)*3,5,i<10?6:10,i<10?"#14798eb0":"#55eedcb0");
- for(let i=0;i<3;i++)rect54(-15-i*7,6+w*i,6,2,"#b4faff99");ctx.restore();
- ctx.save();ctx.translate(c.x,c.y+2*Math.sin(a+t*2));ctx.scale(dir<0?-1:1,1);
- ctx.drawImage(s.cv,-s.ox,-s.oy+14,s.w,s.h);ctx.restore();
- rect54(c.x-15,c.y+1,30,3,"#82f7ffcc");rect54(c.x-10,c.y+6,19,2,"#bbffff9c")
+// As enseadas da costa usam a linha d'água real. Dentro da ilha, os oásis têm malha própria.
+const seaHabitats=new Map()
+function inOasis(p,o,pad=0){return ((p.x-o.x)/(o.w+pad))**2+((p.y-o.y)/(o.h+pad))**2<=1}
+function habitatPlan(forms,paths,port){
+ const pools=[],route=[...paths.flat(),...(port?.path||[])],targets=[[-1030,1110,235,129],[1040,1010,252,144],[345,1940,219,127]]
+ const occupied=[...forms,...[...DECOR.values()].filter(d=>!S.cleared[d.x+","+d.y]).map(d=>({...iso(d.x+.5,d.y+.5),r:28}))]
+ for(let [X,Y,W,H] of targets){
+  let best,score=Infinity
+  for(let step=0;step<3&&!best;step++)for(let i=0;i<470;i++){
+   const a=i*2.39996,r=Math.sqrt(i)*22,x=Math.round(X+Math.cos(a)*r),y=Math.round(Y+Math.sin(a)*r)
+   const o={x,y,w:W-step*29,h:H-step*16,seed:pools.length}
+   if(r>=score||pools.some(b=>inOasis(o,b,290))||occupied.some(b=>inOasis(b,o,b.r+24))||route.some(p=>inOasis(p,o,88)))continue
+   let valid=true
+   for(let j=0;j<16;j++){
+    const u=x+Math.cos(j*Math.PI/8)*(o.w+28),v=y+Math.sin(j*Math.PI/8)*(o.h+18)
+    let m=v/TH,d=u/TW
+    for(let k=0;k<3;k++)m=(v+height44("mares",m+d,m-d))/TH
+    if(shore44("mares",m+d,m-d)<.4){valid=false;break}
+   }
+   if(valid){score=r;best=o}
+  }
+  if(best)pools.push(best)
+ }
+ return pools
 }
+function oasisSprite(o){
+ const key=o.seed
+ if(seaHabitats.has(key))return seaHabitats.get(key)
+ const {c,v,P,R,L,E}=pen45(204,134),rnd=random107(424+o.seed*78)
+ // Bancos de areia, turquesa rasa, poço azul e reflexos recortados.
+ const pal=["#15344172","#9e7455","#e5ae69","#ffda90","#fff1c1","#b4f9d7","#56e6cc","#27c9c2","#0bacc4","#1286b5","#14659a"]
+ for(let [k,f] of [1.03,1,.98,.956,.904,.88,.85,.796,.73,.615,.49].entries()){
+  c.beginPath()
+  for(let i=0;i<=160;i++){
+   let a=i*Math.PI/80,r=f*(1+.043*Math.sin(3*a+key)+.045*Math.cos(5*a-key*2)+.026*Math.sin(8*a+key*2))
+   c.lineTo(Math.round(101+87*r*Math.cos(a)+k*.35),Math.round(67+46*r*Math.sin(a)+Math.cos(a*2+key)*3+(k===0?3:0)-k*.28))
+  }
+  c.fillStyle=pal[k];c.fill()
+ }
+ for(let j=0;j<180;j++){
+  const a=rnd()*6.28,t=Math.sqrt(rnd())*.78,x=102+84*t*Math.cos(a),y=64+44*t*Math.sin(a)
+  R(x,y,1+rnd()*6,1,j%3?"#88ffe73a":"#00397c30")
+ }
+ function frond(x,y,s,k){
+  const dx=Math.cos(k)*s,dy=Math.sin(k)*s*.61
+  P("#073947",x,y,x+dx*.58-3,y+dy*.5-4,x+dx,y+dy+2,x+dx*.57+3,y+dy*.56+2)
+  L(x,y,x+dx*.61,y+dy*.55-3,"#0a8668",4);L(x,y-1,x+dx*.78,y+dy*.7-2,"#72d867",2)
+ }
+ for(let j=0;j<48;j++){
+  const a=j*2.4+o.seed,x=101+87*Math.cos(a),y=68+47*Math.sin(a)
+  if(j%5===0){for(let k=0;k<6;k++)frond(x,y,5+rnd()*9,k*1.1)
+   for(let k of [-4,0,4]){E(x+k,y+k%3-3,2,2,"#fd5572");R(x+k,y+k%3-4,1,2,"#ffe681")}
+  }else if(j%4===0){
+   E(x,y,6,4,"#424462");E(x-1,y-1,5,3,"#91768b");R(x-4,y-3,5,2,"#ffceb1")
+  }else R(x,y,1+rnd()*2,1,"#bf824d")
+ }
+ for(let side of [-1,1]){
+  const x=side<0?36:171,y=side<0?42:51
+  for(let j=0;j<13;j++){
+   let b=x+side*(j*.45-Math.sin(j*.24)*8)
+   R(b-3,y-j*2,6,4,"#422148");R(b-2,y-j*2,4,2,j%2?"#ac633f":"#db9550")
+  }
+  for(let j=0;j<9;j++)frond(x+side*4,y-23,13+rnd()*9,j*.7)
+  E(x+side*4,y-22,3,2,"#bc632b")
+ }
+ seaHabitats.set(key,v)
+ return v
+}
+function coastRoute(x,upper){
+ const cacheKey="c"+x+"/"+upper
+ if(seaHabitats.has(cacheKey))return seaHabitats.get(cacheKey)
+ const points=[]
+ for(let j=-14;j<=14;j++){
+  const X=x+j*7,d=X/TW
+  let m=upper?-12:34
+  while(m>=-12&&m<=34&&shore44("mares",m+d,m-d)<0)m+=upper?.046:-.046
+  if(m< -12||m>34)continue
+  points.push({x:X,y:Math.round(upper?m*TH-height44("mares",m+d,m-d):m*TH)+ (upper?-115:113)})
+ }
+ // Afastar o corpo e a cauda de pequenas saliências na costa.
+ const line=points.map((p,i)=>{
+  const y=points.slice(Math.max(0,i-7),i+8).map(q=>q.y)
+  return {x:p.x,y:upper?Math.min(...y):Math.max(...y)}
+ })
+ seaHabitats.set(cacheKey,line)
+ return line
+}
+function nearTide108(x,y,size){
+ for(const a of [1255,694,-224,-875]){
+  if(Math.abs(x-a)>size*.6+146)continue
+  const line=coastRoute(a,0)
+  if(line.some(p=>Math.abs(x-p.x)<size*.48+51&&p.y+20>=y-size&&p.y-62<=y+size*.24))return true
+ }
+ return false
+}
+function lagoonSwimmer(i,t,o){
+ const a=t*(.27+.021*(i%5))+i*2.48,dir=Math.cos(a)>0?1:-1
+ let x,y
+ if(o){
+  x=o.x+Math.sin(a)*o.w*.38
+  y=o.y+Math.cos(2*a+i)*o.h*.11+(i%2?.21:-.21)*o.h
+ }else{
+  const [X,north]=[[-1040,1],[-490,1],[596,1],[1085,1],[1255,0],[694,0],[-224,0],[-875,0]][i-6]
+  const points=coastRoute(X,north)
+  if(points.length<2)return null
+  const k=(points.length-1)*(.5+.47*Math.sin(a)),j=Math.floor(k),e=k-j
+  x=points[j].x+e*7;y=points[j].y*(1-e)+points[j+1].y*e+Math.sin(2*a)*7
+ }
+ const cycle=(t+2.7*i)%(10+i%4),dip=cycle<2.9?Math.sin(cycle*Math.PI/2.9)**1.6:0
+ return {i,x,y,dir,dip,pool:!!o,phase:a,kind:i%2?"tritao":"sereia"}
+}
+function waterLife108(c,t,pools,objs){
+ for(const o of pools){
+  if(Math.abs(o.x-cam.x)>W/2/cam.z+340||Math.abs(o.y-cam.y)>H/2/cam.z+230)continue
+  c.drawImage(oasisSprite(o),Math.round(o.x-o.w*1.1),Math.round(o.y-o.h*1.32),o.w*2.2,o.h*2.64)
+  const r=random107(173+o.seed)
+  for(let i=0;i<32;i++){
+   const a=i*2.4,b=Math.sqrt(r())*.66
+   c.fillStyle=i%3?"#96fff89d":"#edffffce"
+   c.fillRect(o.x+Math.cos(a)*o.w*b+6*Math.cos(i+t),o.y+Math.sin(a)*o.h*b+Math.sin(i+t)*2,4+7*Math.abs(Math.sin(a+t)),2)
+  }
+ }
+ if(LE)return
+ for(let i=0;i<14;i++){
+  const o=pools[i>>1]
+  if(i<6&&!o)continue
+  const swim=lagoonSwimmer(i,t,o)
+  if(swim&&Math.abs(swim.x-cam.x)<W/(2*cam.z)+126&&Math.abs(swim.y-cam.y)<H/(2*cam.z)+120)objs.push({d:swim.y*2/TH+.92,swim})
+ }
+}
+// O cabelo, a coroa de barbatanas e o tridente distinguem os dois povos.
+function swimmerArt108(i,blink,wave){
+ const z=i%6,key="b"+z+":"+blink+":"+wave
+ if(seaHabitats.has(key))return seaHabitats.get(key)
+ const {E,L,R,P,finish}=pen45(40,40,"#152345"),male=i%2,I="#241734",G="#ffbf49",W="#fff3b6"
+ const [D,B,H,skin,shade,fin]=[
+ ["#7d2451","#e33f54","#ff9661","#ffce9a","#d88174","#12c2ab"],
+ ["#0f385c","#176e85","#5ae1cf","#89dfbb","#439da4","#29d1cd"],
+ ["#52346d","#9044aa","#f092ec","#c9896c","#99545a","#ff789c"],
+ ["#55213d","#ac5138","#faa152","#edab7c","#b36b65","#1ac3af"],
+ ["#9a3746","#ef8b29","#ffe999","#ffd8a1","#ef8969","#478eed"],
+ ["#183462","#3168a3","#a7e5ff","#8cccc6","#4295af","#55afe8"]
+ ][z]
+ if(male){
+  L(29,36,34,9,I,3);L(29,36,34,9,G)
+  L(30,4,30,10,G,2);L(37,4,36,11,G,2);L(30,10,33,13,G,2);L(33,13,36,11,G,2);L(34,2,33,12,W,2)
+ }else{
+  E(15,21,10,11,D);E(14,16,10,10,B)
+  for(let j=0;j<3;j++){L(12,16+j*4,4,22+j*4+wave,B,5);L(5,21+j*4+wave,2,20+j*5+wave,H,2)}
+ }
+ E(19,31,6,7,shade);R(15,26,10,8,skin);L(12,29,7,31+wave,shade,4);L(23,29,30,29-wave,skin,4)
+ P(fin,13,31,20,33,25,30,25,37,13,38);L(14,29,24,31,male?G:fin,3);R(18,30,3,2,W)
+ E(19,16,10,10,D);E(20,17,9,9,shade);E(20,17,8,8,skin)
+ P(D,10,19,4,12,12,14,12,21);P(fin,10,18,6,14,11,15)
+ E(18,10,9,5,B);L(19,10,12,16,B,4);L(20,10,27,14,B,3);L(12,10,18,7,H,2)
+ if(male){
+  P(B,10,13,7,5,14,7,15,2,20,6,25,3,28,10);L(17,6,24,8,H,2)
+  L(10,11,25,11,G,2);E(20,11,2,2,W);R(20,11,2,2,fin)
+ }else{
+  E(10,12,3,3,"#f6608a");R(9,11,2,2,W);L(11,20,11,23,G,2);R(12,22,2,2,W)
+ }
+ for(let x of [17,24]){R(x,17,3,blink?1:4,I);if(!blink)R(x,17,1,1,"#ffffff");R(x-1,21,2,1,shade)}
+ R(21,23,2,1,I)
+ const v=finish();seaHabitats.set(key,v);return v
+}
+function drawSwimmer108(c,b,t){
+ const {i,x,y,dir,dip,phase:a}=b,k=t*4.1+i,w=Math.sin(k),wave=Math.round(w),v=swimmerArt108(i,(t+i)%4.3<.13,wave)
+ const hue=["#31f6cc","#7bf3eb","#ff87be","#53dfc7","#94baff","#70dfff"][i%6]
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
+ c.fillStyle="#07396665";c.beginPath();c.ellipse(-9,5,26,8,0,0,7);c.fill()
+ c.globalAlpha=.81-.48*dip
+ for(let j=0;j<=14;j++){
+  const Y=3+Math.sin(k-j*.27)*j*.45-3*dip*j/7
+  c.fillStyle=j%3?"#106e99":hue;c.fillRect(-j*2,Y,5,10-j*.43)
+  c.fillStyle=hue;c.fillRect(-j*2,Y,4,2)
+  if(j===14)for(let s of [-1,1]){c.beginPath();c.moveTo(-27,Y+2);c.lineTo(-42,Y+3+s*10);c.lineTo(-37,Y+4);c.fill()}
+ }
+ const z=Math.round(-64+2*Math.sin(a+t*2)+dip*66)
+ c.save();c.beginPath();c.rect(-40,-78,80,79);c.clip()
+ c.globalAlpha=1;c.drawImage(v,-38,z,76,76);c.restore()
+ c.save();c.beginPath();c.rect(-39,1,78,20+dip*29);c.clip()
+ c.globalAlpha=.37-dip*.22;c.drawImage(v,-38,z,76,76);c.restore()
+ c.globalAlpha=1
+ for(let j=0;j<3;j++){
+  const u=(j/3+t*.62)%1
+  c.globalAlpha=(1-u)*.9;c.strokeStyle="#d4ffff";c.lineWidth=2
+  c.beginPath();c.ellipse(-8*u,1,15+22*u,4+6*u,0,.15,3.1);c.stroke()
+ }
+ for(let j=0;j<4;j++){
+  const u=(t*.73+j*.25)%1
+  c.globalAlpha=(1-u)*(.46+dip*.54);c.fillStyle="#bbfffd";c.fillRect(-16-u*35,4+Math.sin(j*4)*8-u*16,3,3)
+  if(dip>.1){c.strokeStyle="#dbfffb";c.beginPath();c.arc(Math.sin(j*8)*13,3-u*28,2+j%2,0,7);c.stroke()}
+ }
+ c.restore()
+ if(dip<.75){
+  const name=["Iara","Kai","Marina","Nalu","Leilani","Tavi","Onda","Coral","Brisa","Nilo","Lira","Nácar","Alana","Orion"][i]
+  const p={aquatic:true,name:(i%2?"Tritão ":"Sereia ")+name,pool:b.pool,kind:i%2?"homem":"mulher"}
+  hitList.push({p,s:{ox:25},sx:x-25,sy:y+z,x0:x-25,x1:x+25,y0:y+z+6,y1:y+9})
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
 function protect60(objs,dt){
  const A=ATK;
  for(const b of S.blds){
@@ -17333,21 +17537,21 @@ function talk64(c,cv,v,f){
  c.drawImage(duo64,v?w:0,0,w,h,0,y,cv.width,cv.width);
  if(f===1){let x=v?144:143,Y=v?121:112;c.drawImage(duo64,(v?w:0)+x*w/240,Y*h/240,25*w/240,9*h/240,x,y+Y,25,11)}
 }
-function paths64(c,r){
- let pal=({home:["#977048","#c89c60","#dfbb7d"],mares:["#b58754","#eaca88","#ffe4ae"],gelo:["#658198","#a6bbc4","#dbe9ef"],lava:["#473139","#74504a","#af7860"],sombra:["#392d49","#64516c","#978091"]})[CUR];if(natal101())pal=["#5d849d","#b69071","#ead0a1"];
- c.save();c.lineCap=c.lineJoin="round";
- let links=[];
- for(let k of ROADS){let x=k%N+.5,y=Math.floor(k/N)+.5,a=iso(x,y),any=false;
- for(let [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
- if(!isRoad(x-.5+dx,y-.5+dy)){let b=bldAt(x-.5+dx,y-.5+dy);if(!b||isWallT(b.type)||isTrap(b.type)||!computeRoads.ends64.get(k)?.has(b)&&b.type!=="castelo")continue;dx*=.96;dy*=.96}
- else if(computeRoads.prev64.get(k)!==k+dx+dy*N){any=true;continue}
- any=true;let b=iso(x+dx,y+dy),p=iso(x+dx*.5,y+dy*.5);links.push([a,{x:p.x+r()*6-3,y:p.y+r()*5-2},b])}
- if(!any)links.push([a,a,{x:a.x+3,y:a.y+1}])
- }
- for(let j=0;j<3;j++){c.strokeStyle=pal[j];c.lineWidth=[18,15,10][j];c.globalAlpha=[.55,.96,.52][j];c.beginPath();for(let [a,p,b] of links){c.moveTo(a.x,a.y);c.quadraticCurveTo(p.x,p.y,b.x,b.y)}c.stroke()}
- for(let [a,p,b] of links)for(let i=0;i<12;i++){let k=r(),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;c.fillStyle=pal[i%3];c.fillRect(x+r()*14-7,y+r()*14-7,2+4*r(),2)}
- c.restore()
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 let zone64;
 function area64(){
  let l=mapLvl(),d=S.blds.find(b=>b.type==="doca")||{x:CX,y:0},b=castle()||{x:CX,y:CY},key=[CUR,l,d.x,d.y,b.x,b.y].join();
@@ -18856,7 +19060,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "108";
+const BUILD_ID = "109";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -19682,7 +19886,7 @@ function select78(k,x,y){
  const valid=canPlaceFp(x,y,fpOf(k),undefined,k);
  document.body.classList.add("preview78");$("placebar").classList.add("pending78");
  confirm78.hidden=false;confirm78.style.display="";confirm78.disabled=!valid;
- $("placetxt").innerHTML=valid?escHtml(B[k].n)+" · "+costHtml(costOf(k,1)):"Local bloqueado. Escolha outro espaço.";
+ $("placetxt").innerHTML=valid?escHtml(B[k].n)+" · "+costHtml(costOf(k,1)):(taken108(x,y,k)?"Área de exploração protegida. Escolha uma clareira.":"Local bloqueado. Escolha outro espaço.");
  if(tutForced())guideTick()
 }
 function accept78(){
@@ -19971,7 +20175,7 @@ lessons55.dg[1]="Castelo 5 libera a exploração. Vença os dez trechos da ilha 
  lessons55.dg[2]="Resolva os enigmas para avançar. Chefes nos níveis 5, 10 e 15 concedem relíquias à Casa Valmont. Consulte os efeitos em Heróis.";
  lessons55.heir[2]="Você controla o herdeiro na masmorra. No celular, use o direcional e os botões de ação. No computador, confira as teclas indicadas na tela ou personalize-as nas configurações.";
  lessons55.camp[2]="Os mais rápidos agem primeiro. Toque em Atacar e escolha o alvo. Elimine a linha da frente para chegar aos inimigos protegidos. As tropas sobreviventes voltam para a vila.";
- lessons55.town[2]="Em Caminhos e jardins, arraste para ligar os produtores ao castelo ou a uma praça. Toque em Concluir para voltar à vila.";
+
  lessons55.attack[2]="Selecione uma tropa e arraste fora da zona bloqueada para distribuí-la. Cada objetivo dá uma estrela. Destrua metade da vila, derrube o castelo e complete a destruição. As tropas enviadas ao saque não voltam.";
 
 
@@ -21524,7 +21728,7 @@ function breakers108(c,t){
   const [x,edge]=line[Math.floor((j+.12+r()*.8)*line.length/32)]
   const y=edge+76+r()*195,size=38+r()*78
   if(Math.abs(x+1280)<275&&SHIP_ISLES.includes(CUR)||Math.abs(x-cam.x)>W/2/cam.z+185||Math.abs(y-cam.y)>H/2/cam.z+180)continue
-  if(!ocean60(y/TH+x/TW,y/TH-x/TW,.6))continue
+  if(CUR==="mares"&&nearTide108(x,y,size))continue; if(!ocean60(y/TH+x/TW,y/TH-x/TW,.6))continue
   const bob=Math.sin(t*1.6+j)
   for(let k=0;k<3;k++){
    c.strokeStyle=k===0?"#14204365":hot?"#ffb62f94":dark?"#947aff7d":"#b6faffb8"
@@ -21824,7 +22028,18 @@ function build107(){
  for(let [x,y,w,h] of nodes44(id))avoid.push({...iso(x,y),r:Math.max(w,h)*65})
  if(id==="home")avoid.push({...iso(CHEST.x+.5,CHEST.y+.5),r:70})
  for(let d of DECOR.values())if(!S.cleared[d.x+","+d.y])avoid.push({...iso(d.x+.5,d.y+.5),r:25})
- const nearby=(p,b,s)=>Math.abs(b.x-p.x)<b.r+s*.39&&p.y>b.y-b.r*.65&&p.y<b.y+b.r*.6+s*.79
+ const bay=[]
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+  if(!isWater(x,y)||!nearLand(x,y,2)||field44(id,x+.5,y+.5))continue
+  const dx=Math.abs(x+.5-11),dy=Math.abs(y+.5-11)
+  if(Math.min(dx,dy)>7||Math.max(dx,dy)>11.5)continue
+  if(sites.some(([u,v])=>Math.hypot(x-u,y-v)<2.8))continue
+  const rank=Math.min(Math.hypot(x-14,y-2),Math.hypot(y-14,x-2))+.1*Math.max(dx,dy)
+  bay.push({...iso(x+.5,y+.5),r:62,rank})
+ }
+ avoid.push(...bay.sort((a,b)=>a.rank-b.rank).slice(0,id==="mares"?23:17))
+
+ const nearby=forestOverlap108
  for(let n=0;n<2;n++){
   const end=sites[n].map(k=>k+.5)
   let start=n?[8.4,4.4]:[4.5,8.5],best=1e3
@@ -21848,11 +22063,12 @@ function build107(){
    
    ps.push(p)
   }
-  const point=people.find(p=>p.poi?.d?.cat===(n?"ru":"dg"))
+  trace108(ps,forms,avoid.filter(o=>o.r===25));  const point=people.find(p=>p.poi?.d?.cat===(n?"ru":"dg"))
   if(point){point.x=ps[50].u;point.y=ps[50].v}
   paths.push(ps)
  }
- // A densidade segue manchas de solo e o perfil da encosta. A frente tem clareiras mais abertas.
+ const port=pathPort108()
+ const pools=id==="mares"?habitatPlan(forms,paths,port):[]
  const fld=(x,y)=>.42*Math.sin(x*1.27+y*.47)+.34*Math.cos(y*1.55-x*.41)+.24*Math.cos(x*2.18+y*1.85)
  for(let i=-10;i<29;i+=.78)for(let j=-10;j<29;j+=.78){
   const u=i+rnd()*.64,v=j+rnd()*.64,l=shore44(id,u,v)
@@ -21878,150 +22094,459 @@ function build107(){
   if(edge)size*=.72
   if(front&&grove<-.24&&rnd()<.43)size*=.68
   if(avoid.some(b=>nearby(p,b,size*.84)))continue; if(id==="home"&&u>19&&v>19&&spec==="tree"&&grove>.14)seed=2
+  if(pools.some(o=>inOasis({x:p.x,y:p.y-size*.41},o,size*.52)))continue
+  if(port?.path.some(b=>Math.hypot(p.x-b.x,(p.y-b.y-size*.37)*1.2)<46+size*.44))continue
   if(paths.some(path=>{
    const end=path[50]
    if(Math.hypot((p.x-end.x)*.91,p.y-end.y-25)<143+size*.39)return true
    return path.some((b,k)=>k%2===0&&Math.hypot(p.x-b.x,(p.y-b.y-size*.28)*1.12)<31+size*.35)
   }))continue
-  stands.push({d:u+v-.05,wood107:true,x:p.x,y:p.y,size:Math.floor(size),seed,spec})
+  stands.push({d:u+v-.05,wood107:true,x:p.x,y:p.y,size:size,seed,spec})
  }
- terrain107={id,stands,paths,snow}
+ const route=port?port.path:[]; terrain107={id,stands,paths,snow,port,pools,cover:trailCover108(paths,id,forms),limits:protected108(stands,[...paths,route])}
 }
 function belt107(objs,t){
  marks107=[]
- if(ATK||LE||!wild107[CUR])return
- const sig=CUR+"/"+S.blds.map(b=>b.x+":"+b.y).join(";")+"/"+DECOR.size+"/"+Object.keys(S.town54?.[CUR]||{}).length+"/"+(CUR==="home"?CHEST.x+":"+CHEST.y:"")+"/"+natal101()
+ if(ATK||!wild107[CUR])return
+ const sig=CUR+"/"+(LE?.all||S.blds).map(b=>b.type+":"+b.x+":"+b.y).join(";")+"/"+DECOR.size+"/"+!!LE+"/"+(CUR==="home"?CHEST.x+":"+CHEST.y:"")+"/"+natal101()
  if(terrain107?.sig!==sig){build107();terrain107.sig=sig}
- const n=progress107(),c=ctx;ponds108(c)
+ const n=progress107(),c=ctx;ponds108(c);if(CUR==="mares")waterLife108(c,t,terrain107.pools,objs);if(terrain107.port)drawPortPath108(c,terrain107.port)
  c.save();c.lineCap="round";c.lineJoin="round"
  for(const [a,path] of terrain107.paths.entries()){
   const site=path[50],road=CUR==="gelo"?["#749abb","#c6effd","#f0ffff"]:CUR==="lava"?["#462437","#ae6043","#db8954"]:CUR==="sombra"?["#301e4e","#695589","#a37d9c"]:["#866044","#cf995d","#ebbe7a"]
-  const done=pass107(DUNG.filter(d=>d.isle===CUR)[a])?50:n*5
+  parting108(objs,a,n);for(let i=n;i<10;i++)for(let o of terrain107.cover[a][i])objs.push(o)
   const r=random107(a*831+332)
   for(let i=0;i<3;i++){
-   c.fillStyle=road[i];c.beginPath();c.ellipse(site.x,site.y+11,159-i*13,72-i*8,0,0,7);c.fill()
+   c.fillStyle=road[i];c.beginPath();c.ellipse(site.x,site.y+11,163-i*12,67-i*7,0,0,7);c.fill()
   }
   for(let j=0;j<40;j++){
    const b=j*2.399,dx=Math.cos(b),dy=Math.sin(b)
    c.fillStyle=j%4?"#25364b33":"#fff3ba85";c.fillRect(site.x+dx*(142+r()*20),site.y+dy*67+14,6+r()*11,5)
   }
-  for(let [w,k] of [[43,0],[38,1],[27,2]]){
-   for(let j=1;j<=50;j++){
-    const p=path[j-1],q=path[j];if(p.block||q.block)continue
-    c.globalAlpha=j<=done?.99:.62;c.strokeStyle=road[k];c.lineWidth=w*(j<=done?1.2:.88)
-    c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()
-   }
-  }
-  c.globalAlpha=1
-  for(let [j,p] of path.entries()){
-   if(p.block)continue
-   {c.fillStyle=j%2?road[0]+"70":"#ffffff64";c.fillRect(p.x+r()*20-10,p.y-6+r()*15,7,4)}
-   if(j&&j%5===0&&j<50){
-    c.fillStyle="#392d4c";c.beginPath();c.ellipse(p.x,p.y,13,8,0,0,7);c.fill()
-    c.fillStyle=j<=done?"#5ef5ca":"#796978";c.beginPath();c.ellipse(p.x,p.y-1,9,5,0,0,7);c.fill()
-   }
-  }
-  if(done<50){
-   const p=path[done];c.fillStyle="#70473e";c.fillRect(p.x-2,p.y-45,5,44);c.fillStyle="#ffbb48";c.fillRect(p.x-3,p.y-48,7,7)
-   c.fillStyle="#aa2443";c.beginPath();c.moveTo(p.x,p.y-40);c.lineTo(p.x+30,p.y-29);c.lineTo(p.x,p.y-20);c.fill()
-  }
+  floorPath108(c,path,n,road,a)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  }
  c.restore()
- for(const o of terrain107.stands)if(Math.abs(o.x-cam.x)<W/(2*cam.z)+154&&Math.abs(o.y-cam.y)<H/(2*cam.z)+282)objs.push(o)
+ if(terrain107.port)objs.push({arch108:terrain107.port.entry,d:terrain107.port.entry.u+terrain107.port.entry.v+.3});for(const o of terrain107.stands)if(Math.abs(o.x-cam.x)<W/(2*cam.z)+154&&Math.abs(o.y-cam.y)<H/(2*cam.z)+282)objs.push(o)
 }
 function canopy107(o){
  const {x,y,size:s,seed,spec}=o
  ctx.save()
- ctx.globalAlpha=placing||brush54?.k||raidAnim?.raiders?.length ? .38:1
+ ctx.globalAlpha=(raidAnim?.raiders?.length?.65:1)*(o.recede??1)
  ctx.fillStyle=CUR==="gelo"?"#21438959":"#0a192f59"
  ctx.beginPath();ctx.ellipse(x+4,y-4,s*.41,s*.155,0,0,7);ctx.fill()
  ctx.drawImage(wildSprite108(CUR==="mares"&&spec==="tree"&&seed%3===0?"home":CUR,spec,seed,terrain107.snow),Math.round(x-s*.5),Math.round(y-s*1.06),s,Math.round(s*76/64));ctx.restore()
 }
 
+// Arquitetura dos dez locais. Um sprite em cache por local, luzes desenhadas em tempo real.
 const monuments108=new Map()
 function largeGate107(d){
  const key=d.id
  if(monuments108.has(key))return monuments108.get(key)
- const {P,E,R,L,finish}=pen45(112,104,"#211532"),id=d.isle,ru=d.cat==="ru"
- const [D,B,M,A,H,T]=({
- home:["#242047","#493660","#786289","#ae98b3","#f4dac6","#5e75c5"],
- mares:["#183053","#22607b","#4c9aab","#8bcec7","#fff0bc","#28beca"],
- gelo:["#202459","#355491","#719bc7","#b5e4f8","#ffffff","#3487c6"],
- lava:["#241831","#452437","#874452","#bf7953","#ffbc69","#b12b2d"],
- sombra:["#150d33","#29204d","#533774","#926b9f","#cbaee8","#7f3ba4"]
- })[id],I="#100d29",gold="#ffbc3c",lit="#fff6bb",gem=({home:"#dc4dff",mares:"#51ffff",gelo:"#6edaff",lava:"#ff672a",sombra:"#81ffcc"})[id]
- function brick(x,y,w,h){
-  R(x,y,w,h,D);R(x+1,y,w-4,h-1,M);R(x+2,y,3,h-1,A)
-  for(let j=0;j<h;j+=5){R(x,y+j,w-1,1,B);R(x+3+(j*5)%(w-5),y+j,1,5,B);R(x+2,y+j+1,4,1,H)}
-  R(x-1,y-1,w+2,3,A);R(x-1,y-2,w,1,H)
+ const {P,R,E,L,c,finish}=pen45(132,120,"#18142d"),id=d.isle,ru=d.cat==="ru",I="#15122c",G="#ffb739",W="#fff5bf",S="#fff",rng=random107(109+key.charCodeAt(3))
+ const [D,B,M,A,H,T,F,Z]=({
+ home:["#28203f","#493958","#665377","#9885a0","#dbbdab","#422887","#a749ff","#ffb7ff"],
+ mares:["#1d2950","#195571","#318799","#6dc2bb","#ffdc9b","#0f717e","#00d8c5","#adfff9"],
+ gelo:["#1c2346","#294171","#4876a4","#8bbfe3","#e4ffff","#205cb9","#35caff","#e8ffff"],
+ lava:["#201932","#39213a","#643350","#9e5344","#ee9758","#b53330","#ff6414","#ffef68"],
+ sombra:["#180f32","#31204a","#504073","#82639f","#d5addd","#463392","#47eac9","#eaffab"]
+ })[id]
+ const lights=[]
+ const glow=(x,y,size,color=F)=>lights.push({x,y,size,color})
+ function fac(x,y,w,h,t=M){
+  R(x,y,w,h,D);R(x+1,y+1,w-3,h-2,t);R(x+1,y+1,w-4,1,H);R(x+1,y+2,2,h-3,A)
+  R(x+w-5,y+1,4,h-2,B);R(x+2,y+h-3,w-7,2,B)
  }
- function fire(x,y){
-  R(x-4,y+2,9,4,D);R(x-3,y+2,7,1,gold)
-  P("#ec4050",x-4,y+1,x-5,y-4,x-1,y-10,x+1,y-16,x+5,y-5,x+3,y+1)
-  P(gold,x-3,y+1,x,y-10,x+3,y);R(x-1,y-4,3,5,lit)
- }
- function crystal(x,y,h,w){
-  P(B,x-w-2,y-3,x-w-1,y-h*.7,x,y-h-2,x+w+1,y-h*.7,x+w+2,y,x,y+2)
-  P(gem,x-w,y-3,x-w,y-h*.68,x,y-h,x+w,y-h*.68,x+w,y,x,y+1)
-  P(T,x,y-h*.5,x+w,y-h*.68,x+w,y,x,y);L(x-w+1,y-h*.7,x,y-h,lit,2);L(x-w+1,y-h*.66,x,y-h*.48,H)
- }
- function steps(x,y,w){
-  for(let j=0;j<6;j++){
-   let a=x-w/2-j*1.4,b=y+j*3
-   R(a,b,w+j*2,4,D);R(a+1,b,w+j*2-2,2,j%2?A:M);R(a+1,b,w*.57,1,H)
-  }
- }
- function flag(x,y){
-  R(x-1,y,3,48,B);R(x-1,y,1,46,gold);E(x,y,2,2,lit);L(x-8,y+3,x+9,y+3,gold,2)
-  P(gold,x-6,y+4,x+7,y+4,x+7,y+25,x,y+31,x-6,y+25)
-  P("#a91a3d",x-5,y+6,x+6,y+6,x+6,y+23,x,y+28,x-5,y+23)
-  P("#ff5250",x-5,y+6,x-2,y+6,x-3,y+25,x-5,y+23)
-  P(gold,x-4,y+13,x-1,y+15,x,y+11,x+2,y+15,x+4,y+13,x+3,y+20,x-3,y+20)
- }
- E(56,77,50,13,D);E(56,74,50,11,M);E(55,73,47,9,A)
- if(!ru){
-  for(let i of [-1,1]){
-   for(let j=0;j<4;j++){
-    let x=56+i*(22+j*6),y=76-j*2,h=55-j*8+(id==="gelo"?12:0)
-    P(D,x-11,y,x-10,y-h+9,x-i*5,y-h,x+8,y-h+8,x+10,y)
-    P(M,x-10,y-9,x-10,y-h+9,x-i*5,y-h,x+1,y-h*.48)
-    L(x-9,y-h+9,x-i*5,y-h,H,2)
+ function wall(x,y,w,h){
+  R(x,y,w,h,D)
+  for(let j=0;j<h-3;j+=5){
+   for(let l=1;l<w-1;){
+    const a=Math.min(w-l-1,l===1&&j%10?6:10+Math.floor(rng()*5))
+    R(x+l,y+j+1,a-1,4,rng()<.27?B:M);R(x+l,y+j+1,a-1,1,A);if(a>5)R(x+l+1,y+j+1,3,1,H)
+    l+=a
    }
-   crystal(56+i*39,61,id==="gelo"?43:23,5)
-   crystal(56+i*46,63,14,3)
   }
-  for(let j=0;j<6;j++){const w=31-3*j;E(56,51,w,w+3,[D,M,D,A,B,I][j]);R(56-w,51,2*w,25,[D,M,D,A,B,I][j])}
-  E(56,56,14,17,"#280c43");R(42,56,29,18,"#280c43")
-  E(56,72,13,3,gem);E(56,71,10,2,T)
-  for(let j=-4;j<=4;j++){
-   const x=56+Math.sin(.34*j)*25,y=51-Math.cos(.34*j)*29
-   R(x-4,y,8,7,D);R(x-3,y,6,5,A);R(x-3,y,5,2,H)
-  }
-  for(let x of [27,72]){brick(x,48,13,28);brick(x-2,71,17,7);R(x+1,44,10,3,H);R(x+5,54,3,12,gem)}
-  steps(56,75,30);crystal(56,33,23,7)
-  fire(17,68);fire(95,68)
-  if(id==="sombra")for(let i of [-1,1]){L(56+i*18,35,56+i*25,13,B,4);L(56+i*25,13,56+i*36,7,M,3)}
- }else{
-  function roof(x,y,w,h){
-   P(D,x-w,y,x,y-h-2,x+w,y,x,y+8)
-   P(T,x-w+3,y-1,x,y-h,x+w-4,y-2,x,y+4)
-   P(B,x+4,y-h+5,x+w-3,y,x+5,y+3)
-   for(let j of [-1,1])L(x,y-h,x+j*w,y,gold,2)
-   L(x-w,y,x,y+6,H,2);L(x,y+6,x+w,y,gold,2)
-   R(x-1,y-h-7,3,8,gold);E(x,y-h-8,2,2,lit)
-  }
-  brick(27,44,58,33);brick(43,26,29,38)
-  R(51,31,12,19,D);R(55,32,4,13,gold);roof(58,25,22,13)
-  brick(28,37,12,39);brick(74,37,12,39)
-  for(let x of [34,80]){roof(x,37,12,id==="gelo"?24:12);R(x-2,49,4,11,D);R(x-1,50,2,6,lit)}
-  R(41,50,31,27,D);R(44,53,24,24,"#7e3544");R(49,57,15,21,I);R(50,58,2,17,gold);R(62,58,2,17,gold)
-  roof(56,49,25,15);steps(56,76,31);flag(17,29)
-  R(89,61,8,17,B);fire(93,61)
-  if(id!=="home")crystal(35,74,17,4)
+  R(x+w-5,y,5,h,"#150d335c");fac(x-2,y-4,w+4,6,A)
  }
- const item={cv:finish(),w:352,h:327,ox:176,oy:255}
+ function jewel(x,y,r,k=F,hi=Z){
+  P(D,x,y-r-3,x+r*.8+2,y,x,y+r+3,x-r*.8-2,y)
+  P(k,x,y-r,x+r*.78,y,x,y+r,x-r*.78,y)
+  P(hi,x,y-r,x,y+2,x-r*.78,y);P("#16083466",x,y+2,x+r*.78,y,x,y+r)
+  R(x-2,y-2,3,3,S);glow(x,y,r+3,k)
+ }
+ function opening(x,y,w,h){
+  for(const [i,col] of [[6,I],[5,A],[3,B],[1,D],[0,I]]){
+   const r=w+i
+   E(x,y-h+w,r,r,col);R(x-r,y-h+w,2*r+1,h-w,col)
+  }
+  for(let a=0;a<10;a++){
+   let u=(a+.1)*Math.PI/10
+   L(x+Math.cos(u)*w,y-h+w-Math.sin(u)*w,x+Math.cos(u)*(w+5),y-h+w-Math.sin(u)*(w+5),D)
+  }
+  for(let s of [-1,1]){
+   fac(x+s*(w+3)-3,y-h+w,7,h-w)
+   fac(x+s*(w+3)-4,y-h+w,9,4,A)
+   L(x+s*(w-1),y-h+w,x+s*(w-1),y-1,T,2)
+  }
+  for(let i=0;i<4;i++)R(x-w+2+i*2,y-i*2-2,w*2-3-i*4,2,[Z,F,T,B][i])
+  glow(x,y-7,17)
+ }
+ function stairs(x=66,y=89,w=30){
+  for(let j=0;j<6;j++){
+   const dx=x-w/2-j*1.4,l=w+j*2.8
+   R(dx-1,y+j*3,l+2,4,D);R(dx,y+j*3,l,2,j%2?A:M);R(dx,y+j*3,l*.66,1,H)
+   R(dx+l*.3+j%3*6,y+j*3,2,2,B)
+  }
+  for(let s of [-1,1]){L(x+s*(w/2+3),y,x+s*(w/2+10),y+16,D,5);L(x+s*(w/2+3),y,x+s*(w/2+10),y+16,A,3)}
+ }
+ function torch(x,y,magic=false){
+  R(x-2,y,5,11,B);R(x-1,y,2,9,A);fac(x-5,y-1,11,5);R(x-4,y,9,1,G)
+  P(magic?T:"#cb3038",x-5,y,x-6,y-9,x-3,y-6,x,y-17,x+5,y-7,x+4,y)
+  P(magic?F:"#ff9b23",x-4,y,x-1,y-11,x+3,y);P(magic?Z:W,x-2,y,x,y-6,x+2,y)
+  glow(x,y-6,12,magic?F:"#ff7625")
+ }
+ function flag(x,y,s,k){
+  L(x,y,x,y+32,I,3);L(x,y,x,y+31,G);E(x,y-1,2,2,W)
+  P(I,x,y+1,x+19*s,y+4,x+14*s,y+9,x+18*s,y+14,x,y+12)
+  P(k,x+s,y+2,x+16*s,y+5,x+12*s,y+8,x+15*s,y+12,x+s,y+10)
+  L(x+4*s,y+4,x+4*s,y+9,G,2)
+ }
+ function shard(x,y,s,h,w){
+  P(D,x-w,y,x-w+s*.55,y-h*.68,x+s,y-h-2,x+w+s*.68,y-h*.6,x+w,y)
+  P(T,x-w+1,y-1,x-w+s*.55+1,y-h*.68,x+s,y-h,x+w+s*.68-1,y-h*.6,x+w-1,y-1)
+  P(F,x-w+1,y-2,x-w+s*.55+1,y-h*.68,x+s,y-h,x,y-2)
+  P(H,x-w+s*.55+1,y-h*.68,x+s,y-h,x+w+s*.68-1,y-h*.6,x+s*.61,y-h*.48)
+  L(x-w+3,y-4,x-w+s*.55+1,y-h*.68,Z)
+ }
+ function crag(x,y,w,h){
+  P(D,x-w,y,x-w*.82,y-h*.69,x-w*.35,y-h,x+w*.4,y-h*.95,x+w*.88,y-h*.6,x+w,y)
+  P(B,x-w+2,y-2,x-w*.8,y-h*.68,x-w*.29,y-h+2,x+w*.38,y-h*.91,x+w*.56,y-h*.54,x+w*.33,y-3)
+  P(M,x-w+3,y-6,x-w*.78,y-h*.65,x-w*.26,y-h+3,x-w*.39,y-h*.27)
+  P(A,x-w*.78,y-h*.65,x-w*.3,y-h+2,x+w*.4,y-h*.94,x+w*.15,y-h*.82,x-w*.26,y-h*.8)
+  L(x-w*.4,y-h*.27,x-w*.2,y-h*.57,D,2)
+ }
+ function circle(x,y,r,k,w=1){
+  for(let i=0;i<r*10;i++){let t=i/(r*10)*Math.PI*2;R(x+Math.cos(t)*r,y+Math.sin(t)*r,w,w,k)}
+ }
+ function skull(x,y,w){
+  E(x,y,w+2,w,I);E(x,y,w,w-1,H);R(x-w*.62,y+2,w*1.26,w,H)
+  for(let s of [-1,1]){E(x+s*w*.45,y+1,Math.floor(w/3),Math.floor(w/3),D);R(x+s*w*.45-1,y+1,2,2,F);L(x+s*(w-1),y-4,x+s,y-1,A,2)}
+  R(x-1,y+4,3,2,B);for(let i=-1;i<=1;i++)R(x+i*3,y+w-1,1,4,B)
+ }
+ // Terraço comum, com alvenaria local e parapeito recuado
+ E(66,90,61,17,D);E(65,88,60,15,B)
+ for(let x=12;x<=120;x+=9)fac(x-3,84+10*Math.sin(Math.PI*(x-6)/120),9,8)
+ E(66,85,60,15,A);E(66,85,56,13,M);E(66,83,50,11,B)
+ for(let i=0;i<25;i++){const x=14+rng()*104;R(x,85+rng()*7,2+rng()*4,1,A)}
+
+ if(key==="d_corvo"){
+  // Bastião e asas de ferro sobre a entrada da caverna.
+  crag(66,84,51,61);wall(31,47,70,40)
+  for(let s of [-1,1]){
+   const x=66+40*s
+   wall(x-9,45,18,41);fac(x-12,41,24,5)
+   for(let k=-1;k<=1;k++)fac(x+8*k-3,34,7,8)
+   R(x-3,52,6,14,I);R(x-1,54,2,10,F)
+   flag(x,12,s,"#9b1851")
+   crag(x+10*s,90,11,16)
+  }
+  opening(66,89,15,39)
+  for(let s of [-1,1]){
+   for(let i=0;i<4;i++){
+    let l=50-i*7,y=12+i*12
+    P(I,66+s*5,41,66+s*l,y,66+s*(l-8),y+15,66+s*8,53)
+    P("#35385e",66+s*6,41,66+s*(l-3),y+3,66+s*(l-9),y+12,66+s*9,49)
+    L(66+s*11,40,66+s*(l-3),y+3,"#8596ba",2)
+   }
+  }
+  P(I,52,32,54,17,61,25,73,25,79,16,81,37,66,52,51,41)
+  P("#535477",54,24,64,33,66,43,54,37);P("#40416b",78,24,68,33,66,43,78,37)
+  for(let s of [-1,1])L(66+s*4,37,66+s*9,34,Z,2)
+  P(G,61,41,66,38,71,41,66,54);P(W,61,41,66,38,66,50)
+  for(let s of [-1,1])torch(66+s*29,78,true)
+ }else if(key==="r_obs"){
+  // Astrolábio, cúpula de cobre e luneta orientada para as estrelas.
+  flag(25,24,-1,"#df3a51");wall(33,56,67,32);wall(41,38,51,24)
+  E(66,41,27,24,D);E(66,39,25,22,"#125376");E(61,35,18,17,"#2294a6")
+  for(let x of [-20,-10,0,10,20])for(let i=0;i<23;i++)R(66+x*Math.sqrt(1-((22-i)/22)**2),17+i,2,2,G)
+  fac(37,40,59,6);R(36,41,60,2,G)
+  for(let s of [-1,1]){wall(66+s*36-9,58,18,29);for(let j=-1;j<=1;j++)fac(66+s*36+j*6-2,49,5,6);torch(66+s*43,79)}
+  opening(66,89,11,26)
+  for(let x of [43,89]){R(x-3,61,7,14,D);R(x-2,62,5,10,G);R(x,61,1,11,W)}
+  circle(65,46,16,D,4);circle(65,46,16,G,2);circle(65,46,11,W)
+  L(53,54,78,37,W,2);jewel(66,46,7,"#15cdef",S)
+  for(const [x,y,k,w] of [[77,32,I,12],[77,32,"#ba632f",8],[85,26,G,7],[93,21,I,16],[93,21,G,12],[98,17,W,10]])L(x,y,x+12,y-8,k,w)
+  E(111,9,5,6,I);E(111,9,3,4,"#1e83bc");R(110,6,2,3,S)
+  crag(21,91,12,13);crag(116,90,9,10)
+ }else if(key==="d_nevoa"){
+  // Épave de corsário presa sobre um arco de rocha.
+  crag(61,85,46,61);crag(25,89,19,39);crag(107,88,19,47)
+  opening(66,90,17,38)
+  L(52,8,50,49,I,5);L(52,8,50,49,"#bf7244",2)
+  flag(52,7,-1,"#a72d40")
+  P(I,55,12,86,20,94,39,73,31,58,36);P("#ae2d4a",56,14,84,21,91,36,70,29,59,34)
+  L(60,16,64,31,W,3);L(80,20,83,32,W,3)
+  P(I,26,28,50,36,85,37,109,21,98,47,44,54)
+  for(let j=0;j<4;j++)L(34+j*3,34+j*4,101-j*2,30+j*5,["#e29b5e","#995035","#723638","#a35633"][j],3)
+  for(let i=0;i<5;i++){E(48+i*10,42,3,3,G);E(48+i*10,42,2,2,D)}
+  for(let s of [-1,1]){L(66+14*s,30,66-14*s,53,I,5);L(66+14*s,30,66-14*s,53,W,2);torch(66+s*38,74,true)}
+  skull(66,39,10)
+  for(let s of [-1,1])for(let j=0;j<4;j++){
+   const x=66+s*(36+6*j),y=88-rng()*6
+   L(x,y,x+3*s,y-11,"#f6686b",4);L(x+s,y-5,x-4*s,y-10,"#ffa078",2)
+  }
+ }else if(key==="r_templo"){
+  // Concha de madrepérola com colunata de coral submersa.
+  for(let s of [-1,1])for(let j=0;j<4;j++)shard(66+s*(24+j*8),79,s*4,62-j*8,6)
+  wall(32,51,68,35)
+  for(let x of [23,39,93,109]){
+   fac(x-6,46,13,42,A);R(x-3,47,3,37,H);fac(x-8,44,17,6);fac(x-9,80,19,7)
+   R(x-6,50,13,2,G);R(x-5,77,11,2,G);jewel(x,42,6)
+  }
+  opening(66,89,12,31)
+  for(let j=-5;j<=5;j++){
+   const u=j*.244,x=66+Math.sin(u)*35,y=58-Math.cos(u)*38
+   L(66,54,x,y,"#713765",12);L(66,54,x,y,j%2?"#eb7491":"#ff9d90",9);L(66,54,x-1,y-2,"#ffe0ba",3);E(x,y,4,4,"#ffbb9e");E(x-1,y-2,2,1,W)
+  }
+  L(66,6,66,31,G,3);for(let s of [-1,1]){L(66+s*8,12,66+s*8,21,G,3);L(66+s*8,21,66,26,G,3)}
+  jewel(66,10,5)
+  E(66,48,13,12,D);E(66,47,12,11,"#64a7e1");E(64,45,10,9,"#ffd1f1");E(62,43,6,6,"#fffbeb");E(60,41,2,2,S);glow(66,47,20,"#ffbee3")
+  for(let x of [18,30,101,114]){L(x,92,x-2,78,"#ba3f65",4);L(x,84,x+4,77,"#ff8274",3);L(x,87,x-6,82,"#ffb690",3)}
+
+ }else if(key==="d_saque"){
+  for(let i=-3;i<=3;i++)shard(66+i*14,75,i*6,63-Math.abs(i)*9,13)
+  wall(30,46,73,41)
+  for(let s of [-1,1]){
+   const x=66+s*35
+   flag(x,7,s,"#d9364d");wall(x-11,28,22,55);fac(x-15,23,30,9)
+   for(let i=-1;i<=1;i++){fac(x+i*10-4,16,8,10);R(x+i*10-5,15,10,3,S)}
+   R(x-4,39,8,19,D);R(x-1,40,2,12,F)
+   for(let j=0;j<3;j++)shard(x+6*s*(j+1),90,s*6,16+j*8,6)
+   L(x-15,24,x+15,24,S,3)
+  }
+  for(let x=48;x<90;x+=9)fac(x-4,31,8,13)
+  opening(66,90,14,37);R(46,43,41,4,H)
+  for(let j=-3;j<=3;j++)P(S,66+j*5-3,47,66+j*5+2,47,66+j*5,53+(j+3)%3*5)
+  for(let s of [-1,1]){L(66+s*18,23,66-s*16,50,D,5);L(66+s*18,23,66-s*16,50,G,2)
+   P(H,66+s*14,26,66+s*18,16,66+s*22,27,66+s*18,34)}
+  E(66,35,12,12,D);E(66,35,10,10,G);E(66,35,8,8,T);jewel(66,35,6)
+ }else if(key==="r_reis"){
+  // Reis geminados de gelo, coroa vazada no alto da nave.
+  for(let j=-3;j<=3;j++)shard(66+j*11,74,j*2,68-Math.abs(j)*11,9)
+  wall(38,57,56,31);opening(66,90,12,35)
+  P(I,43,30,55,38,66,19,77,38,89,30,81,51,51,51)
+  P(G,45,33,56,42,66,23,76,42,87,33,79,49,53,49);L(52,48,80,48,W,3);jewel(66,41,8)
+  for(const s of [-1,1]){
+   let x=66+36*s
+   fac(x-15,80,30,9);fac(x-12,74,24,8,A)
+   P(D,x-13,74,x-10,38,x+10,38,x+14,74)
+   P(A,x-10,72,x-8,39,x+7,39,x+10,72)
+   P(M,x,39,x+8,39,x+10,73,x,72)
+   E(x,35,9,11,B);R(x-6,32,12,9,I);R(x-5,34,10,2,Z)
+   for(let i=-1;i<=1;i++)R(x+i*6-2,22,4,8,G)
+   R(x-9,28,18,3,W);P(H,x-6,40,x+6,40,x,53)
+   L(x-10,49,x,56,M,6);L(x,56,x+10,49,M,6)
+   L(x,50,x,73,H,3);L(x-6,56,x+6,56,G,3);E(x,54,3,3,F)
+   shard(x+18*s,90,5*s,27,7);glow(x,35,8)
+  }
+ }else if(key==="d_forja"){
+  crag(66,88,58,59)
+  for(const s of [-1,1]){
+   let x=66+s*36
+   wall(x-10,24,20,53);fac(x-12,19,24,8);torch(x,19)
+   for(let y of [35,49]){R(x-8,y,16,5,D);R(x-6,y+1,12,2,F)}
+   for(let i=0;i<3;i++){let x0=x+s*(5+i*6);L(x0,62,x0+s*9,91,D,6);L(x0,62,x0+s*9,91,i%2?B:F,3)}
+  }
+  wall(39,51,55,32);opening(66,89,15,36)
+  for(let j=-2;j<=2;j++){R(64+j*6,59,4,12-2*Math.abs(j),B);R(64+j*6,59,1,11-2*Math.abs(j),F)}
+  // Enclume
+  P(I,39,34,91,34,88,41,75,46,81,52,51,52,57,45,46,42)
+  P(A,40,35,90,35,85,39,51,40);R(47,35,41,2,Z);R(55,49,23,2,G)
+  L(74,14,49,34,I,7);L(74,14,49,34,G,3)
+  P(I,53,12,66,5,82,24,70,32);P(M,56,13,65,7,79,23,70,29)
+  L(57,13,66,8,H,3);L(69,26,78,20,F,3);jewel(66,45,6)
+ }else if(key==="r_fogo"){
+  // Espiral de basalto em torno do braseiro.
+  for(let s of [-1,1])for(let i=0;i<4;i++){
+   const x=66+s*(22+9*i)
+   const y=22+13*i
+   fac(x-6,y,12,86-y)
+   L(x-4,y+3,x-4,83,F);fac(x-8,y-2,16,5,A)
+   R(x-6,y,12,1,G)
+  }
+  wall(34,59,64,24);opening(66,90,12,30)
+  for(const s of [-1,1]){
+   P(D,66+s*17,56,66+s*37,41,66+s*40,12,66+s*30,29,66+s*12,48)
+   L(66+s*17,52,66+s*32,36,G,3);L(66+s*32,36,66+s*39,15,H,2)
+   torch(66+s*38,82)
+  }
+  P(D,38,42,94,42,80,57,52,57);R(40,43,52,5,G);R(50,51,32,3,A)
+  P("#d22c24",49,43,44,28,54,33,56,16,62,24,70,4,76,23,86,17,82,36,87,33,82,43)
+  P(F,52,43,50,34,58,37,65,19,70,12,70,35,78,26,79,42)
+  P(G,58,43,67,25,72,39,76,34,74,43);P(W,63,43,68,33,71,43)
+  jewel(66,53,6);glow(66,32,25,"#ff9320")
+ }else if(key==="d_cripta"){
+  // Mausoléu afundado com portais de ossos e salgueiros secos.
+  for(let s of [-1,1]){
+   let x=66+44*s
+   L(x,84,x-4*s,51,I,8);L(x-4*s,51,x+5*s,25,D,6);L(x+5*s,25,x,14,B,3)
+   L(x-2*s,45,x+14*s,34,D,4);L(x+13*s,35,x+15*s,22,D,3)
+   L(x-1*s,55,x-13*s,31,B,4)
+   crag(x,90,14,27);torch(x,67,true)
+  }
+  crag(66,83,36,69);wall(39,63,54,24);opening(66,90,13,39)
+  skull(66,36,21)
+  for(let s of [-1,1]){
+   const x=66+s*19
+   P(H,x-5,45,x+5,45,x+2,67,x-4,73)
+   L(x+2,47,x,65,A,2)
+   R(x+s*13-3,63,6,23,A);R(x+s*13-8,68,16,5,A)
+   glow(66+s*9,37,12)
+  }
+  for(let i=-2;i<3;i++)P(H,66+i*5-2,51,66+i*5+2,51,66+i*5,60-Math.abs(i))
+  jewel(66,21,6)
+ }else{
+  // Biblioteca gótica, manuscrito e penas de luz.
+  for(let x of [24,108,42,90]){
+   const h=x===24||x===108?49:33
+   wall(x-8,h,16,86-h)
+   P(D,x-12,h,x,h-27,x+12,h);P(T,x-9,h-1,x,h-24,x+5,h-1)
+   L(x,h-23,x-7,h-1,A,2);E(x,h-26,2,2,G)
+   for(let j=0;j<3;j++)R(x-5+j*4,h+4,2,11,F)
+   for(let j=h+19;j<81;j+=7){R(x-6,j,13,7,I);for(let i=0;i<4;i++)R(x-5+i*3,j+1,2,5,[A,G,T,"#da5c65"][Math.floor(rng()*4)])}
+  }
+  wall(46,50,40,38);opening(66,90,10,28)
+  for(const s of [-1,1]){
+   const x=66+s*26
+   P(D,66,36,x,27,x,55,66,62)
+   P("#d89461",66,37,x-s*2,30,x-s*2,53,66,59)
+   P("#ffe7a7",66+s,36,x-s*4,29,x-s*4,50,66+s,57)
+   for(let y=39;y<54;y+=4)L(66+s*5,y,x-s*7,y-5,B)
+   torch(66+s*32,81,true)
+  }
+  jewel(66,25,12)
+ }
+ stairs()
+ const item={cv:finish(),w:370,h:336,ox:185,oy:248,lights}
  monuments108.set(key,item);return item
 }
+function lanternsSea(c,p,s,t){
+ if(!s.lights||S.opts.quality52===0)return
+ c.save();c.translate(p.x-s.ox,p.y-s.oy);c.scale(s.w/132,s.h/120)
+ for(let {x,y,size,color} of s.lights){
+  const u=t*2+x
+  glow44(c,x,y,size*(1+.12*Math.sin(u)),color+"64")
+  for(let j=0;j<2;j++){
+   const q=(t*.43+x*.04+j*.5)%1
+   c.globalAlpha=.9*Math.sin(Math.PI*q);c.fillStyle=j?color:"#fff8ca"
+   c.fillRect(x+Math.sin(u+j)*size*.52,y-q*size*1.5,1.3,1.6)
+  }
+  c.globalAlpha=1
+ }
+ c.restore()
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function sign107(t){
  if(ATK||LE||!terrain107||terrain107.id!==CUR)return
  const c=ctx,n=progress107()
@@ -22029,14 +22554,15 @@ function sign107(t){
  for(const [a,path] of terrain107.paths.entries()){
   const d=DUNG.filter(d=>d.isle===CUR)[a],p=path[50],open=pass107(d),ready=dgOk(d)
   if(!a){
-   c.save();c.globalAlpha=.62+.15*Math.sin(t*3)
-   for(let dir of [-1,1])glow44(c,p.x+dir*122,p.y-58,48,"#ff7636b2")
-   glow44(c,p.x,p.y-50,88,CUR==="lava"?"#ff5537a0":"#b630ffbe");c.restore()
+   c.save();c.globalAlpha=.34+.09*Math.sin(t*3);glow44(c,p.x,p.y-27,63,CUR==="lava"?"#ff60227a":"#9990ff55");c.restore()
   }
-  if(placing||brush54||view52)continue
-  const z=Math.min(4.5,Math.max(.78,1/cam.z),.93/Math.max(.1,cam.z)),x=p.x,y=p.y-238-22*z
-  const name=a?({home:"Observatório",mares:"Templo",gelo:"Salão dos Reis",lava:"Câmara",sombra:"Arquivo"})[CUR]:"Masmorra"
-  const sub=ready?"Entrar":open?"Requisitos":castleLvl()<5?"Castelo 5":n?"Trilha "+n+"/10":"Bloqueada"
+
+
+
+  if(placing||view52)continue
+  const z=Math.min(4.5,Math.max(.78,1/cam.z),.93/Math.max(.1,cam.z)),x=p.x,y=p.y-251-22*z
+  const name=({d_corvo:"Ninho dos Corvos",r_obs:"Observatório Real",d_nevoa:"Gruta dos Corsários",r_templo:"Templo das Marés",d_saque:"Fortaleza Glacial",r_reis:"Salão dos Reis",d_forja:"Forja das Cinzas",r_fogo:"Primeiro Fogo",d_cripta:"Cripta dos Mortos",r_arquivo:"Arquivo de Aurenhal"})[d.id]||d.n
+  const sub=ready?"Entrar":open?"Requisitos":castleLvl()<5?"Castelo 5":n?"Trilha "+n+"/10":a?"Trilha fechada":"Bloqueada"
   c.save();c.translate(x,y);c.scale(z,z);c.textAlign="center";c.font="bold 14px Segoe UI"
   const r=Math.max(52,Math.ceil(c.measureText(name).width/2)+21)
   c.fillStyle="#09132bdf";c.strokeStyle="#98cae563";c.lineWidth=1.2;c.beginPath();c.roundRect(-r,-21,r*2,42,9);c.fill();c.stroke()
@@ -22047,65 +22573,384 @@ function sign107(t){
   c.stroke()
   if(!ready){c.fillStyle="#fff9f0";c.fillRect(l-6,0,12,9);c.fillStyle="#131f37";c.fillRect(l-1,2,2,4)}
   c.fillStyle="#fffffa";c.fillText(name,9,-2);c.font="bold 12px Segoe UI";c.fillStyle=ready?"#81ffda":"#ffe7b0";c.fillText(sub,9,13);c.restore()
-  marks107.push({x,y,r:(r+4)*z,h:24*z,d:open?d:null,id:CUR})
+  marks107.push({x,y,a,r:(r+4)*z,h:24*z,d:open?d:null,id:CUR})
  }
+ if(n<10&&!placing&&!view52)for(const a of [0,1])badgeTrilha(c,a,n,t)
 }
 
 // Projeção da doca salva. A ancoragem acompanha a falésia de cada ilha.
-let quay108,shipArt108
+// A borda é calculada na mesma malha da ilha, sem consultar os canvases descartáveis.
+const moorings108=new Map()
 function harbor108(){
- if(!lip66.length||base44?.key?.indexOf(CUR)!==0)return null
- if(quay108?.rim===lip66)return quay108
- let idx=0
- for(let j=0;j<lip66.length;j++)if(Math.abs(lip66[j][0]+1090)<Math.abs(lip66[idx][0]+1090))idx=j
- const [u,v]=lip66[idx],[,water]=coast63[1][idx]
- let x=u-248,y=water+168
- const edge=z=>coast63[1].reduce((best,p)=>Math.abs(z-p[0])<Math.abs(z-best[0])?p:best)[1]
- for(let i=-108;i<111;i+=12)y=Math.max(y,edge(x+i)+47)
- return quay108={x,y,u,v,water,rim:lip66}
-}
-function ship108(stage){
- const key="royal"+stage
- if(monuments108.has(key))return monuments108.get(key)
- const {E,P,L,R,finish}=pen45(92,86,"#13152b"),ink="#241934",wood="#85393c",lite="#d47243",red="#c6203b",sun="#ffbd42",silk="#fff4d2",blue="#43609e"
- const broken=stage<2
- P(ink,3,61,26,61,81,37,85,56,72,67,32,81,14,76)
- P(wood,5,61,24,64,82,42,81,55,66,65,32,77,16,73)
- P(ink,11,59,63,39,80,42,68,53,33,68)
- P(lite,15,59,63,41,75,43,60,52,31,65)
- for(let i=0;i<3;i++){L(7+i*3,61+i*6,30,68+i*5,i===2?ink:sun,2);L(30,68+i*5,76+i*2,48+i*4,i===2?ink:sun,2)}
- for(let i=0;i<6;i++){R(33+i*7,70-3*i,4,4,ink);R(34+i*7,70-3*i,2,2,stage===4?"#63fcff":silk)}
- L(74,50,88,32,ink,3);L(74,48,87,31,sun)
- for(let j=0;j<3;j++){
-  const x=63-j*19,y=54+j*6,h=broken?12+j*4:j===1?57:42
-  L(x,y,x+(broken?j*6-6:0),y-h,ink,4)
-  if(broken){L(x+5,y-20,x-9,y+1,lite,3);R(x-6,y-5,9,4,ink);continue}
-  L(x-1,y,x-1,y-h,lite)
-  L(x,y-h+3,x-11,y-5,ink);L(x,y-h+3,x+16,y-10,ink)
-  P(red,x,y-h,x+15,y-h+3,x,y-h+7);R(x,y-h,2,2,sun)
-  const a=y-h+11,b=y-8
-  L(x-12,a+4,x+15,a-4,ink,3);L(x-11,a+3,x+14,a-5,sun)
-  P(blue,x-10,a+5,x+14,a-3,x+9,b-4,x+15,b,x-12,b+7,x-16,b+1)
-  P(silk,x-10,a+5,x+13,a-3,x+8,b-6,x+11,b-2,x-11,b+5,x-15,b)
-  P(red,x-6,a+4,x+1,a+2,x-3,b-6,x+1,b+1,x-7,b+3,x-10,b-3)
-  L(x-13,(a+b)/2+3,x+9,(a+b)/2-4,red,4)
-  R(x-6,(a+b)/2-1,3,3,sun)
+ if(!SHIP_ISLES.includes(CUR))return null
+ if(moorings108.has(CUR))return moorings108.get(CUR)
+ const rim=X=>{
+  const d=X/TW,q=Math.abs(d),lo=-6+.32*q+.034*q*q
+  for(let j=Math.floor((30.6-.83*q-lo)*TH/2);j>=0;j--){
+   const m=lo+j*2/TH,u=m+d,v=m-d
+   if(shore44(CUR,u,v)<0)continue
+   return {bank:2*Math.round((m*TH-height44(CUR,u,v))/2),water:2*Math.round(m*TH/2)+(CUR==="mares"?8:38)}
+  }
  }
- const s={cv:finish(),w:253,h:236,ox:125,oy:206}
- monuments108.set(key,s);return s
+ const u=-1092,edge=rim(u),x=u-248
+ let y=edge.water+168
+ for(let dx=-108;dx<=108;dx+=12)y=Math.max(y,(rim(x+dx)?.water??0)+47)
+ const pos={u,v:edge.bank,x,y,water:edge.water}
+ moorings108.set(CUR,pos)
+ return pos
 }
+function pathPort108(){
+ const quay=harbor108()
+ if(!quay)return null
+ const begin={x:quay.u+40,y:quay.v-23},grid=toGrid(begin.x,begin.y)
+ // Procurar um corredor livre até as vias do reino, respeitando cada vila salva.
+ const queue=[],seen=new Map()
+ function add(x,y,prev,step){
+  if(x<2||x>21||y<10||y>31||shore44(CUR,x+.5,y+.5)<.12)return
+  const key=x+64*y
+  if(prev&&(seen.get(key)?.cost??Infinity)<=prev.cost+step)return
+  const b=bldAt(x,y)
+  if(prev&&(b&&b.type!=="portao"&&!isTrap(b.type)||decorAt(x,y)||field44(CUR,x+.5,y+.5)||CUR==="home"&&x===CHEST.x&&y===CHEST.y))return
+  const cost=(prev?.cost||0)+step+(prev&&prev.dx!=null&&(prev.dx!==x-prev.x||prev.dy!==y-prev.y)?.36:0)
+  if(seen.get(key)?.cost<=cost)return
+  const p={x,y,cost,prev,dx:prev?x-prev.x:null,dy:prev?y-prev.y:null}
+  seen.set(key,p);queue.push(p)
+ }
+ let root=null
+ for(let x=grid.x-2;x<=grid.x+2;x++)for(let y=grid.y-3;y<=grid.y+1;y++){
+  const p=iso(x+.5,y+.5),rank=Math.hypot(p.x-begin.x,p.y-begin.y)
+  if(shore44(CUR,x+.5,y+.5)>.28&&(!root||rank<root.rank))root={x,y,rank}
+ }
+ if(root)add(root.x,root.y,null,0)
+ let best,score=Infinity
+ while(queue.length){
+  queue.sort((a,b)=>b.cost-a.cost)
+  const q=queue.pop(),{x,y}=q
+  if(seen.get(x+64*y)!==q)continue
+  const gate=bldAt(x,y)?.type==="portao",linked=gate
+  const rank=q.cost+2.9*Math.hypot(x-10,y-12)+(linked?gate?-12:-6:0)
+  if(rank<score){score=rank;best=q}
+  if(linked&&y<19||q.cost>score+12)continue
+  for(const [i,j] of [[0,-1],[-1,0],[1,0],[0,1]])add(x+i,y+j,q,1)
+ }
+ if(!best)return null
+ const knots=[]
+ for(let q=best;q;q=q.prev)knots.unshift(iso(q.x+.5,q.y+.5))
+ knots.unshift(begin)
+ const path=[]
+ function push(p){
+  const g=toGrid(p.x,p.y)
+  path.push({...p,u:g.x+.5,v:g.y+.5})
+ }
+ push(begin)
+ for(let i=1;i<knots.length;i++){
+  const a=knots[i-1],b=knots[i],d=knots[i+1]||b
+  for(let j=1;j<=6;j++){
+   const k=j/6,f=1-k
+   const val=z=>f*f*(i===1?a[z]:(a[z]+b[z])/2)+2*f*k*b[z]+k*k*(b[z]+d[z])/2
+   push({x:val("x"),y:val("y")})
+  }
+ }
+ const entry=path.find((p,i)=>p.v<=19.5&&i>2&&i+2<path.length&&path[i+2].x-p.x>11&&p.y-path[i+2].y>6)||path.find(p=>p.v<=19.5)||path.at(-1)
+ return {path:path.slice(0,path.indexOf(entry)+1),entry}
+}
+function drawPortPath108(c,port){
+ const road=port.path,r=random107(427)
+ const pal=CUR==="gelo"?["#586a86","#98aec4","#dfebee"]:CUR==="mares"?["#b0824a","#e1b46c","#ffe0a4"]:["#84613d","#bd864f","#e3b478"]
+ c.save();c.lineCap=c.lineJoin="round"
+ for(let j=0;j<3;j++){
+  c.strokeStyle=pal[j];c.lineWidth=[54,48,39][j];c.globalAlpha=j?.96:.55;c.beginPath()
+  for(let p of road)c.lineTo(p.x,p.y)
+  c.stroke()
+ }
+ for(let p of road)for(let i=0;i<4;i++){
+  c.globalAlpha=.42;c.fillStyle=i%2?"#fff4c5":pal[0]
+  c.fillRect(p.x+r()*33-17,p.y+r()*28-14,3+r()*6,3)
+ }
+ c.restore()
+}
+// Pórtico de madeira com folhagem e duas lanternas.
+function archPort108(c,p,t){
+ const ice=CUR==="gelo",tropic=CUR==="mares",wood="#41243a",light=ice?"#e5faff":tropic?"#95d968":"#8abe43",dark=ice?"#34507c":"#134738",mid=ice?"#7ebadc":"#35834a"
+ c.save();c.translate(Math.round(p.x),Math.round(p.y))
+ function bar(x,y,u,v,k,w){c.beginPath();c.lineCap="square";c.strokeStyle=k;c.lineWidth=w;c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+ function box(x,y,w,h,k){c.fillStyle=k;c.fillRect(Math.floor(x),Math.floor(y),w,h)}
+ for(let s of [-1,1]){
+  const x=s*54,y=s*26
+  c.fillStyle="#24153664";c.beginPath();c.ellipse(x,y,27,11,0,0,7);c.fill()
+  box(x-17,y-28,34,29,"#252039");box(x-14,y-25,28,20,"#71617a");box(x-14,y-25,20,8,"#baaf99")
+  box(x-11,y-116,22,91,wood);box(x-7,y-113,14,86,"#945031");box(x-6,y-109,4,82,"#e99b51")
+  box(x-14,y-36,28,7,"#291e39");box(x-14,y-35,22,3,"#fbad51")
+  bar(x,y-62,x*.55,y*.55-96,wood,10)
+ }
+ bar(-68,-136,68,-71,wood,19);bar(-68,-139,68,-74,"#b16838",10)
+ const rnd=random107(40)
+ for(let i=0;i<22;i++){
+  let x=i*7-73,y=x*.48-116-rnd()*9
+  box(x-8,y-6,22,21,dark);box(x-4,y-10,18,15,mid);box(x-3,y-9,10,6,light)
+  if(i%4===1){box(x,y+10,5,24,dark);box(x+3,y+19,6,9,mid)}
+ }
+ for(let s of [-1,1]){
+  const x=s*54,y=s*26-68
+  box(x-10,y-12,20,26,wood);box(x-6,y-7,12,15,"#ff9632");box(x-4,y-6,7,11,"#fffca6")
+  glow44(c,x,y,31+Math.cos(3*t+s)*3,"#ffb42986")
+ }
+ box(-13,-111,26,34,wood);box(-10,-108,20,27,"#25478b")
+ box(-7,-97,14,8,"#ffb429");for(let i of [-6,0,6])box(i-1,-101,3,7,"#ffec7c")
+ c.restore()
+}
+
+
+// As duas entradas partem da clareira. Cada vitória abre 1/10 de cada trilha.
+// As copas que fecham as etapas não participam da geração aleatória da mata permanente.
+// Copas distribuídas por clareiras, com dez grupos por acesso. A semente só muda de ilha para ilha.
+function trailCover108(paths,id,forms){
+ const cold=id==="gelo",fire=id==="lava",sea=id==="mares",dark=id==="sombra",k=Object.keys(wild107).indexOf(id)
+ return paths.map((ps,a)=>{
+  const rng=random107(947+187*k+79*a),clusters=[]
+  for(let j=0;j<10;j++){
+   const group=[],j0=j*5,count=2+Math.floor(rng()*3),bias=rng()>.5?1:-1
+   for(let i=0;i<count;i++){
+    const b=ps[j0+(i?Math.floor(rng()*5):3)],scale=(i?86:122)+rng()*54
+    const size=scale*(j===9?.81:1),side=i?bias*(i%2?1:-1)*(33+rng()*56):(rng()-.5)*21
+    let x=b.x+side,y=b.y+size*(.46+rng()*.18)+(rng()-.5)*43
+    if(!i&&j){
+     const origin=ps[j0-5],dx=x-origin.x,dy=y-size*.50-origin.y,dist=Math.max(1,Math.hypot(dx,dy)),d=Math.max(0,size*.46+34-dist)
+     x+=dx*d/dist;y+=dy*d/dist
+    }
+    const seed=Math.floor(rng()*10),t=rng()
+    const spec=dark&&t<.45?"fungus":cold&&t<.34||fire&&t<.5?"spire":sea&&t<.44?"reef":i&&t>.9?"stone":"tree"
+        // Lateral da copa não volta a cobrir um trecho liberado.
+    if(i&&j&&ps.slice(0,j0+1).some(q=>Math.hypot(x-q.x,(y-size*.49-q.y)*1.2)<size*.46+21))continue
+    if(i&&(forms.some(f=>Math.hypot(x-f.x,y-size*.49-f.y+16)<f.r+size*.34)||Math.hypot(x-ps[50].x,y-ps[50].y)<139))continue
+    group.push({x,y,d:b.u+b.v+.56+(y-b.y)/TH,size,seed,spec,wood107:true})
+   }
+   clusters.push(group)
+  }
+  return clusters
+ })
+}
+// A placa fica na copa do próximo trecho. A área de toque segue a câmera e a orientação.
+let branch108=0
+function badgeTrilha(c,a,n,t){
+ const tree=terrain107.cover[a][n][0],locked=!!reason107(CUR)
+ const z=Math.max(.55,Math.min(7,1/cam.z)),x=tree.x,y=tree.y-tree.size*.69-16*z
+ const pulse=locked?0:Math.sin(t*3)*1.9
+ c.save();c.translate(x,y);c.scale(z,z);c.translate(0,pulse)
+ const trim=locked?"#abbfca":"#ffd276",edge="#171932"
+ function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+ function poly(points,col){c.fillStyle=col;c.beginPath();for(const p of points)c.lineTo(...p);c.closePath();c.fill()}
+ if(!locked)glow44(c,0,0,39,"#ffcb5880")
+ for(let [d,col] of [[0,edge],[2,trim],[4,locked?"#273346":"#135552"]]){
+  const w=29-d,h=15-d
+  poly([[-w+5,-h],[w-5,-h],[w,-h+5],[w,h-5],[w-5,h],[6,h],[0,h+7],[-6,h],[-w+5,h],[-w,h-5],[-w,-h+5]],col)
+ }
+ box(-21,-12,42,1,locked?"#ddebf4":"#fff9b7")
+ if(locked){
+  box(-17,-7,7,2,trim);box(-18,-5,2,6,trim);box(-11,-5,2,6,trim)
+  box(-20,-1,13,9,"#dbe4ec");box(-15,1,3,5,edge)
+ }else{
+  poly([[-21,-5],[-13,-9],[-5,-5],[-5,3],[-13,10],[-21,3]],edge)
+  poly([[-19,-4],[-13,-7],[-7,-4],[-7,2],[-13,8],[-19,2]],"#ef633d")
+  box(-14,-4,2,8,"#fff3a4");box(-17,-1,8,2,"#fff3a4")
+ }
+ c.textAlign="center";c.font="900 17px Segoe UI,Arial";c.fillStyle=edge;c.fillText(String(n+1),9,7);c.fillStyle="#fff9db";c.fillText(String(n+1),9,5);c.restore()
+ marks107.unshift({x,y:y+pulse*z,r:32*z,h:22*z,id:CUR,a,stage:true})
+ marks107.push({x:tree.x,y:tree.y-tree.size*.44,r:tree.size*.34,h:tree.size*.38,id:CUR,a,stage:true})
+}
+function trailTap108(m){
+ branch108=m.a??0
+ if(m.d)return openPoi("d:"+m.d.id)
+ if(!m.stage||!reason107(CUR))return lobby107(CUR)
+ focus107()
+ return toast(reason107(CUR),"lock")
+}
+function focus107(a=branch108){
+ closeModal();closeCampaign()
+ if(!wild107[CUR])return
+ branch108=a
+ if(terrain107?.id!==CUR)build107()
+ const n=progress107(),p=n===10?terrain107.paths[a][50]:terrain107.cover[a][n][0]
+ cam.x=p.x;cam.y=p.y-(n===10?104:p.size*.65);cam.z=Math.min(.78,Math.max(.41,W/931));clampCam()
+}
+function floorPath108(c,path,n,road,a){
+ if(!n)return
+ const rng=random107(9127+a*113),line=[]
+ for(let i=0;i<=n*5;i++){
+  const p=path[i]
+  line.push({x:p.x,y:p.y+(i===50?40:0),w:36+Math.sin(i*.49+a)*4+rng()*5})
+ }
+ c.save();c.globalAlpha=.96
+ for(let k=0;k<3;k++){
+  c.strokeStyle=road[k]
+  for(let j=1;j<line.length;j++){
+   const p=line[j-1],q=line[j]
+   c.lineWidth=q.w-[0,4,14][k];c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()
+  }
+ }
+ for(const p of line){
+  c.fillStyle=rng()<.5?road[0]+"70":"#ffffff64"
+  c.fillRect(p.x+rng()*22-11,p.y-6+rng()*12,3+rng()*5,3)
+ }
+ c.restore()
+}
+
+
+let clearedWood108=null
+function reveal108(){
+ const n=progress107()
+ if(n&&terrain107?.id===CUR)clearedWood108={id:CUR,n,t:performance.now()}
+}
+function parting108(objs,a,n){
+ const s=clearedWood108
+ if(!s||s.id!==CUR||s.n!==n)return
+ const age=(performance.now()-s.t)/1050
+ if(age>=1){clearedWood108=null;return}
+ for(const [i,o] of terrain107.cover[a][n-1].entries()){
+  const f=Math.min(1,Math.max(0,(age-i*.065)*1.3))
+  if(f<1)objs.push({...o,recede:1-f*f,size:o.size*(1-f*.36),x:o.x+(i%2?1:-1)*f*16})
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function trace108(ps,forms,obstacles){
+ const start=ps[0],end=ps[50],dx=end.x-start.x,dy=end.y+62-start.y,len=Math.hypot(dx,dy)
+ const nx=-dy/len,ny=dx/len
+ const bounds=[...forms.map(b=>({...b,h:b.r*.54+12})),...obstacles.map(b=>({...b,h:28}))]
+ const near=bounds.filter(b=>Math.hypot(b.x-start.x,b.y-start.y)<len+310)
+ let prev=[]
+ for(let i=0;i<=25;i++){
+  const t=i/25,row=[]
+  for(let j=-11;j<=11;j++){
+   if(i===25&&j!==0||!i&&Math.abs(j)>5)continue
+   const x=start.x+dx*t+nx*j*16,y=start.y+dy*t+ny*j*16
+   let risk=.019*j*j+.00021*((x-ps[2*i].x)**2+(y-ps[2*i].y)**2)
+   for(let b of near){
+    const d=Math.hypot(x-b.x,(y-b.y+b.h*.45)*1.1)
+    const clear=d-b.r-24
+    if(clear<0)risk+=Math.min(500,clear**2*1.8)
+    else if(clear<38)risk+=.007*(38-clear)**2
+   }
+   const node={x,y,j,cost:i?Infinity:risk+j*j*.31}
+   for(const last of prev){
+    const turn=j-last.j
+    if(Math.abs(turn)>2)continue
+    const cost=last.cost+risk+1.55*turn*turn+1.2*Math.abs(turn-(last.turn||0))
+    if(cost<node.cost){node.cost=cost;node.last=last;node.turn=turn}
+   }
+   if(Number.isFinite(node.cost))row.push(node)
+  }
+  prev=row
+ }
+ const nodes=[]
+ for(let q=prev[0];q;q=q.last)nodes.unshift(q)
+ const pts=[]
+ for(let i=0;i<=25;i++){
+  const b=nodes[i],a=nodes[i-1]||b,c=nodes[i+1]||b
+  if(i)pts.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
+  pts.push(i&&i<25?{x:(a.x+2*b.x+c.x)/4,y:(a.y+2*b.y+c.y)/4}:b)
+ }
+ let total=0
+ for(let i=0;i<=50;i++){
+  const p=pts[i]
+  if(i)total+=Math.hypot(p.x-pts[i-1].x,p.y-pts[i-1].y)
+  p.dist=total
+ }
+ // A coordenada [50] continua sendo a do monumento para o toque e a posição do NPC.
+ for(let i=0,j=1;i<50;i++){
+  const l=total*i/50
+  while(j<50&&pts[j].dist<l)j++
+  const a=pts[j-1],b=pts[j],t=(l-a.dist)/(b.dist-a.dist||1)
+  const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t
+  let m=y/TH,d=x/TW
+  for(let k=0;k<4;k++)m=(y+height44(CUR,m+d,m-d))/TH
+  ps[i]={x,y,u:m+d,v:m-d}
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function pier108(t){
  if(ATK||!SHIP_ISLES.includes(CUR))return
  const b=S.blds.find(b=>b.type==="doca"),a=harbor108()
  if(!a||!b)return
  const {x,y,u,v,water}=a,c=ctx
  const end={x:x+72,y:y-95},start={x:u+40,y:v-23}
- c.save()
+ c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';c.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(W/2-cam.x*cam.z),dpr*(H/2-cam.y*cam.z))
  const line=(x,y,u,v,k,w)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=k;c.lineWidth=w;c.stroke()}
  c.lineCap="square"
  const beam=(a,b,k,w)=>line(a.x,a.y,b.x,b.y,k,w)
  const point=f=>({x:start.x+(end.x-start.x)*f,y:start.y+(end.y-start.y)*f})
- beam(start,end,"#251e39",76)
+ c.lineCap="butt";beam(start,end,"#251e39",76);c.lineCap="square"
  for(let j=0;j<=18;j++){
   const {x:X,y:Y}=point(j/18)
   line(X-32,Y-13,X+32,Y+13,"#321629",13)
@@ -22118,12 +22963,12 @@ function pier108(t){
   line(a-3,b-20,a+3,b-20,"#f9bd65",4)
   if(!j||j===4){glow44(c,a,b-29,30,"#ffae499d");c.fillStyle="#fff2a8";c.fillRect(a-3,b-31,7,8)}
  }
- for(let k=0;k<3;k++){
-  c.strokeStyle=["#0d294c9c","#5ae6ff9a","#efffeeaa"][k];c.lineWidth=k?3:10;c.beginPath();c.ellipse(x,y-11,107+k*9+Math.sin(t*2)*6,32+k*7,-.31,0,Math.PI*2);c.stroke()
- }
- const s=ship108(shipStage()),sy=y-s.oy+Math.sin(t*1.75)*4
+ for(let side of [-1,1])for(let j=0;j<4;j++){const p=point(j/4),q=point((j+1)/4);c.strokeStyle="#572e33";c.lineWidth=4;c.beginPath();c.moveTo(p.x+31*side,p.y+13*side-15);c.quadraticCurveTo((p.x+q.x)/2+side*31,(p.y+q.y)/2+side*13+2,q.x+31*side,q.y+side*13-15);c.stroke()}
+ c.fillStyle="#12274170";c.beginPath();c.ellipse(x,y-5,106,33,-.09,0,Math.PI*2);c.fill();for(let k=0;k<13;k++){const phase=k*2.4+t*.12,m=1+.07*Math.cos(t*2+k);c.strokeStyle=k%3?"#79efffc7":"#fffddbce";c.lineWidth=k%3?3:5;c.beginPath();c.ellipse(x,y-5,(102+k%4*8)*m,(28+k%4*6)*m,-.1,phase,phase+.15+.12*Math.sin(t+k));c.stroke()}
+
+ const sprite=travelArt47(CUR,false,shipStage(),0,shipCode()%10,true),s={cv:sprite.cv,w:258,h:258,ox:129,oy:213},sy=y-s.oy+Math.sin(t*1.75)*3
  c.drawImage(s.cv,x-s.ox,sy,s.w,s.h);c.restore()
- hitList.push({b,s,sx:x-s.ox,sy,x0:x-123,x1:u+80,y0:Math.min(sy,v-44),y1:y+50})
+ hitList.push({b,s,sx:x-s.ox,sy,x0:x-132,x1:u+83,y0:Math.min(sy,v-44),y1:y+50})
 }
 function veil108(c,t,n){
  const shadow=1-n*.097,low=S.opts.quality52===0
@@ -22251,19 +23096,58 @@ function veil108(c,t,n){
 
 
 
-// Reserva somente novas ocupações. Cais, travessias e posições dos layouts anteriores continuam válidos.
-function reserved107(x,y){
- if(!S||!wild107[CUR]||ATK)return false
- const shore=oldShore108(CUR,x+.5,y+.5)
- if(shore<0)return false
- const band=shore<2.65||Math.max(Math.abs(x-13.5),Math.abs(y-13.5))>11
- const close=!band&&terrain107?.id===CUR&&terrain107.paths.some(q=>q.some(p=>Math.abs(p.u-x-.5)<.64&&Math.abs(p.v-y-.5)<.64))
- if(!band&&!close)return false
- if(LE?.orig&&Array.from(LE.orig.values()).some(([u,v])=>x===u&&y===v))return false
- const saved=S.layouts?.[CUR]
- const list=Array.isArray(saved)?saved:saved?.s
- return !list?.some(l=>l?.pos?.some(([i,u,v])=>x===u&&y===v))
+// A mesma interseção usada para abrir espaço ao redor de construções anteriores.
+// A projeção inclui a copa das árvores e o relevo, não apenas a casa da raiz.
+function protected108(stands,paths){
+ const masks=[42,62,108].map(r=>new Uint8Array(N*N))
+ const road=new Uint8Array(N*N)
+ for(const path of paths)for(const p of path){
+  for(let x=Math.floor(p.u)-1;x<=Math.floor(p.u)+1;x++)for(let y=Math.floor(p.v)-1;y<=Math.floor(p.v)+1;y++)
+   if(x>=0&&y>=0&&x<N&&y<N&&Math.abs(p.u-x-.5)<.64&&Math.abs(p.v-y-.5)<.64)road[x+y*N]=1
+ }
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+  const i=x+y*N,t=iso(x+.5,y+.5)
+  // Proteger também as curvas e o acesso à primeira bandeira, no relevo projetado.
+// Assim uma obra ao lado da entrada não desvia a trilha por uma copa vizinha.
+   if(paths.some((ps,k)=>ps.some(p=>Math.hypot(t.x-p.x,(t.y-20-p.y)*1.1)<(k<2?139:93))))road[i]=1
+   for(let j=0;j<3;j++){
+   const radius=[42,62,108][j],b={...(j===2?iso(x+1,y+1):t),r:radius}
+   if(stands.some(o=>forestOverlap108(o,b,o.size*.84)))masks[j][i]=1
+  }
+ }
+ return {road,masks}
 }
+function forestOverlap108(p,b,s){
+ return Math.abs(b.x-p.x)<b.r+s*.39&&p.y>b.y-b.r*.65&&p.y<b.y+b.r*.6+s*.79
+}
+function reserved107(x,y,t=placing?.type){
+ if(!S||!wild107[CUR]||ATK||x<0||y<0||x>=N||y>=N)return false
+ if(terrain107?.id!==CUR)build107()
+ if(CUR==="mares"&&terrain107.pools.some(o=>inOasis(iso(x+.5,y+.5),o,44)))return true; const {masks,road}=terrain107.limits,i=x+y*N
+ if(road[i])return true
+ if(isWaterB(t))return !!masks[1][i]
+ if(oldShore108(CUR,x+.5,y+.5)<2.65||Math.max(Math.abs(x-13.5),Math.abs(y-13.5))>11)return true
+ return !!masks[t==="castelo"?2:t&&isWallT(t)?0:1][i]
+}
+function taken108(x,y,t){
+ const n=fpOf(t)
+ for(let u=x;u<x+n;u++)for(let v=y;v<y+n;v++)if(reserved107(u,v,t))return true
+ return false
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 let run107=null,choice107=[],leader107="heir",level107=1
 function entry107(id){return `<div class="card li"><div class="g"><h3>${wild107[id][0]} · ${progress107(id)}/10</h3><div class="muted">${reason107(id)||"Trilha até a masmorra e a ruína"}</div></div><button class="btn green sm" onclick="lobby107('${id}')">Explorar</button></div>`}
@@ -22283,6 +23167,7 @@ function change107(id,idx){
 }
 function lobby107(id=CUR){
  if(!wild107[id]||run107||DG.on||ATK||LE||BT)return
+ if(id===CUR&&invite108())return; if($("jbox")?.dataset?.forest)jasClose()
  const roster=available107()
  choice107=[...new Set([...choice107,...S.party,...roster])].filter(h=>roster.includes(h)).slice(0,2)
  if(!choice107.includes(leader107))leader107="heir"
@@ -22295,12 +23180,107 @@ function lobby107(id=CUR){
   out+=`<div class="card" style="text-align:center"><style>@media(max-height:450px){#modal button.pick107 img{height:36px!important;width:36px!important;display:inline!important;vertical-align:middle}#modal .pick107{padding:1px!important}}</style><b>Toque em quem vai controlar</b><div style="display:flex;justify-content:center;gap:5px;margin:6px 0">${team.map(h=>`<button class="pick107 btn sm ${leader107===h?"green":"alt"}" style="flex:1;padding:3px 0;min-width:0;height:auto!important;max-height:none!important" onclick="change107('${h}')"><img style="margin:auto;display:block;image-rendering:pixelated;width:52px!important;height:52px!important;max-height:none!important;object-fit:contain" src="${photo107(h)}">${name107(h)}</button>`).join("")}</div>
   ${[0,1].map(j=>`<select aria-label="Aliado ${j+1}" style="width:47%;margin:1%;padding:8px 1px;font:bold 14px Segoe UI;color:#422019;background:#fff5ce" onchange="change107(this.value,${j})">${available107().filter(h=>h!==choice107[1-j]).map(h=>`<option value="${h}" ${choice107[j]===h?"selected":""}>${HEROES[h].n}</option>`).join("")}</select>`).join("")}
   ${team.length===3?`<button class="btn green" onclick="start107('${id}')">${q<=n?"Repetir":"Iniciar"} trecho ${q}</button>`:'<div class="warn">Recrute dois heróis ou aguarde o retorno dos que estão fora.</div><button class="btn sm" onclick="openHeroes()">Heróis</button>'}
-  <p class="muted">Avance à direita e derrote todos os guardiões. Os aliados lutam com você. Só os trechos concluídos ficam salvos.</p>
+  <p class="muted">${q===1&&newToWoods108()?"Jasmine vai ensinar a mover o trio, atacar, trocar de líder, pular e esquivar.":"Derrote os guardiões. Cada vitória inédita abre um trecho nas duas trilhas."}</p>
   <button class="btn sm alt" onclick="focus107()">Ver a trilha na ilha</button></div>`
   return out
  })
 }
-function focus107(){closeModal();closeCampaign();if(terrain107?.id!==CUR)build107();const p=terrain107.paths[0][progress107()*5];cam.x=p.x;cam.y=p.y-48;cam.z=.7;clampCam()}
+// Uma campanha de aprendizado por jogador. A progressão das duas trilhas continua por ilha.
+function newToWoods108(){
+ return !S.flags.mataAprendida108&&!Object.keys(wild107).some(id=>progress107(id)>0)
+}
+let quietWoods108=0
+for(const e of ["pointerdown","pointerup","pointercancel","wheel"])window.addEventListener(e,()=>{quietWoods108=performance.now()+1600},{passive:true,capture:true})
+function invite108(automatic=false){
+ if(!S?.intro||!S.profile||S.flags.mataConvite108||!wild107[CUR]||reason107(CUR)||!newToWoods108()||ATK||LE||view52||run107||BT||DG.on||T65.g||CINE.on||$("gate")||$("book55")||tutForced())return false
+ if(automatic&&(performance.now()<quietWoods108||!uiIdle()||ptrs.size||document.hidden||CUR!=="home"))return false
+ if(!automatic&&$("jbox")?.dataset?.forest)return true
+ S.flags.mataConvite108=1;save();guideClear()
+ if(automatic)branch108=0
+ else focus107()
+ const place=CUR==="home"?"a masmorra e o observatório":"as duas entradas da floresta"
+ jasSay("As sentinelas ouviram passos na mata! Algo fechou as trilhas para "+place+". <b>Vamos investigar?</b> Toque no número sobre a copa. Vou guiar seu trio na primeira clareira.",
+ '<button class="btn green" onclick="jasClose();focus107()">Ver a primeira fase</button><button class="btn sm" onclick="jasClose()">Mais tarde</button>')
+ $("jbox").dataset.forest="1"
+ return true
+}
+function teach108(r){
+ r.lesson={step:0,initial:r.lead}
+ const panel=document.createElement("div")
+ panel.className="lesson108";panel.setAttribute("role","status")
+ panel.innerHTML='<img alt="" src="'+mini64()+'"><div><b>Jasmine</b><span></span></div>'
+ r.node.insertBefore(panel,r.end)
+ r.lesson.panel=panel
+}
+const styleLesson108=`
+#trio107 .lesson108{position:absolute;inset:auto auto auto 50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 66px);display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;width:min(92%,390px);border:1px solid #e2b362;border-radius:9px;box-shadow:0 3px 0 #23183266;background:linear-gradient(112deg,#152039f7,#143345ee);pointer-events:none;font:600 14px/1.22 Segoe UI,Arial;text-align:left;color:#fff9df;box-sizing:border-box}
+#trio107 .lesson108 img{width:51px;height:51px;flex:none;border-radius:6px;background:#324362;object-fit:cover}
+#trio107 .lesson108 b{color:#ffdb87;display:block;font-size:13px}
+#trio107 .lesson108[hidden]{display:none}
+#trio107 button.teach108{outline:3px solid #fff498;outline-offset:2px;animation:mark108 1.3s infinite alternate}
+@keyframes mark108{to{box-shadow:0 0 16px 4px #ffd134cf;outline-color:#ffaa33}}
+@media(max-height:480px){#trio107 .lesson108{font-size:13px;top:calc(max(5px,env(safe-area-inset-top)) + 57px);width:min(94%,420px);padding:3px 8px 3px 4px}#trio107 .lesson108 b{display:inline;margin-right:6px}#trio107 .lesson108 img{width:36px;height:36px}}
+@media(max-height:330px){#trio107 .lesson108{top:55px;font-size:12px}#trio107 .lesson108 img{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){#trio107 button.teach108{animation:none}}`
+function hint108(r){
+ const l=r.lesson
+ if(!l)return
+ l.panel.hidden=!!(r.result||r.paused)
+ if(l.panel.hidden)return
+ const p=r.units[r.lead],b=binds60(),key=k=>matchMedia("(pointer:fine)").matches?" ("+key60(b[k])+")":""
+ let i=l.step
+ if(i===8){
+  const target=r.en.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
+  const gap=target?target.x-p.x:0
+  i=r.haz.some(h=>p.ground&&p.y===0&&h.x-p.x>0&&h.x-p.x<65)?9:target?.wind>0?10:Math.abs(gap)<=p.range+5?11:gap<0?12:13
+ }
+ if(l.last===i)return
+ l.last=i
+ const [act,text]=[
+ ["right","Segure a seta para a direita"+key("d")+". Seus dois aliados vão acompanhar você."],
+ ["attack","O guardião está ao alcance! Segure o ataque"+key("j")+" para acertá-lo."],
+ ["attack","Continue atacando"+key("j")+". A barra vermelha mostra a vida do guardião."],
+ ["unit","Escolha outro retrato no alto da tela para assumir o comando. Depois, pode trocar quando quiser."],
+ ["right","Avance à direita"+key("d")+" até os espinhos. Vou avisar quando pular."],
+ ["jump","Agora, pule"+key("w")+"! Neste primeiro salto, vou ajudar você a atravessar."],
+ ["right","Isso! Vamos pousar do outro lado."],
+ ["dodge","Use a esquiva"+key("l")+" para avançar depressa e evitar golpes."],
+ [],
+ ["jump","Espinhos! Pule"+key("w")+" enquanto avança para a direita."],
+ ["dodge","Viu o sinal amarelo? Esquive"+key("l")+" antes do golpe!"],
+ ["attack","Ataque"+key("j")+"! Limpe a clareira para abrir as duas trilhas."],
+ ["left","Ficou um guardião para trás. Volte à esquerda"+key("a")+" e ataque."],
+ ["right","Avance à direita"+key("d")+". Falta pouco para liberar o primeiro trecho."]
+ ][i]
+ l.panel.querySelector("span").textContent=text
+ for(const button of r.node.querySelectorAll("[data-act],[data-unit]"))button.classList.toggle("teach108",act==="unit"?button.dataset.unit!=null&&+button.dataset.unit!==r.lead:button.dataset.act===act)
+}
+function train108(r){
+ const l=r.lesson,p=r.units[r.lead],e=r.en[0],h=r.haz[0],k=r.keys
+ if(l.step===0&&p.x>=e.x-46)l.step=1
+ if(l.step===1&&e.hp<e.max)l.step=2
+ if(l.step===2&&!e.hp)l.step=3
+ if(l.step===3){
+  if(r.lead===l.initial)return true
+  l.step=4
+ }
+ if(l.step===4&&p.x>=h.x-48)l.step=5
+ if(l.step===5){
+  if(!k.jump||!p.ground)return true
+  l.step=6
+ }
+ if(l.step===6&&p.x>h.x+22&&p.ground)l.step=7
+ if(l.step===7){
+  if(!k.dodge)return true
+  l.step=8
+ }
+ if(l.step<7)k.dodge=false
+ if(l.step<6)k.jump=false
+ return false
+}
+
+
+
 function make107(id,n,team,lead){
  const tier=Object.keys(wild107).indexOf(id),seed=random107(n*997+tier*7),power=1+tier*.15
  const r={id,n,team,lead:team.indexOf(lead),en:[],units:[],shots:[],fx:[],haz:[],steps:[],cam:0,t:0,keys:{},held:new Map(),paused:false,result:"",power}
@@ -22335,12 +23315,14 @@ function start107(id){
  const r=run107=make107(id,level107,team,leader107)
  r.owner=S;r.node=document.createElement("div");r.node.id="trio107"
  document.body.append(r.node);panel107(r);r.last=performance.now()
+ if(r.n===1&&newToWoods108())teach108(r)
  requestAnimationFrame(t=>loop107(r,t))
 }
 function leave107(r,go=false){
  if(r!==run107)return
  r.node.remove();run107=null;lastT=performance.now()
  if(S!==r.owner||CUR!==r.id)return
+ if(r.newTrail&&r.result==="win"){focus107();if(r.n===1&&r.lesson)jasSay("Você conseguiu! A mata recuou nas duas trilhas. Toque no <b>2</b> sobre a próxima copa para investigar mais fundo.",'<button class="btn green" onclick="jasClose();reveal108()">Ver a trilha</button>');else reveal108();return}
  if(go&&r.result==="win"&&r.n===10)return openPoi("d:"+DUNG.find(d=>d.isle===CUR&&d.cat==="dg").id)
  if(go){lobby107();if(r.result==="loss"){level107=r.n;last.modal=null;renderUI()}}
  else focus107()
@@ -22349,17 +23331,17 @@ function finish107(r,res){
  if(r.result)return
  r.result=res
  if(res==="win"&&r===run107&&r.owner===S&&!disconnected75&&CUR===r.id&&r.n===progress107()+1){
-  S.flags["trilha107_"+r.id]=r.n;save()
+  S.flags["trilha107_"+r.id]=r.n;S.flags.mataAprendida108=1;r.newTrail=true;save()
  }
  r.keys={};r.held.clear()
 }
 function pilot107(r,n){
- if(r.units[n]?.hp>0){r.lead=n;leader107=r.team[n]}
+ if(r.lesson&&(r.lesson.step<3||r.lesson.step===5||r.lesson.step===6)&&r.units[r.lead].hp)return; if(r.units[n]?.hp>0){r.lead=n;leader107=r.team[n]}
 }
 function impact107(r,p,d,dir){
  if(p.hp<=0||p.inv>0)return
  const foe=p.type!==undefined
- p.hp=Math.max(0,p.hp-Math.max(3,Math.round(d*(foe||r.units[r.lead]===p?1:.65)-(p.def||0)*.55)))
+ p.hp=Math.max(!foe&&r.lesson&&r.lesson.step<8?1:0,p.hp-Math.max(3,Math.round(d*(foe||r.units[r.lead]===p?1:.65)-(p.def||0)*.55)))
  if(foe&&!p.hp&&r.en.filter(e=>e.hp<=0).length%2===0){
   for(const a of r.units)if(a.hp>0){
    a.hp=Math.min(a.max,a.hp+Math.ceil(a.max*.115))
@@ -22376,6 +23358,8 @@ function fire107(r,p,q,foe,dy=0){
 }
 function sim107(r,dt){
  if(r.result||r.paused)return
+ if(r.lesson&&train108(r))return
+ const lesson=r.lesson?.step??99
  r.t+=dt
  let lead=r.units[r.lead],keys=r.keys
  const min=Math.min,max=Math.max,abs=Math.abs,alive=r.units.filter(p=>p.hp>0),foes=r.en.filter(p=>p.hp>0)
@@ -22387,8 +23371,9 @@ function sim107(r,dt){
  for(const [i,p] of r.units.entries()){
   if(!p.hp)continue
   for(const k of ["cd","hit","inv","dash"])p[k]=max(0,p[k]-dt)
-  const own=p===lead,q=nearest(p,foes),dx=q.x-p.x,d=abs(dx),close=abs(lead.x-p.x)<176&&abs(q.x-lead.x)<208,follow=lead.x-lead.dir*(43+((i+3-r.lead)%3-1)*40)-p.x
+  const own=p===lead,q=nearest(p,foes),dx=q.x-p.x,d=abs(dx),close=lesson>=2&&abs(lead.x-p.x)<176&&abs(q.x-lead.x)<208,follow=lead.x-lead.dir*(43+((i+3-r.lead)%3-1)*40)-p.x
   let dir=own?+pressing("right")-pressing("left"):close&&d>p.range*.81?Math.sign(dx):close?0:abs(follow)>10?Math.sign(follow):0
+  if(own&&lesson<8)dir=lesson===6?1:lesson===0||lesson===4?Math.max(dir,0):0
   if(!p.dash&&dir)p.dir=dir
   const jump=own?keys.jump:r.haz.some(h=>abs(h.x-p.x)<64&&dir*(h.x-p.x)>0)||lead.y>40&&abs(follow)>24
   if(jump&&p.ground){p.vy=307;p.ground=false}
@@ -22411,7 +23396,7 @@ function sim107(r,dt){
   p.ground=!!floor||p.y<=0
   if(p.ground){p.y=floor?.y||0;p.vy=0}
   if(p.y<7&&r.haz.some(h=>abs(h.x-p.x)<h.w/2))impact107(r,p,9+r.n*1.38,p.dir)
-  if((own?pressing("attack"):close&&d<=p.range)&&!p.cd&&!p.dash&&p.hp){
+  if((own?lesson>=1&&pressing("attack"):close&&d<=p.range)&&!p.cd&&!p.dash&&p.hp){
    if(d<=p.range+12)p.dir=Math.sign(dx)||p.dir
    p.cd=own?.31:.56;p.hit=.24
    if(own&&r===run107)sfx("hit")
@@ -22421,7 +23406,7 @@ function sim107(r,dt){
  }
  keys.jump=false
  for(const e of foes){
-  if(e.hp<=0)continue
+  if(e.hp<=0||lesson<2||lesson<8&&e!==r.en[0])continue
   e.flash=max(0,e.flash-dt);e.cd=max(0,e.cd-dt);e.stun=max(0,e.stun-dt)
   const q=nearest(e,alive),dx=q.x-e.x,d=abs(dx),type=e.type
   if(type===1)e.y=28+Math.sin(r.t*3+e.max)*(r.id==="mares"?13:7)
@@ -22640,7 +23625,7 @@ function panel107(r){
  #trio107 .end107 strong{font-size:20px;color:#ffdf79}
  #trio107 .end107 button{padding:10px;margin:4px}
  @media(max-width:520px){#trio107 .party107 img{width:30px}#trio107 .bar107{font-size:12px}#trio107 .lower107{bottom:8%!important}}
- ${css108}</style><canvas></canvas><div class="bar107" style="top:max(8px,env(safe-area-inset-top))"><div class="party107">${r.team.map((id,i)=>`<button data-unit="${i}" aria-label="Controlar ${name107(id)}"><img src="${photo107(id)}"><div style="height:4px;background:#633446"><div style="height:4px;background:#62e8a3"></div></div></button>`).join("")}</div><div><b>${wild107[r.id][0]} · ${r.n}/10</b><div id="msg107" style="color:#ffe592"></div></div><button aria-label="Pausar" data-cmd="pause">Ⅱ</button></div>
+ ${css108}${styleLesson108}</style><canvas></canvas><div class="bar107" style="top:max(8px,env(safe-area-inset-top))"><div class="party107">${r.team.map((id,i)=>`<button data-unit="${i}" aria-label="Controlar ${name107(id)}"><img src="${photo107(id)}"><div style="height:4px;background:#633446"><div style="height:4px;background:#62e8a3"></div></div></button>`).join("")}</div><div><b>${wild107[r.id][0]} · ${r.n}/10</b><div id="msg107" style="color:#ffe592"></div></div><button aria-label="Pausar" data-cmd="pause">Ⅱ</button></div>
  ${pad108(r)}<div class="end107" style="display:none"></div>`
  r.canvas=v.querySelector("canvas");r.members=[...v.querySelectorAll("[data-unit]")];r.end=v.querySelector(".end107")
  v.onpointermove=e=>slide108(r,e);v.onpointerdown=e=>{
@@ -22689,7 +23674,7 @@ function loop107(r,t){
  const mode=r.result||(r.paused?"pause":"")
  if(r.canvas.width!==width||r.canvas.height!==height){r.canvas.width=width;r.canvas.height=height;r.prev=null}
  if(!mode||r.prev!==mode)scene107(r)
-feedback108(r)
+ feedback108(r);hint108(r)
  const foes=r.en.filter(e=>e.hp),m=wild107[r.id],b=binds60()
  const q=foes.sort((a,b)=>Math.abs(a.x-r.units[r.lead].x)-Math.abs(b.x-r.units[r.lead].x))[0]
  const status=r.t<3&&ratio>1.45&&matchMedia("(pointer:fine)").matches?key60(b.a)+" / "+key60(b.d)+" mover · "+key60(b.w)+" pular · "+key60(b.j)+" atacar · "+key60(b.l)+" esquivar":q?m[2][q.type]+" · "+foes.length+(foes.length===1?" restante":" restantes"):"Caminho livre"
@@ -22702,7 +23687,7 @@ feedback108(r)
  if(r.prev!==mode){
   r.prev=mode;r.end.style.display=mode?"grid":"none"
   const pause=mode==="pause",win=mode==="win",last=r.n===10
-  if(mode)r.end.innerHTML=`<article><strong>${pause?"Pausa":win?last?"Trilha conquistada":"Trecho "+r.n+" concluído":"O trio caiu"}</strong><p>${pause?"Troque de líder pelos retratos ou pelas teclas 1, 2 e 3. Ao sair, este trecho recomeça.":win?last?"Você alcançou a masmorra e a ruína. Confira os requisitos de entrada.":"Novo caminho aberto em "+m[0]+".":"Pule os obstáculos e esquive quando surgir o sinal amarelo."}</p><button data-cmd="exit">Ver ilha</button><button class="live" data-cmd="${pause?"pause":"go"}">${pause?"Continuar":win?last?"Masmorra":"Próximo trecho":"Tentar novamente"}</button></article>`
+  if(mode)r.end.innerHTML=`<article><strong>${pause?"Pausa":win?last?"Trilha conquistada":"Trecho "+r.n+" concluído":"O trio caiu"}</strong><p>${pause?"Troque de líder pelos retratos ou pelas teclas 1, 2 e 3. Ao sair, este trecho recomeça.":win?last?"Você alcançou a masmorra e a ruína. Confira os requisitos de entrada.":"Novo caminho aberto em "+m[0]+".":"Pule os obstáculos e esquive quando surgir o sinal amarelo."}</p>${r.newTrail?'<button class="live" data-cmd="exit">Ver a trilha aberta</button>':'<button data-cmd="exit">Ver ilha</button>'}<button ${r.newTrail?"hidden":""} class="live" data-cmd="${pause?"pause":"go"}">${pause?"Continuar":win?last?"Masmorra":"Próximo trecho":"Tentar novamente"}</button></article>`
  }
  requestAnimationFrame(t=>loop107(r,t))
 }
