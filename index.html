@@ -723,7 +723,7 @@ function applyTheme() {
   if (!B_ORIG) { B_ORIG = {}; for (const k in B) B_ORIG[k] = { n: B[k].n, d: B[k].d }; }
   for (const k in B_ORIG) { B[k].n = B_ORIG[k].n; B[k].d = B_ORIG[k].d; }
   const T = ISLES[CUR];if(T?.names)T.names.quartel=[({mares:"Quartel das Marés",gelo:"Quartel Boreal",lava:"Quartel de Basalto",sombra:"Quartel do Crepúsculo"})[CUR],"Treine tropas usando os recursos desta ilha. As tropas se juntam ao exército do reino."]; if (T && T.names) for (const k in T.names) { B[k].n = T.names[k][0]; if (T.names[k][1]) B[k].d = T.names[k][1]; }
-  B.castelo.max = 10; if(typeof realmReady114!=="undefined"&&realmReady114)theme114();
+  if(B.pesca){B.pesca.prod=prod116("pesca");B.pesca.rate=taxa116("pesca")} B.castelo.max = 10; if(typeof realmReady114!=="undefined"&&realmReady114)theme114();
 }
 function newIsle(id) {
   const t = now(), mk = (i, type, x, y) => ({ id: i, type, x, y, lvl: 1, until: 0, stored: 0, last: t });
@@ -877,7 +877,7 @@ lava:["Basalto e ferro","#231d37","#514359","#877082","#ffd275","#ff6629","Carra
 sombra:["Madeira sombria","#221833","#503769","#9366b0","#dac3ff","#66ffcb","Arauto da Cripta","Duque Espectral","do Eclipse"]};
 function walls57(){return ["#1a1429",...regions57[CUR].slice(1,6)]}
 function relic57(d,n){return ["Botas","Égide","Colar"][n/5-1]+" "+regions57[d.isle][8]}
-function chief57(d,n){return n===15?d.boss.n:regions57[d.isle][n===5?6:7]}
+function chief57(d,n){return n===15?d.boss.n:d.cat==="ru"?guards116[d.isle][n===5?0:1]:regions57[d.isle][n===5?6:7]}
 let demo57=false;function powers57(){if(demo57&&TEST&&!TRIAL50)return [5,5,5];
  const a=[0,0,0];for(const d of DUNG)if(d.cat==="dg")for(let i=0;i<3;i++)if(count55(d)>=5*(i+1))a[i]=Math.max(a[i],d.tier);
  return a.map((max,i)=>{let t=S.rpg.choice64?.[i];return owns64(t,i)?t:max})
@@ -1516,8 +1516,8 @@ const CASTLE_UP = {
 };
 function costOf(type, L) { if (type === "cabana" && HUT_UP[L]) return { ...HUT_UP[L].cost }; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; } if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost }; const c = {}; for (const k in B[type].cost) c[k] = Math.round(B[type].cost[k] * COST_G[L]); return c; }
 function timeOf(type, L) { if (isWallT(type) && castleLvl() <= 10) return 0; const e = (1 - .08 * rsc("engenharia")) * hutMult(); if (type === "cabana" && HUT_UP[L]) return Math.round(HUT_UP[L].t * e) * 1000; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
-function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(B[b.type].rate * b.lvl * prodMult(b,isle) * 10) / 10 : 0; }
-function capOfBuilding(b){return B[b.type].prod&&b.lvl?Math.ceil(B[b.type].rate*b.lvl*(36+6*(b.lvl-1))):0}
+function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(taxa116(b.type,isle) * b.lvl * prodMult(b,isle) * 10) / 10 : 0; }
+function capOfBuilding(b,v=CUR){return B[b.type].prod&&b.lvl?Math.ceil(taxa116(b.type,v)*b.lvl*(36+6*(b.lvl-1))):0}
 function capRes() { let c = 400 + castleLvl() * 300; allBlds().forEach(b => { if (b.type === "armazem") c += b.lvl * 500; }); return TEST ? Math.max(c, 99999) : c; }
 function quartelLvl(){const local=maxLvl("quartel");return CUR!=="home"&&!local?homeBlds().reduce((n,b)=>b.type==="quartel"?Math.max(n,b.lvl):n,0):local}
 function armyCap() { return TEST?1000:10 + Math.max(quartelLvl(),...homeBlds().filter(b=>b.type==="quartel").map(b=>b.lvl)) * 10 + 5 * rsc("logistica"); }
@@ -1578,9 +1578,9 @@ function defense(local=false) {
 function raidPower() { const L = castleLvl(); return Math.round([0, 60, 70, 180, 420, 800, 1250, 1800, 2500, 3300, 4200][Math.min(10, L)] + Math.min(S.raidsWon || 0, 10) * (L <= 2 ? 5 : 15)); }   // ataques fracos no começo
 
 function accrue(b, t,v=CUR) {
-  if (b.brk || b.rep) { b.last = t; return; }   // v27: quebrado não produz
+  if(v==="lava"&&b.type==="pesca")b.brasa116=1; if (b.brk || b.rep) { b.last = t; return; }   // v27: quebrado não produz
   if (!B[b.type].prod || b.lvl < 1 || b.until) return;
-  if(!Number.isFinite(b.last)||b.last>t){b.last=t;return}const old=Math.max(0,Number(b.stored)||0);b.stored=Math.max(old,Math.min(capOfBuilding(b),old+rateOf(b,v)*(t-b.last)/60000));
+  if(!Number.isFinite(b.last)||b.last>t){b.last=t;return}const old=Math.max(0,Number(b.stored)||0);b.stored=Math.max(old,Math.min(capOfBuilding(b,v),old+rateOf(b,v)*(t-b.last)/60000));
   b.last = t;
 }
 function addXp(n) {
@@ -1763,7 +1763,7 @@ function happyPoints() { let p = eventNow().id === "lanternas" ? 20 : 0; allBlds
 function happiness() { const t = now(); if (t - hapC.t > 800) { hapC.p = happyPoints(); hapC.v = Math.min(100, Math.round(hapC.p / (15 + castleLvl() * 15) * 100)); hapC.t = t; } return hapC.v; }
 const happyMult = () => 1 + happiness() / 500;   // até +20%
 function prodMult(b,isle=CUR) {
-  const r = B[b.type].prod; let m = happyMult() + (season().bonus[r] || 0) + .08 * rsc(RES_RSC[r]) + evProd(r);
+  const r = prod116(b.type,isle); let m = happyMult() + (season().bonus[r] || 0) + .08 * rsc(RES_RSC[r]) + evProd(r);
   const w = weatherAt();
   if (b.type === "fazenda") { m += .1 * isleBlds(isle).reduce((s, x) => s + (x.type === "moinho" && !x.until ? x.lvl : 0), 0); if (w === "chuva") m += .25; }
   if (r === "ouro" && w === "arcoiris") m += .1;
@@ -5077,7 +5077,7 @@ mist54(time);
       const by = px(top - 6 + (ux85.reduce?0:Math.sin(time*3+b.id)*2)), bx = px(c.x);
       ctx.fillStyle = "#24142a"; ctx.fillRect(bx - 18, by - 18, 36, 36); ctx.fillRect(bx - 6, by + 18, 12, 6); ctx.fillRect(bx - 3, by + 24, 6, 3);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - 15, by - 15, 30, 30); ctx.fillRect(bx - 3, by + 15, 6, 6);
-      ctx.drawImage(iconCv(B[b.type].prod), bx - 12, by - 12, 24, 24);
+      ctx.drawImage(iconCv(prod116(b.type)), bx - 12, by - 12, 24, 24);
     }
     if (!ATK && b.lvl > 0 && !ux85.quiet && cam.z > 1.18 && !isWallT(b.type) && !instantT(b.type) && b.type !== "choupana" && b.type !== "acamp") {
       const lx = px(c.x + Math.min(h.s.w*.18,23)), ly = px(c.y + Math.min(14,h.s.h*.13));
@@ -5284,7 +5284,7 @@ function openBuilding(id) {
         <div class="bar" style="margin:8px 0"><i style="width:${Math.round((1 - (b.until - now()) / total) * 100)}%"></i></div>
         <button class="btn gem" onclick="speedUp(${id})">Acelerar ${icon("gems")} ${speedCost(b.until - now())}</button>${crewCard(b)}</div>`;
     }
-    if (d.prod) h += `<div class="card"><div class="cost">Produz ${icon(d.prod)} <b>${rateOf(b)}</b>/min · guarda ${capOfBuilding(b)}</div>
+    if (d.prod) h += `<div class="card"><div class="cost">Produz ${icon(prod116(b.type))} ${resName62(prod116(b.type))} <b>${rateOf(b)}</b>/min · guarda ${capOfBuilding(b)}</div>
       <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100, b.stored / capOfBuilding(b) * 100)}%"></i></div>
       <button class="btn green" ${b.stored >= 1 ? "" : "disabled"} onclick="collect(${id})">Coletar ${Math.floor(b.stored)}</button></div>`;
     if(b.type==="castelo"&&isPortalIsle(CUR)&&hasCatalyst())h+=info64();if((b.type==="guildhall"||b.type==="castelo")&&b.lvl>0)h+='<div class="card"><button class="btn green" onclick="hall58()">Fortaleza · Guilda e amigos</button><p>Use o ID da Fortaleza para adicionar aliados. Em Aurenhal, construa a sede em Militar.</p></div>';if (b.type === "castelo") h += `<div class="card muted">Limite de cada recurso: <b>${fmt(capRes())}</b>. Território: ${Math.round(terrR() * 2)}×${Math.round(terrR() * 2)}. Evoluir expande a área (linha amarela) e libera prédios, heróis e defesas.<div class="row" style="margin-top:6px"><button class="btn sm" onclick="openLayouts()">${icon("house")} Layouts da vila</button></div></div>`;
@@ -6445,8 +6445,8 @@ function drawBroken(b, c, f, time) {   // escombros, fumaça e a barrinha (verme
 /* --- coleta: um toque coleta de todos os prédios que produzem o mesmo recurso --- */
 function collect(id) {
   const b0 = S.blds.find(x => x.id === id); if (!b0) return;
-  const res = B[b0.type].prod; if (!res) return;
-  const t = now(), L = S.blds.filter(b => B[b.type].prod === res && b.lvl >= 1 && !b.until && !isBroken(b));if(!L.includes(b0))return;
+  const res = prod116(b0.type); if (!res) return;
+  const t = now(), L = S.blds.filter(b => prod116(b.type) === res && b.lvl >= 1 && !b.until && !isBroken(b));if(!L.includes(b0))return;
   L.forEach(b => accrue(b, t));
   const total = L.reduce((s, b) => s + Math.floor(b.stored), 0);
   if (total <= 0) return toast("Nada para coletar ainda.");
@@ -6624,7 +6624,7 @@ const itemsOpen = () => castleLvl() >= 4;
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
-const NEWS = [{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
+const NEWS = [{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
 v:112,t:"Caminhos até o reino",l:[["hero62","Onze histórias narradas","Descubra onde cada herói encontrou a Casa Valmont. Abra seu perfil para assistir."]]},{v:111,t:"Ecos de Aurenhal",l:[["hero62","Memórias da primeira ilha","Abra o perfil de Aldric, Lyra, Brom ou Corvin e assista à origem com voz e legendas."],["map","Dois destinos","O avanço anterior vale nas duas trilhas. Agora cada vitória abre apenas a rota escolhida. Arraste o analógico para caminhar."],["scroll","O próximo desafio","Revise seu trio após vencer e siga direto para a próxima fase. A Casa Valmont ganha poderes próprios e a música recebe novos timbres."]]},{
  v:110,t:"Os guardiões da mata",l:[["map","Dez travessias","Vença os dez trechos da ilha para entrar na masmorra e na ruína. Os xamãs curam a matilha. Salte sobre as runas ou esquive."],["hero62","Poderes na floresta","Use o especial e a suprema do líder. Cada integrante mantém sua recarga."],["scroll","Três destinos","Resolva os selos do pergaminho. Enfrente o Vigia, conquiste o pátio ou procure os três baús secretos."]]},{
  v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
@@ -6931,8 +6931,8 @@ function tapBuilding(b) {
   if (!b.until && !isBroken(b) && B[b.type].prod) {
     accrue(b, now());
     if (b.stored >= Math.max(3, capOfBuilding(b) * .1)) {
-      const k = B[b.type].prod;
-      if ((S.res[k] || 0) < capRes()) return collect(b.id);
+      const k = prod116(b.type);
+      if (isMat(k)||SPECIAL[k]||(S.res[k] || 0) < capRes()) return collect(b.id);
       toast(`${RES[k] || SPECIAL[k] || k}: armazém cheio. Toque 2 vezes no prédio para ver e evoluir.`, k);
     }
   }
@@ -8828,7 +8828,7 @@ if(TRIAL50&&id==="gelo"&&!hasPortal())placeFree("portal");
 const SETTLE = {
   mares: [["casa", 8, 11], ["casa", 13, 13], ["viveiro", 16, 15], ["pesca", 13, 2], ["recife", 17, 14]],
   gelo: [["casa", 8, 11], ["casa", 13, 13], ["minacristal", 13, 8], ["pesca", 13, 1]],
-  lava: [["casa", 8, 11], ["casa", 13, 13], ["minaobsidiana", 13, 8], ["pesca", 13, 1]],
+  lava: [["casa", 8, 11], ["casa", 13, 13], ["minaobsidiana", 13, 8], ["fazenda", 9, 8], ["pesca", 13, 1]],
   sombra: [["casa", 8, 11], ["casa", 13, 13], ["altar", 13, 8], ["pesca", 13, 1]],
 };
 function spotFor(type) {
@@ -9297,7 +9297,7 @@ function mkE(o) { return Object.assign({ x: 0, y: 0, r: 15, hp: 100, max: 100, a
 function dgOpen(cfg) {
 const region107=dgById(cfg.id);if(region107&&!pass107(region107))return lobby107(region107.isle,+(region107.cat==="ru"));if(region107&&!dgOk(region107))return fail(lock107(region107)||"Verifique os requisitos da ilha.");
 if(cfg.cat==="dg"&&(cfg.floor55||DUNG.includes(cfg))&&castleLvl()<5)return fail("Requer Castelo de Nova Aurenhal no nível 5.");DG.train88=null;if(!ready55())return need55();if(DUNG.includes(cfg)&&!dgOk(cfg))return fail("Conclua os requisitos em Campanha.");
-if(cfg.cat==="dg"&&DUNG.includes(cfg))return levels55(cfg);
+if(region107&&!cfg.floor55)return levels55(region107);if(region107&&(!Number.isInteger(cfg.floor55)||cfg.floor55<1||cfg.floor55>Math.min(count55(region107)+1,15)))return fail("Conclua o nível anterior.");
 if(!DG.on)$("book55")?.remove();  if (DG.on) return; try { closeModal(); } catch (e) {} try { jasClose(); } catch (e) {}
   dgCss();
   const el = document.createElement("div"); el.id = "dg";
@@ -9345,7 +9345,7 @@ function dgClose() {DG.train88=null;
 function dgSay(who, txt) { const el = $("dgSay"); if (!el) return; el.innerHTML = `<b>${who}:</b> ${pf(txt)}`; el.classList.remove("hidden"); DG.sayT = 3.2; }
 function dgRoom(i) {DG.zones89=[];
   const c = DG.cfg, R = c.rooms[i]; DG.ri=i;DG.fx=[];DG.txt=[];DG.sayT=0;$("dgSay").classList.add("hidden");DG.exit48=false;DG.change48=i ? .34 : 0; DG.camX = null; DG.cleared = false; DG.wq = (R.w || []).slice(); DG.wDelay = .4; DG.proj = []; DG.chest = null; DG.relicRoom = !!R.relic;
-if(!i)DG.run53=DUNG.some(d=>d.id===c.id&&d.cat==="dg")?{}:null;
+if(!i)DG.run53=DUNG.some(d=>d.id===c.id)?{}:null;
   DG.team.forEach((e, k) => { if (e.dead) { e.dead = false; e.hp = Math.round(e.max * .4); } e.x = e.kind === "pl" ? 194 : 139; e.y = DGH / 2 + (e.kind === "pl" ? 0 : (k % 2 ? 1 : -1) * (40 + 30 * Math.floor(k / 2))); e.dash=0;e.kx = e.ky = 0; e.tele = null; });
   DG.ents = DG.team.slice();
   // cenário
@@ -9545,7 +9545,7 @@ function dgOpenChest() {
   let html;
   if (c.relic && !S.rpg.relic[c.id]) {
     const R = c.relic, it = makeItem(R.slot, 4); Object.assign(it, { n: R.n, atk: R.atk || 0, hp: R.hp || 0, def: R.def || 0, crit: R.crit || 0, relic: c.id }); delete it.cls;delete it.cset;delete it.forHero;bind51(it);S.rpg.relic[c.id] = 1; DG.relic = it;
-    html = `<h3>Tesouro único encontrado!</h3>${itemIcon(it)}<p><b class="rt4">${it.n}</b> (Mítico) · ${itemTxt(it)}</p><p class="story">${R.lore}</p><p class="muted">Este tesouro é único: depois de levado, ele não volta a aparecer.</p>`;
+    html = `<h3>Tesouro único encontrado!</h3>${itemIcon(it)}<p><b class="rt${it.rar}">${it.n}</b> (${RARITY[it.rar]}) · ${itemTxt(it)}</p><p class="story">${R.lore}</p><p class="muted">Este tesouro é único: depois de levado, ele não volta a aparecer.</p>`;
   } else html = `<h3>O baú está vazio</h3><p>O tesouro desta ruína já foi levado por você. Os guardiões antigos continuam aqui, então ainda dá para treinar e juntar materiais.</p>`;
   dgPanel(html, [["Continuar", () => { dgPanel(); dgFinish(true); }]]);
 }
@@ -9561,12 +9561,12 @@ if(c.floor55){html+=grant55(c,rew)}
         if (repLv(p) >= 3) for (const x in rew) rew[x] = Math.round(rew[x] * 1.25);
         repAdd(p, c.cat === "ru" && first ? 40 : 20); }
       if (c.cat === "dg" && first && !c.hero) { const it = makeItem(null, Math.min(3, 1 + Math.floor(T / 2))); html += `<p>Primeira vitória: <b class="rt${it.rar}">${itemName(it)}</b> (${RARITY[it.rar]})</p>`; }
-      else if (c.cat === "dg" && Math.random() < .3) { const it = makeItem(null, rollRarity(T * 6)); html += `<p>Item encontrado: <b class="rt${it.rar}">${itemName(it)}</b> (${RARITY[it.rar]})</p>`; }
-      if (DG.relic) html += `<p>Relíquia: <b class="rt4">${DG.relic.n}</b></p>`;
-if(DG.run53)html+=prize53(c);
+      else if (c.cat === "dg" && !c.floor55 && Math.random() < .3) { const it = makeItem(null, rollRarity(T * 6)); html += `<p>Item encontrado: <b class="rt${it.rar}">${itemName(it)}</b> (${RARITY[it.rar]})</p>`; }
+      if (DG.relic) html += `<p>Relíquia: <b class="rt${DG.relic.rar}">${DG.relic.n}</b></p>`;
+if(DG.run53&&c.cat==="dg")html+=prize53(c);
       S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
     }
-html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
+if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
     sfx("win");
     html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${rewTxt(rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
     dgPanel(html, c.floor55?[...(c.floor55<15?[["Próximo nível · "+(c.floor55+1),()=>{const squad=c.team72?.slice()||DG.team.map(o=>o.heroId).filter(Boolean);dgClose();enter55(c.id,c.floor55+1,null,squad)}]]:[]),[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
@@ -9682,11 +9682,11 @@ h+=lesson55(({herdeiro:"heir",dg:"dg",ru:"ru",herois:"events",eventos:"events",u
 if(TEST)h+='<button class="btn sm" onclick="S.profile.g=isPrincess()?String.fromCharCode(111):String.fromCharCode(97);changed();renderUI()">Testar outro visual</button>';
 h+='<button class="btn sm alt" onclick="closeModal();CINE.replay44=true;startIntro()">Rever a abertura</button>';
     } else if (t === "dg" || t === "ru") {
-      h += `<p class="muted" style="margin-top:0">${t === "dg" ? "Masmorras inimigas: dá para voltar quantas vezes quiser para ganhar XP, recursos, moedas e itens. A primeira vitória dá um item garantido." : "Ruínas antigas, guardadas por constructos e armadilhas. Cada uma esconde um <b>tesouro único</b> que só pode ser levado uma vez. Os povos aliados abrem a entrada quando confiam em você."}</p>`;
+      h += `<p class="muted" style="margin-top:0">${t === "dg" ? "Castelo 5 · Vença 10 trechos para chegar à masmorra. Ganhe relíquias nos níveis 5, 10 e 15. A rota escolhida pode render equipamento extra." : "Castelo 8 · Vença os 10 trechos da trilha do salão. A guarda é mais forte. Conquiste um épico no nível 5, um lendário no 10 e o tesouro único no 15."}</p>`;
 h+=entry107(CUR,+(t==="ru"));
 h+=stages50(t);
       DUNG.filter(d => d.cat === t).forEach((d,idx) => { const ok = dgOk(d), n = S.rpg.done[d.id] || 0, rec = [0, 1, 4, 9, 15, 21, 26][d.tier];
-        h += `<div id="step50${idx}" class="card li">${gateImg46(d,56)}<div class="g"><h3 style="color:${n?"#237539":"#623427"}">${n?"✓ ":""}${d.cat==="dg"?"Masmorra "+(idx+1)+" · "+count55(d)+"/15":"Fase "+(idx+1)} · ${d.n}</h3><div class="muted">${ISLE_NM(d.isle)} · Dificuldade ${"★".repeat(d.tier)} · nível sugerido ${rec}${n ? ` · vencida ${n}x` : ""}${d.relic ? (S.rpg.relic[d.id] ? " · <b>tesouro já levado</b>" : ` · tesouro: <b class="rt4">${d.relic.n}</b>`) : ""}</div><div class="muted" style="font-size:16px">${d.s}</div>${ok ? "" : `<div class="warn">🔒 ${lock107(d)}</div>`}</div>${ok ? `<button class="btn sm green" onclick="dgOpen(dgById('${d.id}'))">${n?"Repetir":"Entrar"}</button>` : ""}</div>`; });
+        h += `<div id="step50${idx}" class="card li">${gateImg46(d,56)}<div class="g"><h3 style="color:${n?"#237539":"#623427"}">${n?"✓ ":""}${d.cat==="dg"?"Masmorra "+(idx+1)+" · "+count55(d)+"/15":"Salão "+(idx+1)+" · "+count55(d)+"/15"} · ${d.n}</h3><div class="muted">${ISLE_NM(d.isle)} · Dificuldade ${"★".repeat(d.tier)} · nível sugerido ${rec}${n ? ` · vencida ${n}x` : ""}${d.relic ? (S.rpg.relic[d.id] ? " · <b>tesouro já levado</b>" : ` · tesouro: <b class="rt4">${d.relic.n}</b>`) : ""}</div><div class="muted" style="font-size:16px">${d.s}</div>${ok ? "" : `<div class="warn">🔒 ${lock107(d)}</div>`}</div>${ok ? `<button class="btn sm green" onclick="dgOpen(dgById('${d.id}'))">${n?"Repetir":"Entrar"}</button>` : ""}</div>`; });
     } else if (t === "herois") {
       h += `<p class="muted" style="margin-top:0">A história de cada herói. Complete a <b>missão pessoal</b> (o herói precisa estar no nível 3) para fechar o <b>laço</b>: +10% de vida e ataque para sempre.</p>`;
       for (const id in LORE) { const L = LORE[id], H0 = HEROES[id]; if (!H0) continue; const has = !!S.heroes[id];
@@ -10386,9 +10386,9 @@ CATS.find(c => c.id === "recursos").list.push(...Object.keys(REGB));
 { const g0 = give; give = function (r) { const a = {}; for (const k in r) { if (isMat(k)) S.mat[k] = matOf(k) + r[k]; else a[k] = r[k]; } return g0(a); }; }
 { const ch0 = costHtml; costHtml = function (c, check = true) { const a = {}, m = {}; for (const k in c) (isMat(k) ? m : a)[k] = c[k]; return ch0(a, check) + Object.keys(m).map(k => `<span class="${check && matOf(k) < m[k] ? "no" : ""}">${icon(k)}${fmt(m[k])}</span>`).join(""); }; }
 { const c0 = collect; collect = function (id) {
-  const b0 = S.blds.find(x => x.id === id); if (!b0) return; const res = B[b0.type].prod;
+  const b0 = S.blds.find(x => x.id === id); if (!b0) return; const res = prod116(b0.type);
   if (!isMat(res)) return c0.apply(this, arguments);
-  const t = now(), L = S.blds.filter(b => B[b.type].prod === res && b.lvl >= 1 && !b.until && !isBroken(b));if(!L.includes(b0))return;
+  const t = now(), L = S.blds.filter(b => prod116(b.type) === res && b.lvl >= 1 && !b.until && !isBroken(b));if(!L.includes(b0))return;
   L.forEach(b => accrue(b, t)); let got = 0, n = 0;
   [b0, ...L.filter(b => b !== b0)].forEach(b => { const g = Math.floor(b.stored); if (g <= 0) return; b.stored -= g; got += g; n++; const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + g, res); });
   if (got <= 0) return toast("Nada para coletar ainda.");
@@ -10947,7 +10947,7 @@ function openPoi(id) {
   const d = DUNG.find(x => "d:" + x.id === id); if (!d) return;
 if(!pass107(d))return lobby107(d.isle,+(d.cat==="ru"));
   const ok = dgOk(d), n = (S.rpg.done && S.rpg.done[d.id]) || 0;
-  openModal(d.n, () => `<div class="card">${gateImg46(d,96)}<h3>${d.cat === "ru" ? "🏛 Ruína antiga" : "⚔ Masmorra inimiga"} · ${"★".repeat(d.tier)}</h3><p class="story" style="margin:4px 0">${d.s}</p>
+  openModal(d.n, () => `<div class="card">${gateImg46(d,96)}<h3>${d.cat === "ru" ? "Salão · Guarda de elite" : "⚔ Masmorra inimiga"} · ${"★".repeat(d.tier)}</h3><p class="story" style="margin:4px 0">${d.s}</p>
     ${d.relic ? `<div class="muted">Tesouro: ${S.rpg.relic[d.id] ? "<b>já levado</b>" : `<b class="rt4">${d.relic.n}</b>`}</div>` : ""}${n ? `<div class="muted">Vencida ${n}x</div>` : ""}
     ${CUR !== "home" && !isleSecretB(CUR) ? `<div class="muted">🔑 Um construtor desta ilha está preso numa masmorra daqui. Vença para libertá-lo!</div>` : ""}
     ${ok ? `<button class="btn green" style="margin-top:6px" onclick="dgOpen(dgById('${d.id}'))">Entrar</button>` : `<div class="warn">🔒 ${lock107(d)}</div>`}</div>`);
@@ -14531,8 +14531,8 @@ function atelier47(t,l,fr){
  tower(21,60,10,17+l*2,ash);roof(21,42-l*2,14,11,"#743e48");R(16,48,9,11,I);R(18,49,5,9,"#fb5522");R(19,51,2,5,G);
  rod(30,56,30,28-l);rod(29,28-l,56,34-l);rod(30,46,49,33-l);
  E(54,34-l,4,4,I);E(54,34-l,2,2,G);L(54,36-l,54,54,G);L(54,50,48,57,I);L(54,50,60,57,I);
- P(I,46,56,62,56,59,65,49,65);R(49,58,11,3,edge);R(49,62,10,1,G);fruit(54,55);
- for(let j=0;j<Math.min(5,l);j++)fruit(14+7*j,63+j%2*5)
+ P(I,46,56,62,56,59,65,49,65);R(49,58,11,3,edge);R(49,62,10,1,G);const ore=(x,y)=>{P(I,x-5,y+1,x-3,y-3,x+2,y-4,x+5,y,x+3,y+3,x-4,y+3);L(x-3,y-2,x,y,"#ff5127",2);L(x,y,x+2,y-3,G);R(x+1,y+1,2,1,"#e74823")};ore(54,55);
+ for(let j=0;j<Math.min(5,l);j++)ore(14+7*j,63+j%2*5)
  }else if(ice){
  block(33,68,28,7,frost);block(33,62,27,3,blue);E(47,65,11,6,W);E(47,65,9,4,"#173f67");
  block(24,56,14,14+l,frost);roof(24,42-l,19,14,blue);L(6,40-l,24,27-l,W,3);R(20,46,7,12,I);R(21,46,5,6,G);
@@ -15756,7 +15756,7 @@ if(i===1&&!a.secret)variant54(a);
 expand88();room110(a,i);
  const map=DG.cfg.rooms.map((r,n)=>n<i?"◆":n===i&&!a.secret?"▣":"◇");
  if(a.secret||a.found)map.splice(1,0,a.secret?"★":"✦");
- $("dgRm").textContent=map.join("─")+"  "+(a.secret?"COFRE":R.boss?"FINAL":i?"GALERIA":"PONTE");
+ $("dgRm").textContent=map.join("─")+"  "+(a.secret?"COFRE":R.boss?"FINAL":i?(a.route54==="pátio"?"PÁTIO":"GALERIA"):"PONTE");
 map54();
 }
 function limit53(e,r){
@@ -16359,7 +16359,7 @@ function social54(p){
 
 // Torres e portões compartilham a mesma linha de base das cortinas.
 function joint55(c,b,p){bastion67(c,p,b)}
-function count55(d){return Math.min(15,Math.max(0,S.rpg.floors55?.[d.id]??(S.rpg.done[d.id]?10:0)))}
+function count55(d){return Math.min(15,Math.max(0,S.rpg.floors55?.[d.id]??(S.rpg.done[d.id]?(d.cat==="ru"?15:10):0)))}
 function pay55(d,n){let k=d.tier*n*(n%5?1:1.25);return {ouro:Math.round(28*k),[n%2?"madeira":"pedra"]:Math.round(16*k)}}
 function levels55(d){
  if(!dgOk(d)||DG.on)return
@@ -16367,34 +16367,34 @@ function levels55(d){
   const done=count55(d),next=Math.min(15,done+1)
   const btn=n=>{
    const locked=n>next,won=n<=done,chief=n%5===0,cost=pay55(d,n)
-   const reward=chief?chief57(d,n)+(won?" · Relíquia obtida":" · "+relic57(d,n)):won?"Repetir · 25%":cost.ouro+" ouro · "+Object.values(cost)[1]+(n%2?" madeira":" pedra")
+   const reward=chief?chief57(d,n)+(won&&!unclaimed116(d,n)?" · Prêmio obtido":" · "+prizeName116(d,n)):won?"Repetir · 25%":cost.ouro+" "+resName62("ouro")+" · "+Object.values(cost)[1]+" "+resName62(n%2?"madeira":"pedra")
    return '<button class="floor102 '+(locked?'lock102':won?'won102':'go102')+(chief?' boss102':'')+'" '+(locked?'disabled':'')+' data-zone="'+d.id+'" value="'+n+'" onclick="enter55(this.dataset.zone,+this.value)"><span>'+(locked?icon("lock"):won?'✓':icon("sword"))+' Nível '+n+(chief?' · Chefe':'')+'</span><small>'+reward+'</small></button>'
   }
-  return '<div class="halls102"><div class="corridor102">'+gateImg46(d,54)+'<div><b>'+done+' de 15 níveis</b><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div>'+btn(next)+'</div><details data-open102="relics"><summary>Relíquias e recompensas</summary><p>Chefes nos níveis 5, 10 e 15. Repetir rende 25% dos recursos. No nível 15, a repetição rende 25% do ouro e da madeira de base.</p>'+summary57(d.id)+'</details><div class="levels102">'+[1,6,11].map(k=>'<div>'+Array.from({length:5},(_,i)=>k+i===next?'<div class="mark102">Nível '+next+' · '+(done===15?'Concluído':'Atual')+' ↑</div>':btn(k+i)).join('')+'</div>').join('')+'</div><button class="btn sm alt" onclick="openAdv(&quot;dg&quot;)">Masmorras</button></div>'
+  return '<div class="halls102"><div class="corridor102">'+gateImg46(d,54)+'<div><b>'+done+' de 15 níveis</b><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div>'+btn(next)+'</div><details data-open102="relics"><summary>Relíquias e recompensas</summary><p>Chefes nos níveis 5, 10 e 15. A rota pode render equipamento extra. Níveis mais difíceis dão acesso a itens melhores. Repetir rende 25% dos recursos básicos e reduz a chance de equipamento.</p>'+(d.cat==="ru"?"O salão tem guardas de elite. Na primeira vitória, ganhe equipamento no 5 e no 10 e o tesouro único no 15. Se já concluiu o salão antigo, repita o 5 e o 10 para ganhar os novos prêmios.":summary57(d.id))+'</details><div class="levels102">'+[1,6,11].map(k=>'<div>'+Array.from({length:5},(_,i)=>k+i===next?'<div class="mark102">Nível '+next+' · '+(done===15?'Concluído':'Atual')+' ↑</div>':btn(k+i)).join('')+'</div>').join('')+'</div><button class="btn sm alt" onclick="openAdv(&quot;'+d.cat+'&quot;)">'+(d.cat==="ru"?"Salões":"Masmorras")+'</button></div>'
  })
 }
 function enter55(id,n,selected,preferred){
  if(!selected){
- const d=dgById(id);if(!d||!dgOk(d)||DG.on||n>count55(d)+1)return;
+ const d=dgById(id);if(!Number.isInteger(n)||n<1||n>15||!d||!dgOk(d)||DG.on||n>count55(d)+1)return;
  const team=(preferred||S.party).filter(h=>S.heroes[h]&&!heroBusy(h)).slice(0,2);
  window.select72=(h)=>{if(!S.heroes[h]||heroBusy(h))return;if(team.includes(h))team.splice(team.indexOf(h),1);else if(team.length<2)team.push(h);else return toast("Retire um aliado antes de escolher outro.");last.modal=null;renderUI()};
  window.begin72=()=>enter55(id,n,team.slice());
- return openModal(d.n+" · Nível "+n,()=>formation111(d,n,team,`${n<15?"Base · "+costHtml(Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+costHtml({ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&n>count55(d)?" · "+relic57(d,n)+" · "+detail64(d,n/5-1):""}`))
+ return openModal(d.n+" · Nível "+n,()=>formation111(d,n,team,`${n<15?"Base · "+costHtml(Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+costHtml({ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&(n>count55(d)||unclaimed116(d,n))?" · "+prizeName116(d,n)+(d.cat==="dg"?" · "+detail64(d,n/5-1):""):""}`))
  }
- const d=dgById(id);if(!d||d.cat!=="dg"||!Number.isInteger(n)||n<1||n>15||n>count55(d)+1||!dgOk(d)||DG.on)return;
+ const d=dgById(id);if(!d||!Number.isInteger(n)||n<1||n>15||n>count55(d)+1||!dgOk(d)||DG.on)return;
  if(!ready55())return need55();
  const rooms=d.rooms.map(r=>({...r,w:r.w?.slice()}));
  if(n<15){
  for(let r of rooms)if(r.w)r.w=r.w.slice(0,n<4?1:2).map(v=>Math.max(1,v-Math.floor((15-n)/4)));
  if(n%5)rooms[rooms.length-1]={w:n<5?[n+1]:[3+Math.floor(n/4),Math.ceil(n/2)],trap:n>=6}
  }
- const boss=n===15?d.boss:{...d.boss,n:chief57(d,n),hp:n===5?6.5:10,pats:n===5?["charge","slam"]:["ring","summon","charge"],look:{...d.boss.look,body:regions57[d.isle][n===5?2:1],trim:regions57[d.isle][n===5?3:5]},say:n===5?"A primeira chave é minha!":"Tente romper minha guarda!"};
- dgOpen({...d,team72:selected,boss,n:d.n+" · Nível "+n+"/15",replay90:n<=count55(d),floor55:n,rooms,noRew:n<15,scale55:.55+.036*n,s:n%5?"Elimine a guarda e avance.":"Derrote "+boss.n+" · "+relic57(d,n)})
+ if(d.cat==="ru"){if(n<15)delete rooms.at(-1).relic;for(const r of rooms)if(r.w)r.w=r.w.map(k=>k+1)} const boss=n===15?d.boss:{...d.boss,n:chief57(d,n),hp:n===5?6.5:10,pats:n===5?["charge","slam"]:["ring","summon","charge"],look:{...d.boss.look,body:regions57[d.isle][n===5?2:1],trim:regions57[d.isle][n===5?3:5]},say:n===5?"A primeira chave é minha!":"Tente romper minha guarda!"};
+ dgOpen({...d,team72:selected,boss,n:d.n+" · Nível "+n+"/15",replay90:n<=count55(d),floor55:n,rooms,noRew:n<15,scale55:(.55+.036*n)*(d.cat==="ru"?(d.isle==="sombra"?1.48:1.12):1),s:n%5?"Elimine a guarda e avance.":"Derrote "+boss.n+" · "+prizeName116(d,n)})
 }
 function grant55(d,rew){if(DG.paid74===d)return "";DG.paid74=d;progress94(1);
  const first=d.floor55>count55(d);S.rpg.floors55||={};S.rpg.floors55[d.id]=Math.max(d.floor55,count55(d));
  if(d.floor55<15)for(let [k,v] of Object.entries(pay55(d,d.floor55)))rew[k]=Math.floor(v*(first?1:.25));
- return (first&&d.floor55%5===0?"<p>"+jewel89(d.tier,d.floor55/5-1)+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"<br>Heróis › Casa Valmont · "+(powers57()[d.floor55/5-1]===d.tier?"Em uso":"Disponível para equipar")+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
+ if(d.cat==="ru")return relicHall116(d,first);return (first&&d.floor55%5===0?"<p>"+jewel89(d.tier,d.floor55/5-1)+relic57(d,d.floor55)+" · "+detail64(d,d.floor55/5-1)+"<br>Heróis › Casa Valmont · "+(powers57()[d.floor55/5-1]===d.tier?"Em uso":"Disponível para equipar")+"</p>":"")+"<p>Nível "+d.floor55+"/15 · "+(first?d.floor55===15?"Masmorra concluída!":"Nível "+(d.floor55+1)+" liberado!":"Vitória em repetição")+"</p>"
 }
 function ready55(){return homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)&&!(S.tut?.on&&S.quest<battle76())}
 function need55(){return fail(!homeBlds().some(b=>b.type==="quartel"&&b.lvl>0)?"Construa o Quartel em Aurenhal antes de lutar.":"Treine cinco lanceiros e receba a recompensa da missão antes de lutar.")}
@@ -16464,7 +16464,7 @@ costOf=function(t,l,v=CUR){
 };
 timeOf=function(t,l,island=CUR){let v=timeBase57(t,l);return !v||isWallT(t)?v:Math.max(1000,Math.round(v*(.6+.83*stage57(island)**1.35)/1000)*1000)};
 rateOf=function(b,isle=CUR){
- let base=rateBase57(b,isle),r=B[b.type].prod,stage=stage57(isle);
+ let base=rateBase57(b,isle),r=prod116(b.type,isle),stage=stage57(isle);
  const scale=({ouro:1.14-.13*stage,comida:1.2-.17*stage,madeira:1.18-.14*stage,pedra:1.17-.14*stage,corais:1-.26*stage,perolas:.94-.18*stage,cristais:1-.14*stage,obsidiana:1-.12*stage,essencia:1-.10*stage})[r]??1;
  return Math.round(base*scale*10)/10
 };
@@ -16478,7 +16478,7 @@ for(const [id,h] of Object.entries(HEROES)){
 const harvest56={
  mares:{shore:"a lagoa costeira",crop:"#66dfcf",farm:["Viveiro de Peixes","Os tritões criam peixes em tanques de maré. A produção abastece a ilha com Peixe."],edge:["Pesqueiro dos Recifes","Redes entre as estacas da margem capturam Peixe para a vila."],pier:["Píer de Bambu","Mirante de bambu sobre a lagoa. +3 de felicidade."],story:"A maré traz os cardumes às nossas redes."},
  gelo:{shore:"o gelo junto à margem",crop:"#85d9ff",farm:["Estufa Boreal","O calor das pedras sob o vidro protege as Frutas da Neve."],edge:["Posto de Pesca no Gelo","Os pescadores trocam a pesca por Frutas da Neve com os frígidos."],pier:["Mirante Glacial","Uma plataforma esculpida no gelo. +3 de felicidade."],story:"Trocamos a pesca por frutas nas estufas dos frígidos."},
- lava:{shore:"a borda do magma",crop:"#ff792d",farm:["Pomar de Fogo","Sob a proteção do Catalisador, as árvores absorvem calor pelas raízes e dão Frutas de Fogo."],edge:["Coletor de Brasas","Trepadeiras brotam nas fissuras de basalto. Uma grua de ferro recolhe Frutas de Fogo sem expor os trabalhadores ao magma."],pier:["Mirante de Basalto","Pilares de basalto e grades de ferro protegem quem observa o magma. +3 de felicidade."],story:"Baixamos o cesto de ferro quando a casca dos frutos começa a brilhar."},
+ lava:{shore:"a borda do magma",crop:"#ff792d",farm:["Pomar de Fogo","Sob a proteção do Catalisador, as árvores absorvem calor pelas raízes e dão Frutas de Fogo."],edge:["Coletor de Brasas","A grua retira Minério de Brasa das fissuras de basalto e o leva à ferraria. As Frutas de Fogo vêm do pomar."],pier:["Mirante de Basalto","Pilares de basalto e grades de ferro protegem quem observa o magma. +3 de felicidade."],story:"Espere a lava baixar. É aí que o minério incandescente aparece."},
  sombra:{shore:"o brejo na margem",crop:"#86ffd9",farm:["Horta de Cogumelos","Os cultivadores espalham esporos em troncos úmidos para produzir Cogumelos Luminosos."],edge:["Coletor de Esporos","As raízes do brejo prendem esporos na névoa e dão Cogumelos Luminosos."],pier:["Mirante do Véu","Lanternas de esporos iluminam a passarela sobre o brejo. +3 de felicidade."],story:"Os cogumelos mais brilhantes crescem sob as raízes do brejo."}
 };
 for(const [id,bio] of Object.entries(harvest56)){
@@ -17087,15 +17087,15 @@ function bank60(t){
  all.push({q,k:L[k],opts:[L[k],L[(k+3)%10],L[(k+6)%10]],j})
  }return all
 }
-function seal68(t,lv,n){
- const step=3*(lv-1)+n,band=Math.floor(step/9),i=(step%9+t*3+band*2)%10;
+function seal68(t,lv,n,hall=false){
+ const step=3*(lv-1)+n,band=Math.floor(step/9),i=(step%9+t*3+band*2+(hall?5:0))%10;
  const j=[0,1+(step%2),3,4+(step%3),7+(step%3)][band],a=bank60(t)[10*i+j],opts=a.opts.slice();
  let shift=(lv+n*2+t+Math.floor(lv/3))%3;
  if((t+lv+n)%2)opts.reverse();
  return {a,good:a.k===0?a.opts[0]:a.k,opts:opts.slice(shift).concat(opts.slice(0,shift))}
 }
 function puzzle60(n,go,err=false){
- const t=Math.min(4,Math.max(0,DG.cfg.tier-1)),lv=DG.cfg.floor55||1,{a,good,opts}=seal68(t,lv,n);
+ const t=Math.min(4,Math.max(0,region116(DG.cfg)-1)),lv=DG.cfg.floor55||1,{a,good,opts}=seal68(t,lv,n,DG.cfg.cat==="ru");
  function answer(o,i){
  const b=buttons[i],ok=o===good;buttons.forEach(x=>x.disabled=true);b.className="btn "+(ok?"green":"red");b.style.filter="none";b.style.opacity="1";b.textContent=(ok?"✓ ":"✕ ")+o;
  setTimeout(()=>{if(!DG.on||!b.isConnected)return;if(ok&&n===2)go(true);else puzzle60(ok?n+1:0,go,!ok)},750)
@@ -17273,7 +17273,7 @@ function damage62(R,r,b){
  if(isWallT(b.type))R.breach53++;
  for(let y=b.y;y<b.y+fpOf(b.type);y++)for(let x=b.x;x<b.x+fpOf(b.type);x++)R.cost53[y*N+x]=1;
  for(let q of R.raiders)if(q.alive&&(q.tb===b||isWallT(b.type)))q.tx=undefined;
- let k=B[b.type].prod;
+ let k=prod116(b.type);
  if(k&&RES[k]){
  accrue(b,now());let v=Math.floor((b.stored||0)*.5);
  if(v){o.bl[b.id]=v;o.blk[k]=(o.blk[k]||0)+v;o.lost[k]=(o.lost[k]||0)+v}
@@ -17366,7 +17366,7 @@ function hub62(){return '<div class="card"><h3>Gestão da vila · '+(maxBuilders
 function all62(){
  if(ATK||LE||tutForced())return toast("Conclua a ação atual primeiro.");
  let m=new Map(),n=0;
- for(const b of S.blds){let k=B[b.type]?.prod;if(k&&b.lvl&&!b.until&&!isBroken(b)){accrue(b,now());if(b.stored>=1&&(isMat(k)||SPECIAL[k]||S.res[k]<capRes()))m.set(k,b)}}
+ for(const b of S.blds){let k=prod116(b.type);if(k&&b.lvl&&!b.until&&!isBroken(b)){accrue(b,now());if(b.stored>=1&&(isMat(k)||SPECIAL[k]||S.res[k]<capRes()))m.set(k,b)}}
  for(let b of m.values()){collect(b.id);n++}
  renderUI();toast(n?"Coleta concluída · "+n+" tipos de recurso":"Nada disponível ou armazém cheio.","chest")
 }
@@ -17815,7 +17815,7 @@ function magic64(i,t,p,a){
  if(t===5){if(i<2&&b.length)heal64(p,p.max*(i?.16:.025));for(let e of b)if(i===1||i===2&&e.hp<.35*e.max)dgHit(p,e,i===1?1.6:e.boss?3:10,true)}
 }
 function mob64(j){
- let d=DG.cfg,k="extra64"+d.tier+"_"+j;
+ let d=DG.cfg,k="extra64"+d.isle+"_"+j;
  if(!FOE[k])FOE[k]=()=>({n:["","Oráculo","Bastião","Artilheiro","Ceifador","Arauto"][j]+" "+regions57[d.isle][8],role64:j,hp:[0,.82,1.5,.94,1.18,1.38][j],ranged:j%2,big:j===2,slow:j===2,look:{type:["","mago","cavaleiro","arqueiro","lanceiro","mago"][j],body:regions57[d.isle][j===2?3:1],trim:["","#75ff96","#ffc356","#ff7560","#bc93ff","#fffcdc"][j],cape:regions57[d.isle][5],nocrown:1}});
  return k
 }
@@ -19220,7 +19220,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "115";
+const BUILD_ID = "116";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -20247,7 +20247,7 @@ function compare86(b,L){
  const k=b.type,d=B[k],n={...b,lvl:L},rows=[];
  function add(label,x,y){rows.push('<span>'+label+'</span><span>'+x+'</span><span class="next86">'+y+'</span>')}
  if(!isTrap(k)) add("Resistência",bHp(b),bHp(n));
- if(d.prod){add(resName62(d.prod)+" / min",rateOf(b),rateOf(n));add("Reserva",capOfBuilding(b),capOfBuilding(n))}
+ if(d.prod){add(resName62(prod116(b.type))+" / min",rateOf(b),rateOf(n));add("Reserva",capOfBuilding(b),capOfBuilding(n))}
  if(k==="armazem")add("Limite por recurso",storage86(b,b.lvl),storage86(b,L));
  vantagens115(b,L,add); if(k==="taverna"||k==="igreja"){const f=k==="taverna"?5:12;add("Felicidade","+"+b.lvl*f,"+"+L*f)}if(k==="moinho")add("Bônus nas fazendas","+"+b.lvl*10+"%","+"+L*10+"%");if(k==="cabana")add("Redução no tempo de obra",(b.lvl-1)*10+"%",(L-1)*10+"%");
 
@@ -20319,7 +20319,7 @@ function practice88(p,dt,m){
 }
 lessons55.turn88=["Antes da batalha","Confira as tropas disponíveis. Toque em Atacar e compare as estimativas. A seta para cima indica vantagem. Se a linha da frente bloquear um alvo, derrote os guardas primeiro.","Use Defender para reduzir o próximo golpe. O ritmo 1×, 2× ou 3× muda só a duração das animações. Vença em até oito rodadas e preserve 70% dos combatentes para obter as três estrelas."];
 lessons55.forge=["Ferraria e arsenal","Na Ferraria, vá até Encomenda. Selecione o herói, depois a peça, a raridade e o modelo. Confira o nível exigido e o custo, inclusive em gemas, antes de confirmar.","Abra Heróis e selecione o mesmo herói. Em Equipamentos, compare a peça nova com a equipada. Se um item não aparecer, confira a compatibilidade e se outro herói já o usa."];
-lessons55.dg[1]="Castelo 5 libera a exploração. Vença os dez trechos da trilha da masmorra com a Casa Valmont e dois heróis. Depois, cumpra os requisitos da masmorra e vença seus 15 níveis."
+lessons55.dg[1]="O Castelo 5 abre a trilha da masmorra. No 8, começa a do salão. Vença dez trechos em cada trilha com a Casa Valmont e dois heróis. São quinze níveis além de cada portão, com prêmios a cada cinco."
 
  function teach88(k){
   const f=S?.flags;
@@ -20424,7 +20424,7 @@ const rites89=[
  ["Sede das sombras","Saia da marca para impedir a cura do chefe.","#d498ff"]
 ];
 function field89(e,elite=false){
- const d=DG.cfg,t=d.tier,p=DG.pl,phase=e.rage53?3:e.ph2?2:1;
+ const d=DG.cfg,t=region116(d),p=DG.pl,phase=e.rage53?3:e.ph2?2:1;
  if(e.dead||e.spawn>0||DG.cleared||!DG.run53||!d.floor55)return;
  if(!e.next89){e.next89=DG.t+(elite?2.4:3.4);return}
  if(e.next89>DG.t||e.tele||e.charge>0||DG.zones89.length)return;
@@ -20466,7 +20466,7 @@ function paint89(c){
  }c.restore()
 }
 function intel89(d,n){
- const [name,tips,color]=rites89[d.tier-1],boss=n%5===0;
+ const [name,tips,color]=rites89[region116(d)-1],boss=n%5===0;
  const roles=["Patrulhas comuns","Oráculo · cura aliados","Bastião · protege o grupo","Artilheiro · dispara em leque","Ceifador · rouba vida","Arauto · lança projéteis em círculo"];
  return '<div style="background:#201c35;border-left:4px solid '+color+';border-radius:7px;color:#fff1ce;margin:8px 0;padding:10px;text-align:left"><b style="color:'+color+'">'+(boss?chief57(d,n)+" · "+name:"Ameaças do nível "+n)+'</b><br>'+roles[Math.floor(n/3)]+(n>=4?'<br>◆ Elite · '+tips:'')+(boss?'<br>Fases em 50% e 25% de vida. Esquive quando o anel fechar.':'')+'</div>'
 }
@@ -20475,7 +20475,7 @@ function relic89(d){
  return ' · '+n+'/3 '+(n===3?'◆ Completa':'· Próxima no nível '+(n+1)*5)
 }
 function elite89(c,e){
- if(!e.elite89||e.dead||e.spawn>0)return;c.save();c.translate(e.x,e.y-65);c.fillStyle="#301835";c.fillRect(-7,-7,14,14);c.fillStyle=rites89[DG.cfg.tier-1][2];c.rotate(Math.PI/4);c.fillRect(-4,-4,8,8);c.restore()
+ if(!e.elite89||e.dead||e.spawn>0)return;c.save();c.translate(e.x,e.y-65);c.fillStyle="#301835";c.fillRect(-7,-7,14,14);c.fillStyle=rites89[region116(DG.cfg)-1][2];c.rotate(Math.PI/4);c.fillRect(-4,-4,8,8);c.restore()
 }
 const artRelic89=new Map;
 function jewel89(t,i){
@@ -22277,8 +22277,8 @@ const cache110=[
 function route110(){
  const a=DG.run53
  const list=[["Galeria","Enfrente o Vigia entre armadilhas.","+35% de ouro, madeira e pedra","tower"],["Pátio aberto","Resista às ondas e atravesse oito armadilhas.","+50% de XP para o herdeiro e os heróis","army62"],["Câmara secreta","Procure três baús antes da sala final. Cada tesouro tem um preço.","Cura e até +55% de recursos básicos","chest"]]
- dgPanel('<h3>Além dos três selos</h3><p>Escolha um caminho. Os bônus de recursos e XP exigem vitória no nível.</p>',list.map(([name,risk,prize,key],i)=>[
-  icon(key)+'<b>'+name+'</b><span>'+risk+'</span><em>'+prize+'</em>',()=>{
+ dgPanel('<h3>Além dos três selos</h3><p>Escolha um caminho. Vença para receber os bônus. A chance de equipamento cai ao repetir.</p>',list.map(([name,risk,prize,key],i)=>[
+  icon(key)+'<b>'+name+'</b><span>'+risk+'</span><em>'+prize+oddsText116(DG.cfg,i)+'</em>',()=>{
    if(!DG.on||DG.run53!==a||a.path110||DG.ri)return
    a.path110=name;a.route54=i===1?"pátio":i===0?"galeria":"cofre";a.secret=a.visited54=i===2
    a.cash=0;a.rush=false
@@ -22290,7 +22290,7 @@ function guardian110(secret){
  const c=DG.cfg,base=c.boss,old=DG.boss
  if(old)return
  const x=DG.pl.x<500*z88()?716:240
- const name=secret?"Guardião da Coroa":["Vigia das Asas","Vigia da Bruma","Vigia Glacial","Vigia das Cinzas","Vigia das Almas"][c.tier-1]
+ const name=secret?"Guardião da Coroa":["Vigia das Asas","Vigia da Bruma","Vigia Glacial","Vigia das Cinzas","Vigia das Almas"][region116(c)-1]
  const def={...base,n:name,hp:(secret?7:5)+.25*c.floor55,sz:1.32,say:secret?"Meu tesouro ficará nesta cripta!":"Ninguém atravessa a galeria.",pats:secret?["ring","charge","summon","slam"]:["charge","ring","slam"]}
  dgSpawnBoss(def)
  const e=DG.boss;e.side110=true;e.x=x*z88();e.y=317*z88();bounds48(e)
@@ -22537,16 +22537,16 @@ function grove107(id,n){
 }
 function progress107(id=CUR,a=branch108){
  const old=S.flags["trilha107_"+id]|0
- return Math.max(0,Math.min(10,a===1?(S.flags["sala111_"+id]??old)|0:old))
+ const d=end111(id,a);if(d&&S.rpg?.done?.[d.id])return 10;return Math.max(0,Math.min(10,a?(S.flags["sala111_"+id]|0):old))
 }
 function end111(id,a){return DUNG.find(d=>d.isle===id&&d.cat===(a?"ru":"dg"))}
 function pass107(d){
- return progress107(d.isle,+(d.cat==="ru"))===10
+ return castleLvl()>=(d.cat==="ru"?8:5)&&progress107(d.isle,+(d.cat==="ru"))===10
 }
-function reason107(id){
- return castleLvl()<5?"Eleve o Castelo de Nova Aurenhal ao nível 5.":id!==CUR?"Viaje para "+ISLE_NM(id)+".":id!=="home"&&!isleLib(id)?"Liberte esta ilha na campanha.":""
+function reason107(id,a=branch108){
+ return castleLvl()<(a?8:5)?"Eleve o Castelo de Nova Aurenhal ao nível "+(a?8:5)+".":id!==CUR?"Viaje para "+ISLE_NM(id)+".":id!=="home"&&!isleLib(id)?"Liberte esta ilha na campanha.":""
 }
-function lock107(d){return !pass107(d)?reason107(d.isle)||wild107[d.isle][0]+" · "+progress107(d.isle,+(d.cat==="ru"))+"/10":prior50(d)?"Vença o nível 15 da masmorra anterior.":d.lock}
+function lock107(d){return !pass107(d)?reason107(d.isle,+(d.cat==="ru"))||wild107[d.isle][0]+" · "+progress107(d.isle,+(d.cat==="ru"))+"/10":prior50(d)?"Vença o nível 15 da masmorra anterior.":d.lock}
 let terrain107,marks107=[]
 // Redes de trilhas e clareiras projetadas no mesmo relevo dos edifícios.
 function build107(){
@@ -23093,7 +23093,7 @@ const n=progress107(CUR,a)
   if(placing||view52)continue
   const z=Math.min(4.5,Math.max(.78,1/cam.z),.93/Math.max(.1,cam.z)),x=p.x,y=p.y-251-22*z
   const name=({d_corvo:"Ninho dos Corvos",r_obs:"Observatório Real",d_nevoa:"Gruta dos Corsários",r_templo:"Templo das Marés",d_saque:"Fortaleza Glacial",r_reis:"Salão dos Reis",d_forja:"Forja das Cinzas",r_fogo:"Primeiro Fogo",d_cripta:"Cripta dos Mortos",r_arquivo:"Arquivo de Aurenhal"})[d.id]||d.n
-  const sub=ready?"Entrar":open?"Requisitos":castleLvl()<5?"Castelo 5":n?"Trilha "+n+"/10":a?"Trilha fechada":"Bloqueada"
+  const sub=ready?"Entrar":castleLvl()<(a?8:5)?"Castelo "+(a?8:5):open?"Requisitos":n?"Trilha "+n+"/10":a?"Trilha fechada":"Bloqueada"
   c.save();c.translate(x,y);c.scale(z,z);c.textAlign="center";c.font="bold 14px Segoe UI"
   const r=Math.max(52,Math.ceil(c.measureText(name).width/2)+21)
   c.fillStyle="#09132bdf";c.strokeStyle="#98cae563";c.lineWidth=1.2;c.beginPath();c.roundRect(-r,-21,r*2,42,9);c.fill();c.stroke()
@@ -23264,7 +23264,7 @@ function trailCover108(paths,id,forms){
 // A placa fica na copa do próximo trecho. A área de toque segue a câmera e a orientação.
 let branch108=0
 function badgeTrilha(c,a,n,t){
- const tree=terrain107.cover[a][n][0],locked=!!reason107(CUR)
+ const tree=terrain107.cover[a][n][0],locked=!!reason107(CUR,a)
  const z=Math.max(.55,Math.min(7,1/cam.z)),x=tree.x,y=tree.y-tree.size*.69-16*z
  const pulse=locked?0:Math.sin(t*3)*1.9
  c.save();c.translate(x,y);c.scale(z,z);c.translate(0,pulse)
@@ -23681,7 +23681,7 @@ function taken108(x,y,t){
 
 
 let run107=null,choice107=[],leader107="heir",level107=1
-function entry107(id,a=0){return `<div class="card li"><div class="g"><h3>${wild107[id][0]} · ${progress107(id,a)}/10</h3><div class="muted">${reason107(id)||end111(id,a).n}</div></div><button class="btn green sm" onclick="lobby107('${id}',${a})">Explorar</button></div>`}
+function entry107(id,a=0){return `<div class="card li"><div class="g"><h3>${wild107[id][0]} · ${progress107(id,a)}/10</h3><div class="muted">${reason107(id,a)||end111(id,a).n}</div></div><button class="btn green sm" onclick="lobby107('${id}',${a})">Explorar</button></div>`}
 const name107=id=>id==="heir"?(isPrincess()?"Princesa":"Príncipe"):HEROES[id].n.split(/[ ,]/)[id==="aldric"?1:0]
 function photo107(id){
  const s=sprite45(id,"idle",0)
@@ -23706,8 +23706,8 @@ function lobby107(id=CUR,a=branch108,stage=0){
  level107=Math.min(stage||10,progress107(id)+1)
  openModal(end111(id,branch108).n,()=>{
   const n=progress107(id),why=reason107(id),team=["heir",...choice107],m=wild107[id],q=level107
-  const guide=`<div style="display:flex;justify-content:center;gap:3px;margin:7px 0">${Array.from({length:10},(_,i)=>`<button style="padding:5px 0;min-width:0;flex:1;font-size:13px;${i+1===q?"outline:2px solid #963918":""}" class="btn sm ${i<n?"green":i>n?"alt":""}" ${i>n?"disabled":""} onclick="level107=${i+1};last.modal=null;renderUI()">${i+1}</button>`).join("")}</div>`
-  let out=`<div class="card"><b>${m[0]} · ${n}/10</b>${guide}${why?'<div class="warn">'+why+'</div>':`<div class="muted">${m[3]} · ${m[2][q===10?3:q>=5?2:q>=3?1:0]}<br>${hints110[q-1]}</div>`}</div>`
+  const guide=`<div style="display:flex;justify-content:center;gap:3px;margin:7px 0">${Array.from({length:10},(_,i)=>`<button style="padding:5px 0;min-width:0;flex:1;font-size:13px;${i+1===q?"outline:2px solid #963918":""}" class="btn sm ${i<n?"green":i>n?"alt":""}" ${why||i>n?"disabled":""} onclick="level107=${i+1};last.modal=null;renderUI()">${i+1}</button>`).join("")}</div>`
+  let out=`<div class="card"><b>${m[0]} · ${n}/10</b>${guide}<div class="muted">${branch108?"Salão · Castelo 8 · Guarda reforçada":"Masmorra · Castelo 5"}</div>${why?'<div class="warn">'+why+'</div>':`<div class="muted">${m[3]} · ${m[2][q===10?3:q>=5?2:q>=3?1:0]}<br>${hints110[q-1]}</div>`}</div>`
   if(why)return out
   out+=`<div class="card" style="text-align:center"><style>@media(max-height:450px){#modal button.pick107 img{height:36px!important;width:36px!important;display:inline!important;vertical-align:middle}#modal .pick107{padding:1px!important}}</style><b>Toque em quem vai controlar</b><div style="display:flex;justify-content:center;gap:5px;margin:6px 0">${team.map(h=>`<button class="pick107 btn sm ${leader107===h?"green":"alt"}" style="flex:1;padding:3px 0;min-width:0;height:auto!important;max-height:none!important" onclick="change107('${h}')"><img style="margin:auto;display:block;image-rendering:pixelated;width:52px!important;height:52px!important;max-height:none!important;object-fit:contain" src="${photo107(h)}">${name107(h)}</button>`).join("")}</div>
   ${[0,1].map(j=>`<select aria-label="Aliado ${j+1}" style="width:47%;margin:1%;padding:8px 1px;font:bold 14px Segoe UI;color:#422019;background:#fff5ce" onchange="change107(this.value,${j})">${available107().filter(h=>h!==choice107[1-j]).map(h=>`<option value="${h}" ${choice107[j]===h?"selected":""}>${HEROES[h].n}</option>`).join("")}</select>`).join("")}
@@ -23724,14 +23724,14 @@ function newToWoods108(){
 let quietWoods108=0
 for(const e of ["pointerdown","pointerup","pointercancel","wheel"])window.addEventListener(e,()=>{quietWoods108=performance.now()+1600},{passive:true,capture:true})
 function invite108(automatic=false){
- if(!S?.intro||!S.profile||S.flags.mataConvite108||!wild107[CUR]||reason107(CUR)||!newToWoods108()||ATK||LE||view52||run107||BT||DG.on||T65.g||CINE.on||$("gate")||$("book55")||tutForced())return false
+ if(!S?.intro||!S.profile||S.flags.mataConvite108||!wild107[CUR]||reason107(CUR,automatic?0:branch108)||!newToWoods108()||ATK||LE||view52||run107||BT||DG.on||T65.g||CINE.on||$("gate")||$("book55")||tutForced())return false
  if(automatic&&(performance.now()<quietWoods108||!uiIdle()||ptrs.size||document.hidden||CUR!=="home"))return false
  if(!automatic&&$("jbox")?.dataset?.forest)return true
  S.flags.mataConvite108=1;save();guideClear()
  if(automatic)branch108=0
  else focus107()
  const place=CUR==="home"?"a masmorra e o observatório":"as duas entradas da floresta"
- jasSay("As sentinelas ouviram passos na mata! Algo fechou as trilhas para "+place+". <b>Vamos investigar?</b> Toque no número sobre a copa. Cada trilha tem dez trechos próprios. Vou guiar seu trio na primeira clareira.",
+ jasSay("As sentinelas ouviram passos na mata! Algo fechou as trilhas para "+place+". <b>Vamos investigar?</b> Toque no número sobre a copa. Com o Castelo 5, explore a trilha da masmorra. No 8, abra a do salão. São dez trechos em cada uma. Vou guiar seu trio na primeira clareira.",
  '<button class="btn green" onclick="jasClose();focus107()">Ver a primeira fase</button><button class="btn sm" onclick="jasClose()">Mais tarde</button>')
  $("jbox").dataset.forest="1"
  return true
@@ -23813,21 +23813,21 @@ function train108(r){
 
 
 
-function make107(id,n,team,lead){
- const tier=Object.keys(wild107).indexOf(id),seed=random107(n*997+tier*7),power=1+tier*.15
+function make107(id,n,team,lead,route=branch108){
+ const tier=Object.keys(wild107).indexOf(id),seed=random107(n*997+tier*7+route*107),power=(1+tier*.15)*(route?1.28+.012*n:1)
  const r={id,n,team,lead:team.indexOf(lead),en:[],units:[],shots:[],fx:[],haz:[],steps:[],cam:0,t:0,keys:{},held:new Map(),paused:false,result:"",power}
  for(const [i,h] of team.entries()){
   const st=h==="heir"?heirStats():heroStats(h),hp=Math.round(88+st.hp*.64)
   r.units.push({id:h,x:120-((i+3-team.indexOf(lead))%3)*42,y:0,vy:0,dir:1,cd:0,atk:Math.round(10+st.atk*.82),def:st.def,max:hp,hp,range:st.ranged?174:st.reach?66:51,inv:0,dash:0,hit:0,walk:0})
  }
- const groups=n===1?3:4+Math.floor(n/3)
+ const groups=(n===1?3:4+Math.floor(n/3))+(route?1:0)
  for(let i=0;i<groups;i++){
   const x=335+i*390+Math.floor(seed()*38),last=i===groups-1
   const num=n===1?1:1+(i%2===0||n>=4?1:0)+(n>=6&&(i%2||n>=9)?1:0)+(n>=8&&last?1:0)
   for(let k=0;k<num;k++){
-   const type=last&&!k&&n===10?3:!k&&n>=5&&(i%2===0||last)?2:n>=3&&(k||i%2)?1:0
+   const type=last&&!k&&n===10?3:!k&&n>=(route?3:5)&&(i%2===0||last)?2:n>=(route?2:3)&&(k||i%2)?1:0
    const hp=Math.round((65+15*n+1.45*n*n)*[1,.77,1.35,3.1][type]*power)
-   r.en.push({x:x+k*57,y:type===1?31:0,type,hp,max:hp,atk:Math.ceil((10+2.65*n)*power*(type===3?1.27:1)),dir:-1,cd:.1+k*.36,flash:0,wind:0,stun:0,speed:39+n*4+seed()*18})
+   r.en.push({x:x+k*57,y:type===1?31:0,type,hp,max:hp,atk:Math.ceil((10+2.65*n)*power*(type===3?1.27:1)),dir:-1,cd:.1+k*.36,flash:0,wind:0,stun:0,speed:(route?45:39)+n*4+seed()*18})
   }
   if(!last){
    let a=x+135+Math.floor(seed()*35)
@@ -23863,8 +23863,8 @@ function leave107(r,go=false){
 function finish107(r,res){
  if(r.result)return
  r.result=res
- if(res==="win"&&r===run107&&r.owner===S&&!disconnected75&&CUR===r.id&&r.n===progress107(r.id,r.route111)+1){
-  S.flags["sala111_"+r.id]??=progress107(r.id,0);S.flags[(r.route111?"sala111_":"trilha107_")+r.id]=r.n;S.flags.mataAprendida108=1;r.newTrail=true;save()
+ if(!reason107(r.id,r.route111)&&res==="win"&&r===run107&&r.owner===S&&!disconnected75&&CUR===r.id&&r.n===progress107(r.id,r.route111)+1){
+  S.flags["sala111_"+r.id]??=progress107(r.id,1);S.flags[(r.route111?"sala111_":"trilha107_")+r.id]=r.n;S.flags.mataAprendida108=1;r.newTrail=true;save()
  }
  r.keys={};r.held.clear()
 move111(r)
@@ -24098,7 +24098,7 @@ function scene107(r){
   rect(a.x-cam-a.w/2,floor,a.w,4,"#ff5a30")
  }
  runes110(r,c,floor,cam,rect);const gate=r.len-42-cam
- if(gate<w+100){const d=DUNG.find(d=>d.isle===id&&d.cat==="dg");if(r.n===10)c.drawImage(gate46(d).cv,gate-67,floor-102,134,134);else{rect(gate,floor-52,5,52,B);rect(gate-3,floor-50,26,13,"#ffbf52");rect(gate+4,floor-45,14,3,D);rect(gate+14,floor-48,3,9,D)}}
+ if(gate<w+100){const d=end111(id,r.route111);if(r.n===10)c.drawImage(gate46(d).cv,gate-67,floor-102,134,134);else{rect(gate,floor-52,5,52,B);rect(gate-3,floor-50,26,13,"#ffbf52");rect(gate+4,floor-45,14,3,D);rect(gate+14,floor-48,3,9,D)}}
  function bar(p,x,y,size,col){
   rect(x-size/2-1,y-1,size+2,5,D);rect(x-size/2,y,size,3,"#4e233a");rect(x-size/2,y,Math.ceil(size*p.hp/p.max),3,col)
  }
@@ -25260,6 +25260,231 @@ function vantagens115(b,L,add){
   const damage=l=>Math.round(DEF[k].dmg(l)*(ATK?1:defBonus()))
   add("Dano por golpe",damage(l),damage(L))
  }
+}
+
+// v116 · A função do mesmo edifício costeiro varia conforme a ilha, mesmo em produção offline.
+function prod116(k,v=CUR){return k==="pesca"?(v==="lava"?"m_mbrasa":"comida"):B[k]?.prod}
+function taxa116(k,v=CUR){return k==="pesca"?(v==="lava"?.2:13):B[k]?.rate}
+ISLES.gelo.names.minacristal=["Mina de Cristal","Retire Cristais de Gelo das veias azuis. Para obter Gelo Eterno, construa o poço."]
+ISLES.sombra.names.altar=["Altar das Almas","Os espíritos oferecem Essência Umbral junto às velas."]
+function migrateBrasa116(s){
+ if(!s)return s
+ const ls=s.isles?.lava?.blds||[]
+ for(const b of ls)if(b.type==="pesca"&&!b.brasa116){
+  s.wallet||={};const w=s.wallet.lava||={ouro:0,comida:0,madeira:0,pedra:0}
+  w.comida=(+w.comida||0)+Math.max(0,+b.stored||0)
+  b.stored=0;b.brasa116=1
+ }
+ return s
+}
+{const previous=migrate;migrate=function(s){return migrateBrasa116(previous.apply(this,arguments))}}
+
+// Ateliês das ilhas. Pés, trilhos e produtos seguem os mesmos dois eixos da plataforma.
+function oficina116(k,l){
+ const id=CUR,sea=id==="mares",ice=id==="gelo",ash=id==="lava",veil=id==="sombra",snow=ice||chaveCasa101()
+ const {R,L,P,E,finish}=pen45(76,88,"#17172e"),p=mat115(l),D=p.dark,M=p.col,S=p.stone,G=p.rim,I="#211831",W="#fff4d7",F="#ebfbff",sparks=[],windows=[]
+ const z=k==="casa"?1.92:1.69
+ const [bark,face,end,cut,ore,lit]={
+  home:["#67322b","#b6602e","#f2ab51","#ffdc8e","#888498","#cccbd7"],
+  mares:["#216051","#67af46","#dae958","#fbf1a3","#d35566","#ffbd91"],
+  gelo:["#573736","#9a553a","#eda663","#ffc987","#56afe7","#d4faff"],
+  lava:["#342039","#58435a","#ee5925","#ffcd4e","#514254","#97848d"],
+  sombra:["#2f183e","#613969","#bd77ce","#5cf1de","#554969","#beb1de"]
+ }[id]
+ const box=(x,y,w,h,t,c,a=hx(c,.38))=>{
+  P(I,x-w-1,y-h,x,y-h*2-1,x+w+1,y-h,x+w+1,y-h+t+1,x,y+t+1,x-w-1,y-h+t+1)
+  P(hx(c,-.46),x,y,x+w,y-h,x+w,y-h+t,x,y+t)
+  P(hx(c,-.12),x-w,y-h,x,y,x,y+t,x-w,y-h+t)
+  P(a,x-w,y-h,x,y-2*h,x+w,y-h,x,y)
+  L(x-w,y-h,x,y,hx(a,.2));L(x,y,x+w,y-h,hx(c,.22))
+ }
+ const post=(x,y,t,c)=>{
+  R(x-3,y-t,7,t,I);R(x-2,y-t,5,t-1,hx(c,-.28));R(x-2,y-t,3,t-2,c);R(x-2,y-t,1,t-3,hx(c,.37))
+  R(x-2,y-6,5,2,D);R(x-2,y-6,3,1,G)
+  if(l>4){R(x-2,y-t+4,5,3,I);R(x-2,y-t+4,4,2,G)}
+ }
+ function smallFlag(x,y){
+  L(x,y,x,y-13,I,2);R(x-1,y-14,2,2,G)
+  P(D,x+1,y-12,x+10,y-10,x+7,y-7,x+9,y-5,x+1,y-6)
+  P(M,x+1,y-12,x+9,y-10,x+6,y-8,x+1,y-8);R(x+2,y-11,2,4,G)
+ }
+ function platter(){
+  box(38,72,32,15,5,S,hx(S,.12))
+  for(let j=-1;j<=1;j+=2)for(let i=4;i<31;i+=6){
+   const x=38+i*j,y=72-i*.47;L(x,y,x,y+4,D);L(x+j,y,x+j,y+3,hx(S,.38))
+  }
+  if(l>=4){L(7,56,38,71,G);L(38,71,69,56,hx(G,-.36))}
+ }
+ function timber(x,y,len,r){
+  const a=x+len,b=y-len*.46
+  L(x,y,a,b,I,r*2+2);L(x,y,a,b,bark,r*2);L(x,y-r*.54,a,b-r*.54,face,r)
+  L(x,y-r+1,a,b-r+1,snow?F:hx(face,.39))
+  for(let i=5;i<len;i+=6){
+   const u=x+i,v=y-i*.46
+   if(sea){L(u-1,v-r,u+1,v+r-2,bark,2);L(u,v-r,u+2,v+r-2,end)}
+   else if(ash||veil){L(u-3,v+1,u,v-1,end);L(u,v-1,u+1,v+1,end);R(u-1,v,1,1,cut)}
+   else L(u,v,u+3,v-1,bark)
+  }
+  E(x,y,r,r,I);E(x,y,r-1,r-1,end);E(x,y,r-2,r-2,sea?bark:cut)
+  R(x-1,y,2,1,sea?"#133530":bark)
+ }
+ if(k==="casa"){
+  // Iglu com blocos em degraus e uma entrada em arco.
+  const r=17+Math.floor(l*.62)
+  E(37,61,r+4,11,"#284366");E(37,59,r+4,11,"#93daf9")
+  for(let j=0;j<5;j++){
+   const y=59-5*j,w=r-Math.round(j*j*.68)
+   E(37,y-2,w,Math.max(5,8-j),D)
+   E(37,y-3,w,Math.max(5,8-j),"#74a8d9")
+   E(34,y-4,w-4,Math.max(5,8-j),"#bae6f7")
+   E(33,y-6,w-6,Math.max(4,7-j),F)
+   for(let i=-w+5+(j%2)*5;i<w-1;i+=9)L(37+i,y+2-j*.55-i*i/(w*3),37+i,y+5-j*.65-i*i/(w*3),"#548fc4")
+  }
+  if(l>=3){post(48,43,12+Math.floor(l/2),S);R(44,29-l*.5,9,4,D);R(44,28-l*.5,9,2,F)}
+  if(l>=7)smallFlag(30,35)
+  for(let x of [21,49]){
+   E(x,53,5,5,I);E(x,53,4,4,M);E(x,53,3,3,"#ffad31");R(x,50,1,7,I);R(x-3,53,7,1,I);windows.push([x,53])
+  }
+  E(35,58,11,10,D);E(35,59,11,10,M)
+  P(M,25,54,38,55,38,67,33,70,19,69)
+  L(26,54,34,49,G,2);L(33,49,44,55,G,2)
+  E(29,64,11,10,I);E(29,64,10,9,"#a7d3ee");E(28,63,9,9,F);E(29,65,7,8,D);R(22,65,15,7,D);R(23,71,13,2,G)
+  if(l>=5){R(26,54,6,5,M);R(27,55,4,3,G)}
+ }else if(k==="serraria"){
+  platter()
+  const h=26+Math.floor(l*.83),y=53-h,roof=sea?"#df9d3e":M
+  if(sea){
+   for(let i=0;i<5;i++){
+    const x=12+i*4,t=20+(i*7)%14
+    L(x+5,52,x,52-t,I,4);L(x+5,52,x,52-t,"#6bb84f",2)
+    for(let j=0;j<t;j+=6)R(x+j*5/t-1,52-t+j,3,1,end)
+    P("#287551",x,53-t,x-7,49-t,x-9,45-t);P("#95ce50",x,53-t,x+3,45-t,x+7,43-t)
+   }
+  }
+  if(ash||ice||l>=6){
+   const x=47;post(x,48,h+6,S);R(x-5,41-h,11,5,I);R(x-4,42-h,9,2,snow?F:G)
+   if(ash){P("#fc421b",43,40-h,44,33-h,47,37-h,49,30-h,51,40-h);R(46,37-h,3,3,cut);sparks.push([48,36-h])}
+  }
+  P(D,21,53,21,y,40,y-8,59,y+1,58,50,40,59)
+  for(let i=0;i<7;i++)L(22+i*5,y+1,22+i*5,49,hx(D,.13),2)
+  L(21,48,39,y+2,hx(S,-.27),3);L(39,y+2,57,48,hx(S,-.27),3)
+  post(20,55,h+1,l>5?S:bark);post(56,55,h+1,l>5?S:bark)
+  if(!ash){
+   const rise=ice?13:veil?11:sea?5:8
+   P(I,10,y+5,21,y-rise+3,42,y-rise-5,65,y+1,42,y+12,12,y+9)
+   P(hx(roof,-.34),12,y+5,22,y-rise+3,41,y-rise-4,32,y+1)
+   P(roof,22,y-rise+3,41,y-rise-4,63,y+1,42,y+9)
+   for(let i=2;i<21;i+=4)L(22+i,y-rise+4-i*.4,42+i,y+8-i*.4,hx(roof,-.26),2)
+   L(12,y+6,22,y-rise+3,G,2);L(22,y-rise+3,42,y+9,G,2);L(42,y+9,63,y+1,G,2)
+   L(21,y-rise+3,42,y-rise-5,snow?F:G,3)
+   if(snow){P(F,22,y-rise+2,42,y-rise-6,59,y-2,53,y+2,48,y+1,44,y+4,40,y+2,35,y+3);for(let i=0;i<4;i++)R(44+i*4,y+7-i*1.5,2,4-i%2,"#baf8ff")}
+   if(veil){for(let x of [16,56]){P("#be6cdb",x-6,y+5,x,y-2,x+5,y+5);R(x-5,y+5,9,2,"#65fbd8");sparks.push([x,y+4])}}
+   if(l>7)smallFlag(34,Math.max(15,y-rise))
+  }else{
+   for(let j=0;j<4;j++)box(19+j*13,y+5,6,3,7,M)
+   L(13,y+9,63,y+9,I,5);L(13,y+8,63,y+8,G,2)
+   for(let x of [20,55]){P(D,x-6,y,x,y-12,x+6,y);L(x,y-8,x,y-1,end,2)}
+  }
+  // A serra entra na bancada com o eixo preso à armação.
+  const x=40,r=8+Math.floor(l*.34)
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;R(x+(r+.2)*Math.cos(a)-1,44+(r+.2)*Math.sin(a)-1,3,3,I);R(x+r*Math.cos(a)-1,44+r*Math.sin(a)-1,2,2,F)}
+  E(x,44,r,r,I);E(x,44,r-1,r-1,"#b6c6db");E(x,44,r-3,r-3,"#617593")
+  for(let i=0;i<4;i++)L(x-1+i,38,x+2+i,41,"#e8f6ff")
+  E(x,44,4,4,I);E(x,44,2,2,G)
+  box(39,62,23,7,5,bark,face)
+  L(17,55,39,62,I,2);L(39,62,61,55,I,2)
+  timber(35,61,20,4)
+  if(l>=4){post(60,59,11,S);R(57,48,7,2,G)}
+  const r0=sea?3:4
+  for(let i=0;i<2;i++)timber(13+i*6,60+i*4,13,r0)
+  if(l>1)timber(15,56,13,r0)
+  if(l>=6)timber(40,69,20,3)
+  for(let i=0;i<3;i++)L(25+i*3,65+i,36+i*3,70+i,i===1?end:face,2)
+  if(l>=8){R(17,39,6,9,D);R(19,40,2,6,G);R(18,42,4,2,G)}
+ }else{
+  platter()
+  const quarry=k==="pedreira",a=quarry?ore:"#2082ce",q=quarry?lit:"#75f4ff"
+  const shard=(x,y,w,h)=>{
+   P(I,x-w,y,x-w-1,y-h*.55,x-2,y-h-1,x+w,y-h*.74,x+w+1,y,x,y+3)
+   P(hx(a,-.36),x,y+2,x-1,y-h,x+w-1,y-h*.72,x+w,y)
+   P(a,x-w,y,x-w,y-h*.55,x-1,y-h,x,y+2)
+   P(q,x-w,y-h*.55,x-2,y-h,x+w-1,y-h*.74,x-3,y-h*.68)
+   L(x-3,y-h*.68,x-1,y-2,q)
+  }
+  for(let i=0;i<4;i++)shard(19+i*11,52-i%2*4,9,11+l+i%2*7)
+  if(!quarry){sparks.push([32,24],[44,38])}
+  const y=32-Math.floor(l*.93)
+  post(18,59,59-y,S);post(51,54,54-y-3,S)
+  L(16,y,54,y-6,I,6);L(16,y-1,54,y-7,M,4);L(16,y-3,54,y-9,G)
+  if(l>=6)smallFlag(46,y-6)
+  if(veil){P(D,13,y-1,34,y-14,60,y-9,52,y-6);L(13,y-1,34,y-14,G,2);L(34,y-14,60,y-9,G,2)}
+  L(24,y+1,24,50,I,2);L(23,y+1,23,49,G)
+  E(24,y,4,4,I);E(24,y,2,2,G)
+  if(!quarry){shard(33,46,10,26+l);shard(44,53,8,19);shard(26,53,6,18);L(30,24,30,39,F,2)}
+  for(let i=0;i<3;i++)box(25+i*12,60+i%2*6,8,4,6,a,q)
+  if(sea)for(let x of [20,38,56]){L(x,53,x,39,"#902f52",5);L(x,52,x,39,q,3);L(x,46,x-5,41,a,3);L(x,49,x+5,43,a,3)}
+  if(veil)for(let x of [28,44]){E(x,46,5,5,I);R(x-5,46,11,12,I);E(x,46,4,4,q);R(x-4,46,9,10,ore);L(x,47,x,54,cut);L(x-2,49,x+2,49,cut)}
+  if(ash)for(let i=0;i<3;i++)L(22+12*i,59+6*(i%2),26+12*i,63+6*(i%2),"#f07036")
+  L(46,61,62,53,I,3);L(47,60,63,52,G)
+  L(49,65,65,57,I,3);L(50,64,66,56,G)
+  box(57,60,8,4,4,M);shard(56,54,5,8);E(53,64,3,3,I);E(53,64,1,1,G);E(61,61,3,3,I);E(61,61,1,1,G)
+ }
+ return {cv:finish(),w:76*z,h:88*z,ox:38*z,oy:59*z,sparks,windows}
+}
+{const older=bldSprite
+ bldSprite=function(k,l,m=0){
+  if(!l||!(k==="serraria"||k==="pedreira"||CUR==="gelo"&&(k==="casa"||k==="minacristal")))return older.apply(this,arguments)
+  const key="116/"+CUR+"/"+chaveCasa101()+"/"+k+"/"+l
+  let obj=SPR.get(key)
+  if(!obj){obj=oficina116(k,l);SPR.set(key,obj)}
+  return obj
+ }
+}
+
+// v116 · Guardiões das cinco ilhas e espólios de rota
+const guards116={
+ home:["Sentinela do Zodíaco","Astrônomo de Bronze"],mares:["Guarda do Nácar","Regente dos Abismos"],
+ gelo:["Arauto da Geada","Mestre das Estátuas"],lava:["Vigia da Caldeira","Ferreiro do Núcleo"],sombra:["Escriba Sem Rosto","Conservador de Ecos"]
+}
+function region116(d){return d.cat==="ru"?Object.keys(guards116).indexOf(d.isle)+1||d.tier:d.tier}
+function prizeName116(d,n){return d.cat!=="ru"?relic57(d,n):n===15?d.relic.n:n===5?"Equipamento épico":"Equipamento lendário"}
+function equipment116(c,rar){
+ const pool=(c.team72||[]).filter(id=>S.heroes[id]&&kits51[id])
+ if(!pool.length)pool.push(...Object.keys(S.heroes).filter(id=>S.heroes[id]&&kits51[id]))
+ const pick=a=>a[Math.floor(Math.random()*a.length)],id=pick(pool),slot=id?pick(SLOT_KEYS.filter(k=>slot51(id,k))):null
+ const it=makeItem(slot,rar)
+ if(id&&slot)dress44(it,id)
+ return itemIcon(it)+' <b class="rt'+it.rar+'">'+itemName(it)+'</b> · '+RARITY[it.rar]+(id?" · "+HEROES[id].n:"")
+}
+function unclaimed116(d,n){
+ return d.cat==="ru"&&(n===5||n===10)&&!S.rpg.guard116?.[d.id+"_"+n]
+}
+function relicHall116(c,first){
+ const n=c.floor55
+ const unclaimed=unclaimed116(c,n)
+ const prize=unclaimed?"<p>Prêmio do guardião · "+equipment116(c,n===5?2:3)+"</p>":""
+ if(unclaimed){S.rpg.guard116||={};S.rpg.guard116[c.id+"_"+n]=1}
+ return prize+"<p>Salão · "+n+"/15 · "+(!first?"Vitória em repetição":n===15?"Salão concluído!":"Nível "+(n+1)+" liberado!")+"</p>"
+}
+function odds116(c,route,chests=0){
+ if(!c.floor55||route==="cofre"&&!chests)return 0
+ const difficulty=(c.cat==="ru"?10:0)+c.floor55+2*region116(c)
+ const extra=route==="galeria"?14:route==="pátio"?5:7*chests
+ return Math.round((difficulty+extra)*(c.replay90?.4:1))
+}
+function oddsText116(c,i){
+ if(!c.floor55)return ""
+ const p=n=>odds116(c,["galeria","pátio","cofre"][i],n)+"%"
+ return '<br>Equipamento extra · '+(i===2?[1,2,3].map(p).join(" / ")+" com 1, 2 ou 3 baús":p(0))
+}
+function tierLoot116(c,r){
+ const difficulty=c.floor55+2*region116(c)+(c.cat==="ru"?10:0)
+ return Math.min(4,Math.floor((difficulty+15*r)/12))
+}
+function bonus116(c){
+ const a=DG.run53,chance=odds116(c,a.route54,a.vaults?.filter(b=>b.open).length||0)
+ if(Math.random()*100>=chance)return ""
+ return "<p>Achado da rota · "+equipment116(c,tierLoot116(c,Math.random()))+"</p>"
 }
 
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
