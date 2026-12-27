@@ -1517,7 +1517,7 @@ const CASTLE_UP = {
 function costOf(type, L) { if (type === "cabana" && HUT_UP[L]) return { ...HUT_UP[L].cost }; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return u ? { ...u.cost } : {}; } if (type === "castelo" && CASTLE_UP[L]) return { ...CASTLE_UP[L].cost }; const c = {}; for (const k in B[type].cost) c[k] = Math.round(B[type].cost[k] * COST_G[L]); return c; }
 function timeOf(type, L) { if (isWallT(type) && castleLvl() <= 10) return 0; const e = (1 - .08 * rsc("engenharia")) * hutMult(); if (type === "cabana" && HUT_UP[L]) return Math.round(HUT_UP[L].t * e) * 1000; if (type === "castelo" && CUR !== "home") { const u = ISLES[CUR].up[L]; return Math.round((u ? u.t : 60) * e) * 1000; } if (type === "castelo" && CASTLE_UP[L]) return Math.round(CASTLE_UP[L].t * e) * 1000; return Math.round(B[type].t * TIME_G[L] * e) * 1000; }
 function rateOf(b,isle=CUR) { return B[b.type].prod ? Math.round(taxa116(b.type,isle) * b.lvl * prodMult(b,isle) * 10) / 10 : 0; }
-function capOfBuilding(b,v=CUR){return B[b.type].prod&&b.lvl?Math.ceil(taxa116(b.type,v)*b.lvl*(36+6*(b.lvl-1))):0}
+function capOfBuilding(b,v=CUR){return capacity119(b,v)}
 function capRes() { let c = 400 + castleLvl() * 300; allBlds().forEach(b => { if (b.type === "armazem") c += b.lvl * 500; }); return TEST ? Math.max(c, 99999) : c; }
 function quartelLvl(){const local=maxLvl("quartel");return CUR!=="home"&&!local?homeBlds().reduce((n,b)=>b.type==="quartel"?Math.max(n,b.lvl):n,0):local}
 function armyCap() { return TEST?1000:10 + Math.max(quartelLvl(),...homeBlds().filter(b=>b.type==="quartel").map(b=>b.lvl)) * 10 + 5 * rsc("logistica"); }
@@ -1560,7 +1560,7 @@ function heroMods(id) {
   if (id === "corvin") { for (const u in U) m.atk[u] = .2 * k; m.hp = 1 + .1 * k; }
   return m;
 }
-function partyMods() { const m = { atk: {}, hp: 1 }; S.party.forEach(id => { const h = heroMods(id); for (const k in h.atk) m.atk[k] = (m.atk[k] || 0) + h.atk[k]; m.hp *= h.hp; }); return m; }
+function partyMods(team=S.party) { const m = { atk: {}, hp: 1 }; team.forEach(id => { const h = heroMods(id); for (const k in h.atk) m.atk[k] = (m.atk[k] || 0) + h.atk[k]; m.hp *= h.hp; }); return m; }
 function heroStats(id) { const st = HEROES[id].st, k = heroMult(id), eb = eqBonus(id); return { hp: Math.round((st.hp * k + eb.hp) * (1 + eb.hpP)), atk: Math.round((st.atk * k + eb.atk) * (1 + eb.atkP)), def: st.def + eb.def, crit: 5 + eb.crit, spd: st.spd, ranged: !!st.ranged, reach: !!st.reach }; }
 function power(a, mods, race) {
   const mine = !!mods; mods = mods || { atk: {}, hp: 1 }; const ra = mine ? 1 + .06 * rsc("taticas") : 1, rh = mine ? 1 + .06 * rsc("medicina") : 1; let p = 0;
@@ -2205,7 +2205,7 @@ if(tutForced()&&S.quest===battle76()&&id!=="m1")return fail("Conclua a primeira 
   units.forEach((u, i) => { u.id=i;if(regional50[u.type])u.cd=0;if(u.side&&u.kind==="sq"&&foe50(m,u.type)){u.look=foe50(m,u.type);u.name=foeName50(m,u.type)} u.ox = 0; u.oy = 0; u.shake = 0; });
   layoutUnits(units);
   BT = { m, sent, units, round: 0, queue: [], qi: 0, mode: "wait", cur: null, auto: false, fx: [], floats: [], log: "Prepare-se!", over: false, shield: null };if(campaign88(m)){BT.rate88=1;BT.start88=alive(0).reduce((s,u)=>s+cnt(u),0)}
-  BT.ticket117=newVid(); S.energy-=2;for(const k in U) S.army[k]=(S.army[k]||0)-sent[k];checkpoint117(true);
+  remember120(m,sent);BT.ticket117=newVid(); S.energy-=2;for(const k in U) S.army[k]=(S.army[k]||0)-sent[k];checkpoint117(true);
   closeModal(); closeCampaign(); $("battle").classList.remove("hidden");
   requestAnimationFrame(battleFrame); renderBattleUI(); const battle117=BT;setTimeout(()=>{if(BT===battle117)nextTurn()},700);
 }
@@ -2362,11 +2362,11 @@ function endBattle(win, fled) {
     dq("win");
   }
   if(win&&campaign88(m))progress94(0);if(!m.duel||!DUEL.me.card.room94)S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew,null,m.tower||m.arena||m.duel?CUR:island117(m));
-  if(!m.duel&&!m.arena&&!m.tower){if(!win&&!fled)S.flags.loss118={id:m.id,round:BT.round};else if(win&&S.flags.loss118?.id===m.id)delete S.flags.loss118}changed(); renderCampaign(); sfx(win ? "win" : "lose");
+  if(!m.duel&&!m.arena&&!m.tower){if(!win&&!fled)S.flags.loss118=diagnose120(m,lost);else if(win&&S.flags.loss118?.id===m.id)delete S.flags.loss118}changed(); renderCampaign(); sfx(win ? "win" : "lose");
   BT.result = `<h3 class="${win ? "ok" : "bad"}" style="font:14px var(--pf);margin:0 0 6px">${win ? "VITÓRIA!" : fled ? "RECUO" : "DERROTA"}</h3>${BT.approved91?"<p>Resultado confirmado pelo servidor</p>":""}
-    ${rew ? `<div class="cost">${!m.tower&&!m.arena&&!m.duel&&CUR!==island117(m)?loot117(island117(m),rew):costHtml(rew,false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">${m.duel||m.arena?"Compare a velocidade dos heróis e proteja a linha de frente.":advice118(m,BT.sent,lost)}</p>`}
+    ${rew ? `<div class="cost">${!m.tower&&!m.arena&&!m.duel&&CUR!==island117(m)?loot117(island117(m),rew):costHtml(rew,false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">${m.duel||m.arena?"Compare a velocidade dos heróis e proteja a linha de frente.":!fled&&campaign88(m)?tactics120(m,BT.sent,0,0,true):advice118(m,BT.sent,lost)}</p>`}
     <p class="muted" style="margin:6px 0">${BT.round} rod. · Dano causado ${BT.dealt80||0} · Recebido ${BT.hurt80||0}<br><b>Baixas:</b> ${Object.keys(lost).filter(k => lost[k]).map(k => `${U[k].n} ${lost[k]}`).join(" · ") || "nenhuma"}${S.party.length ? " · heróis ganharam XP" : ""}</p>
-    ${BT.approved91?'<p>'+(DUEL.me.card.room94?"Amistoso":div94(season94().rating)+" · "+season94().rating)+'</p><button class="btn green" onclick="again94()">Revanche amistosa</button>':""}${report88()}    <button class="btn" onclick="closeBattle()">Continuar</button>`;
+    ${BT.approved91?'<p>'+(DUEL.me.card.room94?"Amistoso":div94(season94().rating)+" · "+season94().rating)+'</p><button class="btn green" onclick="again94()">Revanche amistosa</button>':""}${report88()}${!win&&!fled&&campaign88(m)&&!tutForced()?`<button class="btn green" onclick="closeBattle();openMission('${m.id}')">Rever formação</button>`:""}     <button class="btn" onclick="closeBattle()">Continuar</button>`;
   renderBattleUI();
 }
 function closeBattle() { if(BT?.ticket117&&!BT.over)return;if(BT?.pending91)return;const tw = BT && BT.m.tower, ar = BT && (BT.m.arena || BT.m.duel); BT = null; $("battle").classList.add("hidden"); if (ar) return openArena(); if(isleOcc(CUR)&&won(LIB_BOSS[CUR])){closeCampaign();return}openCampaign(); if (tw) openTower(); }
@@ -2474,7 +2474,7 @@ function raidOutcome() {
   else {
     out.lost = {}; for (const k in RES) out.lost[k] = Math.floor(Math.min(S.res[k], capRes()) * (castleLvl() <= 2 ? .05 : castleLvl() === 3 ? .1 : .15));
     out.troops = {}; for (const k in U) out.troops[k] = Math.ceil((S.army[k]||0) * (built("igreja") ? .12 : .25));
-    out.bl = {}; out.blk = {}; if (CUR === "home") S.blds.forEach(b => { if (!B[b.type].prod || !RES[B[b.type].prod] || b.lvl < 1 || b.until) return; accrue(b, now()); const a = Math.floor(b.stored * .5); if (a > 0) { const k = B[b.type].prod; out.bl[b.id] = a; out.blk[k] = (out.blk[k] || 0) + a; out.lost[k] = (out.lost[k] || 0) + a; } });   // v29: levam metade do que está nos prédios
+    out.bl = {}; out.blk = {}; if (CUR === "home") S.blds.forEach(b => { if (!B[b.type].prod || !RES[B[b.type].prod] || b.lvl < 1 || b.until) return; accrue(b, now()); const a = exposed119(b); if (a > 0) { const k = B[b.type].prod; out.bl[b.id] = a; out.blk[k] = (out.blk[k] || 0) + a; out.lost[k] = (out.lost[k] || 0) + a; } });   // v29: levam metade do que está nos prédios
   }
   return out;
 }
@@ -2531,7 +2531,7 @@ function fix72(b,t){
   b.rep={s,e:s+duration}
  }
  if(t<b.rep.e)return false;
- b.rep=0;b.brk=0;b.last=t;dirtyGround=true;
+ b.last=Math.min(t,b.rep.e);b.rep=0;b.brk=0;dirtyGround=true;
  return true
 }
 function tick() { harvest44();
@@ -2540,7 +2540,7 @@ function tick() { harvest44();
     if (fix72(b,t)) { dirty = true; const c = bCenter(b); sparkle(c.x, c.y - B[b.type].h / 2); }
     if (b.brk && !raidAnim && !b.rep) { b.brk = 0; b.rep = { s: t, e: t + repairMs(b) }; dirty = true; }
     if (b.until && b.until <= t) {
-      b.lvl++; b.until = 0; b.bs = 0; b.last = t; dirty = true;
+      b.last=Math.min(t,b.until);b.lvl++;b.until=0;b.bs=0; dirty = true;
       addXp(10 * b.lvl);
       const c = bCenter(b); sparkle(c.x, c.y - B[b.type].h / 2);
       if (b.type !== "muralha") { toast(`${B[b.type].n} ${b.lvl === 1 ? "construído" : "nível " + b.lvl}!`, "star"); sfx("build"); dq("build"); }
@@ -5074,7 +5074,7 @@ mist54(time);
       ctx.fillStyle = "#24142a"; ctx.fillRect(px(c.x - 33), px(top - 6), 66, 15);
       ctx.fillStyle = "#ffd23f"; ctx.fillRect(px(c.x - 30), px(top - 3), px(60 * pr), 9);
       pixText(fmtT(b.until - tnow), c.x, top - 12, 9, "#fff");
-    } else if (B[b.type].prod && (!ux85.quiet||tutForced()||b.stored>=capOfBuilding(b)*.8)&& b.stored >= Math.max(3, capOfBuilding(b) * .1)) {
+    } else if (B[b.type].prod && (!ux85.quiet||tutForced()||b.stored>=capOfBuilding(b)*.8)&& b.stored >= first119(b)) {
       const by = px(top - 6 + (ux85.reduce?0:Math.sin(time*3+b.id)*2)), bx = px(c.x);
       ctx.fillStyle = "#24142a"; ctx.fillRect(bx - 18, by - 18, 36, 36); ctx.fillRect(bx - 6, by + 18, 12, 6); ctx.fillRect(bx - 3, by + 24, 6, 3);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - 15, by - 15, 30, 30); ctx.fillRect(bx - 3, by + 15, 6, 6);
@@ -5143,7 +5143,7 @@ function tapAt(sx, sy) {
   openBuildMenu(g);
 }
 function tapBuilding(b) {
-  if (!b.until && B[b.type].prod) { accrue(b, now()); if (b.stored >= Math.max(3, capOfBuilding(b) * .1)) return collect(b.id); }
+  if (!b.until && B[b.type].prod) { accrue(b, now()); if (b.stored >= first119(b)) return collect(b.id); }
   openBuilding(b.id);
 }
 function tapDecor(d) {
@@ -5285,10 +5285,10 @@ function openBuilding(id) {
         <div class="bar" style="margin:8px 0"><i style="width:${Math.round((1 - (b.until - now()) / total) * 100)}%"></i></div>
         <button class="btn gem" onclick="speedUp(${id})">Acelerar ${icon("gems")} ${speedCost(b.until - now())}</button>${crewCard(b)}</div>`;
     }
-    if (d.prod) h += `<div class="card"><div class="cost">Produz ${icon(prod116(b.type))} ${resName62(prod116(b.type))} <b>${rateOf(b)}</b>/min · guarda ${capOfBuilding(b)}</div>
+    if (d.prod) h += `<div class="card"><div class="cost">Produz ${icon(prod116(b.type))} ${resName62(prod116(b.type))} <b>${rateOf(b)}</b>/min · ${reserve119(b)}</div>
       <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100, b.stored / capOfBuilding(b) * 100)}%"></i></div>
       <button class="btn green" ${b.stored >= 1 ? "" : "disabled"} onclick="collect(${id})">Coletar ${Math.floor(b.stored)}</button></div>`;
-    if(b.type==="castelo"&&isPortalIsle(CUR)&&hasCatalyst())h+=info64();if((b.type==="guildhall"||b.type==="castelo")&&b.lvl>0)h+='<div class="card"><button class="btn green" onclick="hall58()">Fortaleza · Guilda e amigos</button><p>Use o ID da Fortaleza para adicionar aliados. Em Aurenhal, construa a sede em Militar.</p></div>';if (b.type === "castelo") h += `<div class="card muted">Limite de cada recurso: <b>${fmt(capRes())}</b>. Território: ${Math.round(terrR() * 2)}×${Math.round(terrR() * 2)}. Evoluir expande a área (linha amarela) e libera prédios, heróis e defesas.<div class="row" style="margin-top:6px"><button class="btn sm" onclick="openLayouts()">${icon("house")} Layouts da vila</button></div></div>`;
+    if(b.type==="castelo"&&isPortalIsle(CUR)&&hasCatalyst())h+=info64();if((b.type==="guildhall"||b.type==="castelo")&&b.lvl>0)h+='<div class="card"><button class="btn green" onclick="hall58()">Fortaleza · Guilda e amigos</button><p>Use o ID da Fortaleza para adicionar aliados. Em Aurenhal, construa a sede em Militar.</p></div>';if(b.type==="castelo"&&b.lvl>=10)h=ledger119(b)+h;if (b.type === "castelo") h += `<div class="card muted">Limite de cada recurso: <b>${fmt(capRes())}</b>. Território: ${Math.round(terrR() * 2)}×${Math.round(terrR() * 2)}. Evoluir expande a área (linha amarela) e libera prédios, heróis e defesas.<div class="row" style="margin-top:6px"><button class="btn sm" onclick="openLayouts()">${icon("house")} Layouts da vila</button></div></div>`;
     if (b.type === "armazem") h += `<div class="card muted">Este armazém soma +${fmt(CUR==="home"?Math.round(b.lvl * 500 * armMult()):1500*b.lvl)} ao limite de cada recurso.</div>`;
     if (b.type === "quartel") h += `<div class="card row barracks102"><b>Tropas ${armySize()} / ${armyCap()}</b><button class="btn green" onclick="openArmy()">Treinar tropas</button></div>`;
     if (b.type === "torre" || isWallT(b.type)) h += `<div class="card cost">${icon("shield")} Defesa da vila: <b>${defense(true)}</b></div>`;
@@ -5302,7 +5302,7 @@ function openBuilding(id) {
     if (b.lvl < d.max) {
       const L = b.lvl + 1, c = costOf(b.type, L), miss = castleGate(b) ? castleMissingHtml() : "", hutL = b.type === "cabana" && castleLvl() < HUT_FROM, blocked = (b.type !== "castelo" && L > mapLvl()) || !!miss || hutL, can = !blocked && canPay(c) && (isWallT(b.type) || busyBuilders() < maxBuilders());
       const prior102=b.type==="castelo"?h:"";if(prior102)h="";h +=`<div class="card li"><div class="g"><h3>Evoluir p/ nível ${L}</h3><div class="cost">${costHtml(c)}<span>${timeOf(b.type, L) <= 0 ? "na hora" : fmtT(timeOf(b.type, L))}</span></div>
-        ${miss || (hutL ? `<div class="warn">Evolui a partir do Castelo nível ${HUT_FROM}</div>` : blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : "")}
+        ${b.type==="castelo"?ledger119(b):""}${miss || (hutL ? `<div class="warn">Evolui a partir do Castelo nível ${HUT_FROM}</div>` : blocked ? `<div class="warn">Requer Castelo nível ${L}</div>` : "")}
         <button class="btn" style="margin-top:6px" ${can ? "" : "disabled"} onclick="upgrade(${id})">Evoluir</button></div></div>`; h+=preview62(b,L,blocked)+prior102;
     } else h += maxLvlHtml(b);
     h += `<div class="row"><button class="btn alt sm" onclick="startMove(${id})">Mover</button>${b.type !== "castelo" ? `<button class="btn alt sm" onclick="demolish(${id})">Demolir</button>` : ""}</div><div class="muted" style="font-size:15px">Dica: segure o dedo num prédio para arrastar.</div>`;
@@ -6319,7 +6319,7 @@ function guideStep() {
   if (k === "collect") {
     const o = guideOther([]); if (o) return o;
     const b = S.blds.find(x=>x.type==='fazenda'&&x.lvl>0&&!x.until)||S.blds.find(x => B[x.type].prod && x.lvl > 0 && !x.until); if (!b) return { text: "Espere a obra terminar…", wait: true };
-    accrue(b, now()); const need = Math.max(3, capOfBuilding(b) * .1); if (b.stored < need) b.stored = need + 1;
+    accrue(b, now()); const need = first119(b); if (b.stored < need) b.stored = need + 1;
     return { map: { b }, text: `Toque no <b>balão</b> em cima do prédio que brilha (<b>${B[b.type].n}</b>) para coletar.`, act: () => tapBuilding(b), tapOK: h => h.b === b };
   }
   if (k === "clear") {
@@ -6451,7 +6451,7 @@ function collect(id) {
   L.forEach(b => accrue(b, t));
   const total = L.reduce((s, b) => s + Math.floor(b.stored), 0);
   if (total <= 0) return toast("Nada para coletar ainda.");
-  let space = SPECIAL[res] ? 1e9 : Math.max(0, capRes() - S.res[res]);
+  let space = SPECIAL[res] ? 1e9 : Math.max(0, Math.floor(capRes() - (S.res[res]||0)));
   if (space <= 0) return fail(`Limite de ${RES[res]} cheio! Construa um Armazém.`, res);
   let got = 0, n = 0;
   [b0, ...L.filter(b => b !== b0)].forEach(b => {
@@ -6459,8 +6459,8 @@ function collect(id) {
     b.stored -= g; space -= g; got += g; n++;
     const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + g, res);
   });
-  S.res[res] += got; S.flags.collected = true; dq("collect");
-  addXp(Math.max(1, Math.ceil(got / 25)));
+  S.res[res]=(S.res[res]||0)+got; S.flags.collected = true; dq("collect");
+  addXp(Math.max(1, Math.ceil(Math.min(got,1800*n)/25)));
   if (n > 1) toast(`Coletado de ${n} prédios: +${fmt(got)}`, res);
   sfx("coin"); changed();
 }
@@ -6471,7 +6471,7 @@ function castleMissing() {
   const types = CUR === "home" ? Object.keys(LIMIT) : Object.keys(ISLES[CUR].limit || {});
   types.forEach(k => {
     if (seen.has(k) || !B[k] || CASTLE_SKIP.has(k) || isDeco(k) || (CUR!=="home" && (["canhao","torremago","bomba","estacas","alcapao"].includes(k)||k==="cais"||k==="recife"))) return; seen.add(k);
-    const lim = CUR==="home" ? limitOf(k) : Math.min(limitOf(k),limTab(k)[4]||0), have = S.blds.filter(b => b.type === k && b.lvl >= 1).length;
+    const lim = required119(k), have = S.blds.filter(b => b.type === k && b.lvl >= 1).length;
     if (lim > 0 && have < lim) L.push({ k, have, lim });
   });
   return L;
@@ -6625,7 +6625,7 @@ const itemsOpen = () => castleLvl() >= 4;
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
-const NEWS = [{v:118,t:"O caminho da Coroa",l:[["shield","Batalhas recuperadas","Uma interrupção na campanha ou na torre? Retome o turno sem pagar energia de novo. Ao recuar, voltam os sobreviventes."],["ship","Cada tesouro no seu porto","Expedições e desafios entregam os recursos à ilha de origem. Veja o destino antes da partida."],["scroll","O diário de Jasmine","Acompanhe a jornada por capítulos, consulte os requisitos de cada rota e receba dicas depois de uma derrota."]]},{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
+const NEWS = [{v:120,t:"Entre colheitas e batalhas",l:[["castle","Reservas nas cinco ilhas","Os produtores guardam mais entre visitas. Consulte no castelo o que falta para evoluir e quanto sua vila produz."],["army62","Conselho de guerra","Compare a última formação com a atual e uma sugestão de Jasmine. Veja o que pesou na derrota e prepare a revanche."],["chest","Três caminhos","Confira os riscos e as chances de encontrar equipamento em cada rota, antes de entrar na masmorra ou no salão."]]},{v:118,t:"O caminho da Coroa",l:[["shield","Batalhas recuperadas","Uma interrupção na campanha ou na torre? Retome o turno sem pagar energia de novo. Ao recuar, voltam os sobreviventes."],["ship","Cada tesouro no seu porto","Expedições e desafios entregam os recursos à ilha de origem. Veja o destino antes da partida."],["scroll","O diário de Jasmine","Acompanhe a jornada por capítulos, consulte os requisitos de cada rota e receba dicas depois de uma derrota."]]},{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
 v:112,t:"Caminhos até o reino",l:[["hero62","Onze histórias narradas","Descubra onde cada herói encontrou a Casa Valmont. Abra seu perfil para assistir."]]},{v:111,t:"Ecos de Aurenhal",l:[["hero62","Memórias da primeira ilha","Abra o perfil de Aldric, Lyra, Brom ou Corvin e assista à origem com voz e legendas."],["map","Dois destinos","O avanço anterior vale nas duas trilhas. Agora cada vitória abre apenas a rota escolhida. Arraste o analógico para caminhar."],["scroll","O próximo desafio","Revise seu trio após vencer e siga direto para a próxima fase. A Casa Valmont ganha poderes próprios e a música recebe novos timbres."]]},{
  v:110,t:"Os guardiões da mata",l:[["map","Dez travessias","Vença os dez trechos da ilha para entrar na masmorra e na ruína. Os xamãs curam a matilha. Salte sobre as runas ou esquive."],["hero62","Poderes na floresta","Use o especial e a suprema do líder. Cada integrante mantém sua recarga."],["scroll","Três destinos","Resolva os selos do pergaminho. Enfrente o Vigia, conquiste o pátio ou procure os três baús secretos."]]},{
  v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
@@ -6931,7 +6931,7 @@ function tapBuilding(b) {
   if (dbl) return openBuilding(b.id);
   if (!b.until && !isBroken(b) && B[b.type].prod) {
     accrue(b, now());
-    if (b.stored >= Math.max(3, capOfBuilding(b) * .1)) {
+    if (b.stored >= first119(b)) {
       const k = prod116(b.type);
       if (isMat(k)||SPECIAL[k]||(S.res[k] || 0) < capRes()) return collect(b.id);
       toast(`${RES[k] || SPECIAL[k] || k}: armazém cheio. Toque 2 vezes no prédio para ver e evoluir.`, k);
@@ -7090,7 +7090,7 @@ function openArmy() {
         </div>
         <div class="moreQ102" id="armyInfo102_${k}" ${expanded.has(k) ? "" : "hidden"}>
           <div><b>Ataque ${Math.round(u.atk * ulvM(k) * 10) / 10} · Vida ${Math.round(u.hp * ulvM(k) * 10) / 10}</b>
-            ${u.d ? `<div class="muted">${u.d}</div>` : ""}
+            ${u.beats&&U[u.beats]?`<div class="match120">+50% contra ${U[u.beats].n}</div>`:""}${u.d ? `<div class="muted">${u.d}</div>` : ""}
             <button class="btn sm alt" onclick="preview58('${k}')">Ver invasão</button>
           </div>
           <div>${ulvHtml(k)}</div>
@@ -9573,7 +9573,7 @@ if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);const mult
     dgPanel(html, c.floor55?[...(c.floor55<15?[["Próximo nível · "+(c.floor55+1),()=>{const squad=c.team72?.slice()||DG.team.map(o=>o.heroId).filter(Boolean);dgClose();enter55(c.id,c.floor55+1,null,squad)}]]:[]),[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
   } else {
     heirXp(Math.round(DG.xp / 2));
-    dgPanel(`<h3>Você recuou</h3>${report80()}<p>Os inimigos foram fortes demais desta vez. Você ganhou ${Math.round(DG.xp / 2)} XP pela tentativa.</p><p class="muted">Jasmine · ${DG.team.length<3?"Há espaço na formação. Selecione mais um aliado disponível antes de tentar de novo.":c.floor55&&c.floor55%5===0?"Guarde a esquiva para o ataque anunciado do chefe. Saia da área marcada antes de contra-atacar.":DG.kills?"Atraia um grupo por vez e deixe a passagem livre para recuar.":"Mova-se ao redor da primeira onda. Espere os sinais no chão antes de usar a esquiva."}</p>`, [["Tentar de novo", () => { const c0 = DG.cfg; dgClose(); setTimeout(() => dgOpen(c0), 250); }], ["Voltar", () => dgClose()]]);
+    dgPanel(`<h3>Você recuou</h3>${report80()}<p>${DG.run53?.path110||"Travessia"} · Você ganhou ${Math.round(DG.xp / 2)} XP pela tentativa.</p><p class="muted">Jasmine · ${DG.team.length<3?"Há espaço na formação. Selecione mais um aliado disponível antes de tentar de novo.":c.floor55&&c.floor55%5===0?"Guarde a esquiva para o ataque anunciado do chefe. Saia da área marcada antes de contra-atacar.":DG.kills?"Atraia um grupo por vez e deixe a passagem livre para recuar.":"Mova-se ao redor da primeira onda. Espere os sinais no chão antes de usar a esquiva."}</p>`, [[c.floor55?"Rever formação":"Tentar de novo", () => { const c0 = DG.cfg; dgClose(); setTimeout(() => c0.floor55?enter55(c0.id,c0.floor55,null,c0.team72):dgOpen(c0), 250); }], ["Voltar", () => dgClose()]]);
   }
   try { save(); } catch (e) {}
 }
@@ -10393,7 +10393,7 @@ CATS.find(c => c.id === "recursos").list.push(...Object.keys(REGB));
   L.forEach(b => accrue(b, t)); let got = 0, n = 0;
   [b0, ...L.filter(b => b !== b0)].forEach(b => { const g = Math.floor(b.stored); if (g <= 0) return; b.stored -= g; got += g; n++; const c = bCenter(b); floatText(c.x, c.y - B[b.type].h, "+" + g, res); });
   if (got <= 0) return toast("Nada para coletar ainda.");
-  S.mat[res] = matOf(res) + got; S.flags.collected = true; addXp(Math.max(1, Math.ceil(got / 3)));
+  S.mat[res] = matOf(res) + got; S.flags.collected = true; addXp(Math.max(1, Math.ceil(Math.min(got,120*n)/3)));
   toast(`+${fmt(got)} ${MAT_NM[res]}`, res); sfx("coin"); changed();
 }; }
 // recursos da ilha no topo da tela
@@ -16377,14 +16377,14 @@ function levels55(d){
 function enter55(id,n,selected,preferred){
  if(!selected){
  const d=dgById(id);if(!Number.isInteger(n)||n<1||n>15||!d||!dgOk(d)||DG.on||n>count55(d)+1)return;
- const team=(preferred||S.party).filter(h=>S.heroes[h]&&!heroBusy(h)).slice(0,2);
+ const team=(preferred||S.party120?.[id]||S.party).filter(h=>S.heroes[h]&&!heroBusy(h)).slice(0,2);
  window.select72=(h)=>{if(!S.heroes[h]||heroBusy(h))return;if(team.includes(h))team.splice(team.indexOf(h),1);else if(team.length<2)team.push(h);else return toast("Retire um aliado antes de escolher outro.");last.modal=null;renderUI()};
- window.begin72=()=>enter55(id,n,team.slice());
+ window.suggest120=()=>{const free=Object.keys(S.heroes).filter(h=>HEROES[h]&&S.heroes[h]&&!heroBusy(h));if(!free.length)return toast("Nenhum aliado livre no momento.");team.splice(0,team.length,...duo120(free,n));last.modal=null;renderUI()};window.begin72=()=>enter55(id,n,team.slice());
  return openModal(d.n+" · Nível "+n,()=>formation111(d,n,team,`${n<15?"Base · "+loot117(d.isle,Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+loot117(d.isle,{ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&(n>count55(d)||unclaimed116(d,n))?" · "+prizeName116(d,n)+(d.cat==="dg"?" · "+detail64(d,n/5-1):""):""}`))
  }
  const d=dgById(id);if(!d||!Number.isInteger(n)||n<1||n>15||n>count55(d)+1||!dgOk(d)||DG.on)return;
  if(!ready55())return need55();
- const rooms=d.rooms.map(r=>({...r,w:r.w?.slice()}));
+ if(selected.some(h=>!S.heroes[h]||heroBusy(h)))return enter55(id,n,null,selected);(S.party120??={})[id]=selected.slice(0,2);const rooms=d.rooms.map(r=>({...r,w:r.w?.slice()}));
  if(n<15){
  for(let r of rooms)if(r.w)r.w=r.w.slice(0,n<4?1:2).map(v=>Math.max(1,v-Math.floor((15-n)/4)));
  if(n%5)rooms[rooms.length-1]={w:n<5?[n+1]:[3+Math.floor(n/4),Math.ceil(n/2)],trap:n>=6}
@@ -16458,16 +16458,16 @@ TUT[12]="Construa cinco trechos de muralha. Quando o quinto ficar pronto, toque 
 
 // Um só cadastro para o alimento, a margem e os ofícios de cada região.
 const costBase57=costOf,timeBase57=timeOf,rateBase57=rateOf;
-function stage57(v=CUR){return Math.min(1,Math.max(0,(vilCastle(v)-1)/(v==="home"?9:4)))}
+function stage57(v=CUR){return Math.min(1,Math.max(0,(vilCastle(v)-1)/9))}
 costOf=function(t,l,v=CUR){
- const c=costBase57(t,l);if(t==="cabana"||isWallT(t)||isDeco(t))return c;
- const f=.74+.22*stage57(v);for(const r in c)if(c[r]>0&&["ouro","comida","pedra","madeira"].includes(r))c[r]=Math.max(1,Math.round(c[r]*f));return c
+ const c=t==="castelo"&&v!==CUR?{...(v==="home"?CASTLE_UP:ISLES[v].up)[l]?.cost}:costBase57(t,l);if(t==="cabana"||isWallT(t)||isDeco(t))return c;
+ const f=price119(t,l,v);for(const r in c)if(c[r]>0&&["ouro","comida","pedra","madeira"].includes(r))c[r]=Math.max(1,Math.round(c[r]*f));return c
 };
-timeOf=function(t,l,island=CUR){let v=timeBase57(t,l);return !v||isWallT(t)?v:Math.max(1000,Math.round(v*(.6+.83*stage57(island)**1.35)/1000)*1000)};
+timeOf=function(t,l,island=CUR){let v=clock119(t,l,island);return !v||isWallT(t)?v:Math.max(1000,Math.round(v*(duration119(t,l,island))/1000)*1000)};
 rateOf=function(b,isle=CUR){
  let base=rateBase57(b,isle),r=prod116(b.type,isle),stage=stage57(isle);
- const scale=({ouro:1.14-.13*stage,comida:1.2-.17*stage,madeira:1.18-.14*stage,pedra:1.17-.14*stage,corais:1-.26*stage,perolas:.94-.18*stage,cristais:1-.14*stage,obsidiana:1-.12*stage,essencia:1-.10*stage})[r]??1;
- return Math.round(base*scale*10)/10
+ const scale=({ouro:1.14-.09*stage,comida:1.14-.13*stage,madeira:1.18-.05*stage,pedra:1.17-.04*stage,corais:1-.26*stage,perolas:.93-.22*stage,cristais:1-.14*stage,obsidiana:1-.12*stage,essencia:1-.10*stage})[r]??1;
+ return Math.round(base*scale*supply119(r,b.lvl,isle)*10)/10
 };
 for(const [id,h] of Object.entries(HEROES)){
  const st=h.st;if(!st)continue;
@@ -17276,7 +17276,7 @@ function damage62(R,r,b){
  for(let q of R.raiders)if(q.alive&&(q.tb===b||isWallT(b.type)))q.tx=undefined;
  let k=prod116(b.type);
  if(k&&RES[k]){
- accrue(b,now());let v=Math.floor((b.stored||0)*.5);
+ accrue(b,now());let v=exposed119(b);
  if(v){o.bl[b.id]=v;o.blk[k]=(o.blk[k]||0)+v;o.lost[k]=(o.lost[k]||0)+v}
  }
  if(b.type==="armazem")for(let k of Object.keys(RES)){
@@ -19221,7 +19221,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "118";
+const BUILD_ID = "120";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -19748,7 +19748,7 @@ api69 = async function (op, id) {
 // v79 + v80
 function award80(m,first){
  if(m.tower||m.arena||m.duel)return {rew:m.r,xp:m.xp};
- const rew={},factor=(2.5-.35*stage57(CUR))*evMult("battle");
+ const rew={},factor=(2.5-.35*stage57(island117(m)))*evMult("battle");
  for(const [k,n] of Object.entries(m.r)){
   if(k==="gems"){if(first)rew[k]=n;continue}
   rew[k]=Math.round(n*factor*(first?1:.25))
@@ -19760,7 +19760,7 @@ function brief80(m,mine,foe){
  const L=ALLM.find(l=>l.some(x=>x.id===m.id)),i=L?.findIndex(x=>x.id===m.id);
  const bonus=first&&(SET_DROP[m.id]||/^[ms](5|10)$/.test(m.id));
  const advice=!mine?"Selecione suas tropas.":mine<foe*.8?"Risco alto · Reforce o exército.":mine<foe*1.15?"Forças próximas · Priorize alvos frágeis.":"Vantagem estimada · Proteja os arqueiros.";
- return '<div class="card">'+(L?'<b>Fase '+(i+1)+'/'+L.length+' · '+L.filter(x=>won(x.id)).length+' vencidas</b><p style="margin:4px 0">'+(first?(i===L.length-1?"Conquista final":"Primeira vitória"):"Repetição · 25% dos recursos")+(bonus?" · Peça aleatória de conjunto":"")+'</p>':'')+'<div class="cost">'+costHtml(rew,false)+'<span>'+icon("star")+' '+xp+' XP</span></div><div class="muted">'+advice+'</div></div>'
+ return '<div class="card">'+(L?'<b>Fase '+(i+1)+'/'+L.length+' · '+L.filter(x=>won(x.id)).length+' vencidas</b><p style="margin:4px 0">'+(first?(i===L.length-1?"Conquista final":"Primeira vitória"):"Repetição · 25% dos recursos")+(bonus?" · Peça aleatória de conjunto":"")+'</p>':'')+'<div class="cost">'+L&&island117(m)!==CUR?loot117(island117(m),rew):costHtml(rew,false)+'<span>'+icon("star")+' '+xp+' XP</span></div><div class="muted">'+advice+'</div></div>'
 }
 function role80(h){
  const s=HEROES[h].st;
@@ -21317,37 +21317,37 @@ function prepareMission102(m,bid,boss,mine,foe) {
   };
   const adversary = (id,caption) => `<span class="rivalM102">${cropImg("bt2:x:1:" + id, unitSpr("x",1,0,id,1.2).cv,48)}<b>${caption}</b></span>`;
   const reason = S.energy < 2 ? "Energia insuficiente" : !total ? (available.length ? "Selecione uma tropa" : "Treine tropas no Quartel") : "";
-  return `<section class="mission102">
+  const council=(story||m.tower)&&!tutForced();return `<section class="mission102 ${council?"council120":""}">
     ${lesson55(m.tower?"tower":m.arena?"arena":CUR!=="home"?"island":"camp")}
     <div class="forcesM102">
       <section>
-        <h3>Sua formação ${powerLabel(mine)}</h3>
+        <h3>Seu poder ${powerLabel(mine)}</h3>
         <div class="lineM102">${selected.map(k=>troop(k,false)).join("") || "Sem tropas"}</div>
         ${S.party.length ? `<strong>${S.party.map(h=>shortName(h)).join(" · ")}</strong>` : ""}
       </section>
       <section>
-        <h3>Inimigo ${powerLabel(foe)}</h3>
+        <h3>Rival ${powerLabel(foe)}</h3>
         <div class="lineM102">${enemies.map(k=>troop(k,true)).join("")}
           ${boss ? adversary(bid,"Chefe · "+boss.n) : ""}
           ${(m.heroes || []).map(h=>adversary(h.id,h.name+" · Nv. "+h.lvl)).join("")}
         </div>
       </section>
-    </div>${story&&(!S.party.length||mine<foe||S.flags.loss118?.id===m.id)?`<p class="tip118"><b>Jasmine</b> · ${advice118(m,sendSel)}</p>`:""}
+    </div>${council?compare120(m,mine,foe):story&&(!S.party.length||mine<foe||S.flags.loss118?.id===m.id)?`<p class="tip118"><b>Jasmine</b> · ${advice118(m,sendSel)}</p>`:""}
     <div class="marchM102">
       <span>${reason ? `<b class="warn">${reason}</b>` : `<b>${total} ${total===1?"soldado":"soldados"}</b>`}
         <small>Energia disponível ${S.energy}</small></span>
       <button class="btn" aria-label="Atacar por 2 de energia" ${S.energy >= 2 && sum(sendSel) > 0 ? "" : "disabled"} onclick="startBattle('${m.id}')">Atacar ${icon("energy")} 2</button>
     </div>
-    <details data-open102="battle-${m.id}">
-      <summary>${story ? "História e regras" : "Detalhes e regras"}${story ? `<span>Recorde ${stars}</span>` : ""}</summary>
-      <p class="story">${pf(m.s)}</p>
-      ${faction50(m) || (m.race ? `<p>Raça · <b>${RACES[m.race].n}</b></p>` : "")}
-      ${enemies.length ? `<p><b>Tropas inimigas</b> · ${enemies.map(k=>foeName50(m,k)+" × "+m.e[k]).join(", ")}</p>` : ""}
-      <p>As unidades mais rápidas agem primeiro. No seu turno, toque em Atacar e escolha o alvo. As tropas sobreviventes voltam para a vila.</p>
-      ${story ? `<p><b>Estrelas</b> · Uma pela vitória, outra por manter pelo menos 70% do grupo vivo e outra por vencer em até 8 rodadas.</p>
-        <p>↑ Vantagem · ↓ Desvantagem · ≈ Dano estimado · ✦ Especial pronto no próximo turno</p>` : ""}
-    </details>
-    <div class="lootM102"><h3>Recompensas</h3>${brief80(m,mine,foe)}</div>
+${council?`<details class="pick120" data-open102="pick-${m.id}"><summary>Editar tropas e heróis <span>${selected.length}/6 · ${S.party.length}/2</span></summary>`:""}
+
+
+
+
+
+
+
+
+
     <div class="toolsM102">
       <h3>Tropas <small>${selected.length}/6 tipos</small></h3>
       <button class="btn sm alt" onclick="selAll(true)">Formação rápida</button>
@@ -21364,7 +21364,17 @@ function prepareMission102(m,bid,boss,mine,foe) {
     ${heroes.length ? `<div class="heroesM102">${heroes.map(h=>`<button class="btn sm ${S.party.includes(h)?"green":"alt"}" aria-pressed="${S.party.includes(h)}" onclick="toggleParty('${h}')">
       ${unitThumb("x",h)}<span>${S.party.includes(h)?"✓ ":""}${shortName(h)} · Nv. ${S.heroes[h].lvl}<small>${role80(h)}</small></span>
       </button>`).join("")}</div>` : `<p>${Object.keys(S.heroes).length ? "Nenhum herói disponível para esta batalha." : recruitHint102()}</p>`}
-  </section>`;
+${council?"</details>":""}    <details data-open102="battle-${m.id}">
+      <summary>${story ? "História e regras" : "Detalhes e regras"}${story ? `<span>Recorde ${stars}</span>` : ""}</summary>
+      <p class="story">${pf(m.s)}</p>
+      ${faction50(m) || (m.race ? `<p>Raça · <b>${RACES[m.race].n}</b></p>` : "")}
+      ${enemies.length ? `<p><b>Tropas inimigas</b> · ${enemies.map(k=>foeName50(m,k)+" × "+m.e[k]).join(", ")}</p>` : ""}
+      <p>As unidades mais rápidas agem primeiro. No seu turno, toque em Atacar e escolha o alvo. As tropas sobreviventes voltam para a vila.</p>
+      ${story ? `<p><b>Estrelas</b> · Uma pela vitória, outra por manter pelo menos 70% do grupo vivo e outra por vencer em até 8 rodadas.</p>
+        <p>↑ Vantagem · ↓ Desvantagem · ≈ Dano estimado · ✦ Especial pronto no próximo turno</p>` : ""}
+    </details>
+    <div class="lootM102"><h3>Recompensas</h3>${brief80(m,mine,foe)}</div>
+ </section>`;
 }
 {const sheet=document.createElement("style");sheet.id="campanha102";sheet.textContent="\n#modal #mbody .mission102{container-type:inline-size;font-variant-numeric:tabular-nums;color:var(--ink102);overflow-wrap:anywhere}\n#modal #mbody .mission102 h3{font:bold 18px/1.2 Georgia,serif;margin:10px 0 6px;color:var(--teal102)}\n#modal #mbody .mission102 small{display:block;font:500 13px/1.3 \"Segoe UI\",system-ui,sans-serif;color:var(--muted102)}\n#modal #mbody .mission102 h3 small{display:inline;margin-left:3px}\n#modal #mbody .mission102 p{font:15px/1.38 \"Segoe UI\",system-ui,sans-serif;margin:5px 0 8px}\n#modal #mbody .mission102 .story{font:17px/1.35 Georgia,serif;color:#49382b}\n#modal #mbody .mission102 img{image-rendering:pixelated}\n#modal #mbody .forcesM102{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#modal #mbody .forcesM102 section{padding:8px 10px;background:#e3ead2;border-radius:7px;box-shadow:inset 0 3px #56806b;color:#245343;font-size:14px}\n#modal #mbody .forcesM102 section+section{background:#fae4bd;box-shadow:inset 0 3px #c07d31;color:#794116}\n#modal #mbody .mission102 .forcesM102 h3{display:flex;align-items:center;justify-content:space-between;gap:2px 5px;flex-wrap:wrap;margin:2px 0 5px;color:inherit}\n#modal #mbody .forcesM102 h3 span{display:inline-flex;align-items:center;gap:3px;font:700 16px/1.2 \"Segoe UI\",system-ui,sans-serif}\n#modal #mbody .forcesM102 h3 img,#modal #mbody .marchM102 button img{width:19px;height:19px}\n#modal #mbody .lineM102,#modal #mbody .unitM102,#modal #mbody .rivalM102{display:flex;gap:3px;align-items:center}\n#modal #mbody .lineM102{flex-wrap:wrap;gap:4px 10px}\n#modal #mbody .lineM102 img,#modal #mbody .groupM102 img,#modal #mbody .heroesM102 img{width:36px!important;height:36px!important;object-fit:contain;flex:none}\n#modal #mbody .rivalM102{font-size:13px}\n#modal #mbody .marchM102{position:sticky;top:-12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 2px;background:#f8eac9;box-shadow:0 1px #ccaf7d}\n#modal #mbody .marchM102>span{line-height:1.2}\nhtml body #modal #mbody .mission102 .marchM102>button.btn{display:flex;align-items:center;justify-content:center;gap:5px;width:clamp(118px,42%,212px);flex:none;min-height:44px}\n#modal #mbody .mission102 details{border-bottom:1px solid #ccaf7d99}\n#modal #mbody .mission102 summary{cursor:pointer;font:700 14px/1.3 \"Segoe UI\",system-ui,sans-serif;color:var(--teal102);padding:11px 0;min-height:40px}\n#modal #mbody .mission102 summary span{float:right;color:#814706}\n#modal #mbody .mission102 .muted{font:14px/1.35 \"Segoe UI\",system-ui,sans-serif;color:var(--muted102)}\n#modal #mbody .lootM102{margin:8px 0;padding:9px 10px;border-radius:7px;background:#fffaedc9}\n#modal #mbody .mission102 .lootM102 h3{margin:0 0 4px}\nhtml body #modal #mbody .mission102 .lootM102 .card{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important;font-size:14px}\n#modal #mbody .lootM102 .card>b,#modal #mbody .lootM102 .card>p{display:inline;font-size:14px;margin-right:7px}\n#modal #mbody .mission102 .lootM102 .cost{margin:4px 0;font:600 15px/1.3 \"Segoe UI\",system-ui,sans-serif}\n#modal #mbody .toolsM102{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px}\n#modal #mbody .mission102 .toolsM102 h3{margin:0 auto 0 0}\n#modal #mbody .rosterM102,#modal #mbody .heroesM102{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:6px}\n#modal #mbody .groupM102{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:center;padding:6px;background:#fffaedbb;border-radius:6px;font-size:14px}\n#modal #mbody .groupM102.sentM102{box-shadow:inset 3px 0 #5d8267}\n#modal #mbody .groupM102 .step b{font:700 16px/1.25 \"Segoe UI\",system-ui,sans-serif;min-width:2em}\nhtml body #modal #mbody .mission102 .groupM102 .step button.btn.sm{min-width:40px;font-size:19px!important;padding:4px}\n#modal #mbody .heroesM102{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}\nhtml body #modal #mbody .mission102 .heroesM102 .btn.sm{display:flex;align-items:center;gap:7px;text-align:left;padding:6px}\n#modal #mbody .mission102 .heroesM102 .green small{color:inherit}\n@container(max-width:450px){\n  #modal #mbody .mission102 .forcesM102 section{padding:7px}\n  #modal #mbody .mission102 .forcesM102 h3{font-size:16px;flex-direction:column;align-items:start}\n  #modal #mbody .lineM102{gap:3px 6px}\n  #modal #mbody .lineM102 img{width:29px!important;height:29px!important}\n  #modal #mbody .mission102 .toolsM102 h3{width:100%}\n  #modal #mbody .toolsM102 .btn{flex:1 0 auto}\n}\n@container(max-width:300px){\n  #modal #mbody .groupM102 img{width:26px!important;height:30px!important}\n  #modal #mbody .mission102 summary{font-size:13px}\n}\n@media(orientation:landscape) and (max-height:480px){\n  #modal #mbody .mission102 .forcesM102 section{padding:5px 8px}\n  #modal #mbody .lineM102 img{width:28px!important;height:28px!important}\n  #modal #mbody .marchM102{padding-block:4px}\n}\n";document.head.appendChild(sheet)}
 
@@ -22278,8 +22288,8 @@ const cache110=[
 function route110(){
  const a=DG.run53
  const list=[["Galeria","Enfrente o Vigia entre armadilhas.","+35% de ouro, madeira e pedra","tower"],["Pátio aberto","Resista às ondas e atravesse oito armadilhas.","+50% de XP para o herdeiro e os heróis","army62"],["Câmara secreta","Procure três baús antes da sala final. Cada tesouro tem um preço.","Cura e até +55% de recursos básicos","chest"]]
- dgPanel('<h3>Além dos três selos</h3><p>Escolha um caminho. Vença para receber os bônus. A chance de equipamento cai ao repetir.</p>',list.map(([name,risk,prize,key],i)=>[
-  icon(key)+'<b>'+name+'</b><span>'+risk+'</span><em>'+prize+oddsText116(DG.cfg,i)+'</em>',()=>{
+ dgPanel(heading120(DG.cfg),list.map(([name],i)=>[
+  routeCard120(DG.cfg,i),()=>{
    if(!DG.on||DG.run53!==a||a.path110||DG.ri)return
    a.path110=name;a.route54=i===1?"pátio":i===0?"galeria":"cofre";a.secret=a.visited54=i===2
    a.cash=0;a.rush=false
@@ -24614,11 +24624,11 @@ function sigil111(c,o,u){
  c.restore()
 }
 function formation111(d,n,team,pay){
- const row=(h,i)=>`<div>${h?`<img src="${photo107(h)}" alt="">${name107(h)}`:`<strong>＋</strong>Aliado ${i}`}</div>`
+ const row=(h,i)=>`<div>${h?`<img src="${photo107(h)}" alt="">${name107(h)}${h==="heir"?"":`<small style="display:block;color:#ffdf99;font:600 12px system-ui">${role80(h)}</small>`}`:`<strong>＋</strong>Aliado ${i}`}</div>`
  return `<section class="team111"><div class="front111">${["heir",team[0],team[1]].map(row).join("")}</div>
- <div class="act111"><b>Aliados · ${team.length}/2</b><button class="btn green sm" onclick="begin72()">Entrar no nível ${n} ›</button></div>
- <div class="pool111">${Object.keys(S.heroes).filter(h=>HEROES[h]&&S.heroes[h]).map(h=>`<button type="button" aria-pressed="${team.includes(h)}" value="${h}" onclick="select72(this.value)" ${heroBusy(h)?"disabled":""}><img src="${photo107(h)}" alt=""><span><b>${shortName(h)}</b><small>${heroBusy(h)?"Em missão":"Nv. "+S.heroes[h].lvl+" · "+role80(h)}</small></span><em>${team.includes(h)?"✓":"+"}</em></button>`).join("")}</div>
- <details><summary>${n%5?"Perigos e recompensas":"Chefe · "+chief57(d,n)}</summary>${intel89(d,n)}<div>${pay}</div><p>O losango marca elites. Desvie da linha de tiro e contra-ataque em até 1,5 s.</p></details></section>`
+ <div class="act111"><button class="pickTeam120" onclick="suggest120()">${icon("army62")} Sugerir dupla</button><button class="btn green sm" onclick="begin72()">Entrar no nível ${n} ›</button></div>
+ <details data-open102="party-${d.id}"><summary>Escolher aliados · ${team.length}/2</summary><div class="pool111">${Object.keys(S.heroes).filter(h=>HEROES[h]&&S.heroes[h]).map(h=>`<button type="button" aria-pressed="${team.includes(h)}" value="${h}" onclick="select72(this.value)" ${heroBusy(h)?"disabled":""}><img src="${photo107(h)}" alt=""><span><b>${shortName(h)}</b><small>${heroBusy(h)?"Em missão":"Nv. "+S.heroes[h].lvl+" · "+role80(h)}</small></span><em>${team.includes(h)?"✓":"+"}</em></button>`).join("")}</div></details>${scout120(d,n)}
+ <details data-open102="intel-${d.id}"><summary>${n%5?"Perigos e recompensas":"Chefe · "+chief57(d,n)}</summary>${intel89(d,n)}<div>${pay}</div><p>O losango marca elites. Desvie da linha de tiro e contra-ataque em até 1,5 s.</p></details></section>`
 }
 {
 const s=document.createElement('style')
@@ -25726,6 +25736,296 @@ ink118.textContent=`
 `
 document.head.append(ink118)
 
+
+// v119. As tabelas usam o nível da vila beneficiada, inclusive nas obras remotas.
+function price119(t,l,v){
+ const p=stage57(v)
+ if(t==="castelo"){
+  if(v==="home")return [.74,.74,.74,.76,.78,.81,.83,.85,.87,.89,.91][l]??.9
+  return .72+.17*p+.018*Math.max(0,region119(v)-1)
+ }
+ return .74+.17*p+(l>=6?.03:0)
+}
+function region119(v){return ["home","mares","gelo","lava","sombra"].indexOf(v)}
+function clock119(t,l,v){
+ if(t!=="castelo"||v===CUR)return timeBase57(t,l)
+ const entry=(v==="home"?CASTLE_UP:ISLES[v].up)[l]
+ return Math.round((entry?.t||60)*(1-.08*rsc("engenharia"))*hutMult())*1000
+}
+function duration119(t,l,v){
+ const p=stage57(v)
+ if(t==="castelo")return .6+.74*p**1.32
+ if(t==="cabana")return .86+.24*p
+ return .6+.65*p**1.22
+}
+function supply119(r,l,v){
+ if(BASE4.includes(r)){
+  const boost={ouro:.016,madeira:.029,pedra:.03,comida:0}
+  return 1+Math.max(0,l-3)*boost[r]+(v!=="home"&&r==="pedra"?.035:0)
+ }
+ return r!=="perolas"&&l>5?1+(l-5)*.018:1
+}
+// A reserva cresce sem dar o mesmo multiplicador à velocidade de produção.
+function capacity119(b,v){
+ const k=prod116(b.type,v),n=Math.max(0,Math.min(10,b.lvl||0))
+ if(!k||!n)return 0
+ const minutes=BASE4.includes(k)?[0,100,135,170,210,250,285,320,350,380,410][n]:k==="perolas"?75+9*n:100+18*n
+ return Math.ceil(taxa116(b.type,v)*n*minutes)
+}
+// O primeiro balão e o teto exposto ao saque não acompanham a nova reserva.
+function previous119(b){return Math.ceil(taxa116(b.type,CUR)*b.lvl*(36+6*(b.lvl-1)))}
+function first119(b){return Math.max(3,previous119(b)*.1)}
+function exposed119(b){return Math.floor(Math.min(Math.max(0,b.stored||0),previous119(b))*.5)}
+function required119(k){
+ const max=limitOf(k)
+ if(!max||mapLvl()<=5)return max
+ const old=limTab(k)[4]||Math.min(max,1)
+ // Crescimento gradual das moradias e da infraestrutura, com espaço para personalização.
+ const n=mapLvl()-5,add={casa:n,serraria:Math.ceil(n/2),pedreira:Math.ceil(n/2),fazenda:Math.floor(n/2),torre:Math.floor((n+1)/2),armazem:Math.ceil(n/3),portao:Math.floor(n/3),muralha:n*4}
+ return Math.min(max,old+(add[k]||0))
+}
+function time119(min){
+ if(!Number.isFinite(min))return "—"
+ const n=Math.max(1,Math.ceil(min))
+ return n>=60?Math.floor(n/60)+"h"+(n%60?" "+n%60+"min":""):n+"min"
+}
+function reserve119(b){
+ const c=capOfBuilding(b),rate=rateOf(b),amount=Math.floor(b.stored||0)
+ return "Reserva "+amount+"/"+c+" · "+(amount>=c?"cheia":rate?"cheia em ≈ "+time119((c-amount)/rate):"em pausa")
+}
+function budget119(){
+ const resources={}
+ for(const b of S.blds){
+  const k=prod116(b.type)
+  if(!k||!b.lvl||b.until||isBroken(b))continue
+  const r=resources[k]??={rate:0,stored:0,cap:0}
+  r.rate+=rateOf(b);r.stored+=Math.floor(b.stored||0);r.cap+=capOfBuilding(b)
+ }
+ return resources
+}
+function source119(k){
+ const type=Object.keys(B).find(t=>prod116(t)===k&&limTab(t).some(x=>x>0))
+ if(type){
+  const x=REGB[type]
+  if(x&&repLv(PEOPLE_OF[CUR])<x.rep)return B[type].n+" · alcance "+REP_NM[x.rep]+" em Povos"
+  return B[type].n
+ }
+ return ISLE_NM(ISLE_IDS.find(v=>REG[v]?.includes(k))||CUR)
+}
+function ledger119(b){
+ const next=b.lvl<10?costOf("castelo",b.lvl+1):{},stats=budget119(),limit=capRes()
+ const keys=[...new Set([...BASE4,...Object.keys(next),...Object.keys(stats)])]
+ const rows=keys.map(k=>{
+  const r=stats[k]||{rate:0,stored:0,cap:0},have=isMat(k)?matOf(k):(S.res[k]||0),short=Math.max(0,Math.ceil((next[k]||0)-have)),room=BASE4.includes(k)?Math.max(0,limit-have):Infinity
+  const left=Math.max(0,short-Math.min(room,r.stored))
+  const message=short>0?next[k]>limit&&BASE4.includes(k)?"Evolua o Armazém":!left?"Pronto para coletar":!r.rate?source119(k):short>r.cap?"Colete em etapas":"≈ "+time119(left/r.rate):next[k]?"Disponível":""
+  return `<div class="line119"><span>${icon(k)} ${resName62(k)}<small>${r.rate?Number(r.rate.toFixed(1)).toLocaleString('pt-BR')+"/min · "+fmt(r.stored)+" para coletar":"Sem produção local"}</small></span><span>${short?"Faltam "+fmt(short):next[k]?"✓ "+fmt(next[k]):fmt(have)}<small>${message}</small></span></div>`
+ }).join("")
+ return `<details data-open102="ledger119" class="ledger119"><summary>${icon("chest")} ${b.lvl<10?"Recursos para o nível "+(b.lvl+1):"Produção da vila"}</summary>${rows}<small>Estimativa com a produção atual. Colete para transferir as reservas ao armazém.</small></details>`
+}
+
+
+// v120 · Não lança tropas, concede recursos ou cobra energia na prévia.
+function region120(m){return m.tower?"tower":island117(m)}
+function remember120(m,sent){
+ if(!campaign88(m)&&!m.tower)return
+ const book=S.form120??={}
+ book[region120(m)]={heroes:S.party.slice(0,2),troops:Object.fromEntries(Object.entries(sent).filter(([k,v])=>v>0))}
+}
+function grade120(troops,heroes){
+ return power(troops,partyMods(heroes))+heroes.reduce((s,h)=>{const st=heroStats(h);return s+st.atk+Math.round(st.hp/3)},0)
+}
+function match120(troops,free){
+ if(free.length<=2)return free
+ let best=[],score=-1
+ const bonuses={},weights={}
+ for(const h of free){
+  bonuses[h]=heroMods(h)
+  const t=heroStats(h);weights[h]=t.atk+Math.round(t.hp/3)
+ }
+ // Bônus de HP se multiplicam e de ataque se somam, como em partyMods.
+ const active=Object.fromEntries(Object.entries(troops).filter(([k,v])=>v>0))
+ for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++){
+  const x=free[i],y=free[j],a=bonuses[x],b=bonuses[y],atk={}
+  for(const k in active)atk[k]=(a.atk[k]||0)+(b.atk[k]||0)
+  const val=weights[x]+weights[y]+power(active,{atk,hp:a.hp*b.hp})
+  if(val>score){score=val;best=[x,y]}
+ }
+ return best
+}
+function plans120(m){
+ const prev=S.form120?.[region120(m)],free=Object.keys(S.heroes).filter(h=>HEROES[h]&&S.heroes[h]&&!heroBusy(h))
+ const available=order50().filter(k=>ready50(k)&&S.army[k]>0),next=pick50(false)
+ const weight=k=>(U[k].atk+U[k].hp/3)*ulvM(k)*S.army[k]*(1+.5*(m.e[U[k].beats]||0)/Math.max(1,sum(m.e)))
+ const keys=available.sort((a,b)=>weight(b)-weight(a)).slice(0,6)
+ if(!keys.some(k=>!U[k].ranged)&&available.some(k=>!U[k].ranged))keys[keys.length-1]=available.find(k=>!U[k].ranged)
+ for(const k of keys)next[k]=S.army[k]
+ const form=(troops,heroes,short=0,absent=0)=>({troops,heroes,power:grade120(troops,heroes),short,absent})
+ const options={smart:form(next,match120(next,free))}
+ if(prev?.troops&&Array.isArray(prev.heroes)){
+  const saved=pick50(false),heroes=free.filter(h=>prev.heroes.includes(h)).sort((a,b)=>prev.heroes.indexOf(a)-prev.heroes.indexOf(b)).slice(0,2)
+  let deficit=0,n=0
+  for(const k in saved){
+   const want=Math.max(0,Math.floor(+prev.troops[k]||0))
+   saved[k]=ready50(k)&&n<6?Math.min(want,S.army[k]||0):0
+   if(saved[k])n++
+   deficit+=want-saved[k]
+  }
+  options.last=form(saved,heroes,deficit,prev.heroes.length-heroes.length)
+ }
+ return options
+}
+function choose120(mId,key){
+ if(BT||!sendSel||!["smart","last"].includes(key))return
+ const m=getMission(mId),p=m&&plans120(m)[key]
+ if(!p)return
+ sendSel=p.troops;S.party=p.heroes;changed();renderUI()
+ if(p.short||p.absent)toast("Apenas os disponíveis entraram na formação.")
+}
+function diagnose120(m,lost){
+ const live=alive(1),chief=live.find(u=>u.kind==="hero"),main=BT.units.filter(u=>u.side===1).sort((a,b)=>(b.out88||0)-(a.out88||0))[0]
+ return {id:m.id,round:BT.round,remaining:live.reduce((s,u)=>s+cnt(u),0),chief:chief?Math.ceil(100*chief.hp/chief.hpMax):0,threat:main?.type,damage:Math.round(main?.out88||0),sent:sum(BT.sent),lost:sum(lost)}
+}
+function tactics120(m,sent,mine,foe,result=false){
+ const loss=S.flags.loss118?.id===m.id?S.flags.loss118:null,main=loss?.threat
+ const type=main&&U[main]?main:Object.keys(m.e).sort((a,b)=>m.e[b]-m.e[a])[0]
+ const counters=Object.keys(U).filter(k=>ready50(k)&&U[k].beats===type&&U[k].q<=quartelLvl())
+ const k=counters.find(k=>sent[k])||counters.find(k=>S.army[k])||counters[0]
+ const detail=loss?.remaining?("Rodada "+loss.round+" · "+(loss.chief?"chefe com "+loss.chief+"% de vida":loss.remaining+(loss.remaining===1?" oponente de pé":" oponentes de pé"))+". "):""
+ const hint=()=>{
+  if(result&&loss?.damage&&main==="x")return "O chefe causou "+loss.damage+" de dano. Proteja a linha de frente e concentre fogo nele."
+  if(result&&loss?.damage&&U[main]&&k)return foeName50(m,main)+" causou "+loss.damage+" de dano. Use "+U[k].n+" contra essa tropa (+50%)."
+  if(!sum(sent))return advice118(m,sent)
+  if(!Object.keys(sent).some(t=>sent[t]&&!U[t].ranged))return "Inclua uma tropa corpo a corpo para conter o avanço inimigo."
+  if(!S.party.length&&available107().length)return "Escolha até dois heróis livres. A sugestão já considera os bônus de cada dupla."
+  if(m.id==="m8"&&sum(sent)<40)return armyCap()<40?"Evolua o Quartel para reunir 40 soldados na fase 8.":"Tente a fase 8 com 40 soldados e dois heróis. O poder é uma estimativa."
+  if(k)return (sent[k]?"Use ":"Leve ")+U[k].n+" contra "+foeName50(m,type)+" para causar 50% mais dano."
+  return advice118(m,sent)
+ }
+ return detail+hint()
+}
+function compare120(m,mine,foe){
+ const options=plans120(m)
+ const option=(label,p,key)=>{
+  if(!p)return '<span class="vacant120">Última<br>Após lutar</span>'
+  const same=Object.keys(U).every(k=>+p.troops[k]===(sendSel[k]||0))&&p.heroes.join()===S.party.join()
+  const delta=p.power-mine,tip=p.short||p.absent?"Faltam "+[p.short?p.short+" tropa(s)":"",p.absent?p.absent+" herói(s)":""].filter(Boolean).join(" e "):p.heroes.length?sum(p.troops)+" · "+p.heroes.map(shortName).join(" + "):sum(p.troops)+" soldados"
+  return `<button type="button" onclick="choose120('${m.id}','${key}')" aria-pressed="${same}" ${sum(p.troops)?"":"disabled"}><span>${same?"✓ ":""}${label} <b>${p.power}</b>${delta?` <i>(${delta>0?"+":""}${delta})</i>`:""}</span><small>${tip}</small></button>`
+ }
+ return `<div class="plans120" role="group" aria-label="Comparar formações pelo poder estimado">${option("Última",options.last,"last")}${option("Sugestão",options.smart,"smart")}</div><p class="tip118"><b>Jasmine</b> · ${tactics120(m,sendSel,mine,foe)}</p>`
+}
+const style120=document.createElement("style")
+style120.textContent=`
+#mbody .ledger119{padding:6px 0;color:#49321a;border-block:1px solid #a983494a}
+#mbody .ledger119 summary,#mbody .team111 summary{cursor:pointer;min-height:35px;line-height:1.35;font-weight:800;padding:7px 0;color:#155461}
+#mbody .ledger119 .line119{display:flex;align-items:center;justify-content:space-between;gap:8px;font:bold 14px/1.3 system-ui;padding:6px 2px;border-bottom:1px solid #965b2226}
+#mbody .ledger119 .line119>span:last-child{text-align:right;color:#8c440e}
+#mbody .ledger119 small,#mbody .plans120 small{font:600 12px/1.28 system-ui;display:block;color:#614d3d}
+#mbody .plans120{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-block:5px}
+#mbody .plans120>* ,#mbody .pickTeam120{cursor:pointer;box-sizing:border-box;display:grid;place-content:center;text-align:center;min-width:0;min-height:44px;border-radius:8px;border:1px solid #c39958;background:linear-gradient(#fff8dc,#f7da93);color:#523014;font:bold 14px/1.28 system-ui;padding:4px;box-shadow:0 2px #a26e35}
+#mbody .plans120 .vacant120{font-size:12px;font-weight:600;background:#ead8af55;box-shadow:none;border:1px dashed #bb9965;cursor:default}
+#mbody .plans120 [aria-pressed=true]{background:#d4ecda;color:#17473e;border-color:#539277;box-shadow:0 2px #276851}
+#mbody .plans120 i{font:700 12px system-ui;color:#894409}
+#mbody .plans120 button:disabled{opacity:.72}
+#mbody .plans120 button:active,#mbody .pickTeam120:active{transform:translateY(2px);box-shadow:none}
+#mbody .pickTeam120{display:flex;align-items:center;gap:4px;font-size:13px;min-height:38px}
+#mbody .match120{color:#285c47;font-weight:700}
+#mbody .pick120 summary,#mbody .team111 summary{font:800 14px/1.35 system-ui;min-height:38px;box-sizing:border-box}
+#mbody .council120 .tip118{margin:6px 0 3px;font:600 13px/1.3 system-ui}
+#mbody .council120 .marchM102{margin:3px 0}
+#mbody :is(.council120,.team111,.ledger119) details:not([open])>:not(summary),#mbody details.ledger119:not([open])>:not(summary){display:none!important}
+@media(min-width:700px){
+ #mbody .army102{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+ #mbody .army102>:not(.troopQ102),#mbody .army102 .troopQ102:has(.moreQ102:not([hidden])){grid-column:1/-1}
+ html body #modal #mbody .army102 .troopQ102{margin:0;min-width:0;grid-template-columns:48px minmax(0,1fr);gap:5px}
+ html body #modal #mbody .army102 .actionsQ102{grid-column:1/-1;flex-wrap:wrap}
+ html body #modal #mbody .army102 .actionsQ102 .btn{flex:1 1 auto;white-space:nowrap!important}
+ html body #modal #mbody .army102 .troopQ102 h3{font-size:16px}
+ html body #modal #mbody .army102 .troopQ102 .cost{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #mbody .council120 .forcesM102 section{padding-block:3px}
+ #mbody .council120 .lineM102{gap:2px}
+ #mbody .council120 .lineM102 img{max-height:25px;width:auto}
+ #mbody .plans120>*{padding:2px;min-height:38px}
+ #mbody .plans120{margin:4px 0}
+ #mbody .council120 .marchM102{padding-block:2px}
+}
+`
+document.head.append(style120)
+
+
+// Vistas do mesmo percurso na formação e na escolha real após os selos.
+const paths120=[
+ ["Galeria","galeria","Vigia e armadilhas","+35% de ouro, madeira e pedra"],
+ ["Pátio aberto","pátio","Ondas e oito armadilhas","+50% de XP na vitória"],
+ ["Câmara secreta","cofre","Poção, sentinelas ou guardião","Cura ou até +55% de recursos"]
+]
+function crest120(i){
+ const [night,stone,glow]=[["#221835","#594376","#fe975e"],["#132744","#1c5861","#8decdb"],["#1a163e","#4a3876","#ffd269"]][i]
+ const art=[
+ '<path fill="#121025" d="M28 21v-8h2V7h2V5h8v2h2v6h2v8z"/><path fill="#a6a1c6" d="M30 13V8h2V6h8v2h2v5h-2v5h-3v-5h-2v5h-3v-5z"/><path fill="#433658" d="M30 11h12v3H30zM31 15h3v3h-3zm7 0h3v3h-3z"/><path fill="#ff9c57" d="M31 11h4v2h-4zm6 0h4v2h-4zM35 3h2v5h-2z"/>',
+ '<path fill="#ffe689" d="M32 5h8v2h2v6H30V7h2z"/><path fill="#296271" d="M18 14l8-8 8 8 10-9 10 10v3H18z"/><path fill="#103643" d="M15 17l9-6 8 6 8-5 5 2 5-5 6 8v4H15z"/><path fill="#efe3b6" d="M26 6h1v13h-1zm19 0h1v13h-1z"/><path fill="#ef5b38" d="M27 6h6v2h-2v2h-4zm19 0h6v2h-2v2h-4z"/>',
+ '<path fill="#110e25" d="M26 10h2V8h16v2h2v10H26z"/><path fill="#ffbb49" d="M28 10h16v3H28zm0 4h16v5H28z"/><path fill="#a14231" d="M30 11h12v2H30zm0 4h12v4H30z"/><path fill="#fff6b0" d="M34 13h4v3h-4zm1-10h2v4h-2zm-1 1h4v2h-4zM28 10h16v1H28z"/><path fill="#43e4c5" d="M35 14h2v2h-2z"/>'
+ ][i]
+ return `<svg aria-hidden="true" viewBox="0 0 72 24" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><path fill="${night}" d="M0 0h72v24H0z"/><path fill="${stone}" d="M0 0h18v4h-2v15h10v-2h20v2h10V4h-2V0h18v24H0z"/><path fill="#fff" opacity=".15" d="M1 1h15v2H1zm55 0h15v2H56zM4 5h9v11H4zm55 0h9v11h-9zM20 21h10v1H20zm17 1h9v1h-9z"/><path fill="${glow}" d="M21 8h1v2h2v3h-4v-3h1zm29 0h1v2h1v3h-4v-3h2zM28 2h1v1h-1zm18 2h1v1h-1z"/><path fill="#fef5b2" d="M21 11h2v2h-2zm28 0h2v2h-2z"/><path fill="#794a3d" d="M21 13h2v4h-2zm28 0h2v4h-2z"/>${art}</svg>`
+}
+function routeCard120(c,i){
+ const [title,id,risk,reward]=paths120[i]
+ const pct=n=>odds116(c,id,n)+"%"
+ const odds=i===2?[1,2,3].map(pct).join(" / "):pct(0)
+ return `${crest120(i)}<b>${title}</b><span>${risk}</span><em>${reward}</em>${c.floor55?`<strong>${odds}${i===2?"<small>1, 2 ou 3 baús</small>":""}</strong>`:""}`
+}
+function heading120(c){
+ return `<h3>Além dos três selos</h3><p>Bônus na vitória${c.floor55?" · Chance de equipamento extra"+(c.replay90?" reduzida na repetição":""):""}</p>`
+}
+function scout120(d,n){
+ const c={...d,floor55:n,replay90:n<=count55(d)}
+ return `<div class="preview120"><h4>${n%5===0?chief57(d,n):"Depois dos selos"} · ${c.replay90?"Repetição":"Primeira conquista"}</h4><div class="tri120">${paths120.map((_,i)=>`<div>${routeCard120(c,i)}</div>`).join("")}</div><small>Chance de equipamento extra ao vencer. Na câmara, nenhum baú aberto significa 0%.</small></div>`
+}
+const routes120=document.createElement("style")
+routes120.textContent=`
+#mbody .preview120{margin-block:7px;color:#4a2d25}
+#mbody .preview120 h4{margin:4px 0;font:bold 16px Georgia,serif}
+#mbody .preview120>small{font:600 12px/1.3 system-ui;color:#594433}
+#dgPan[data-paper=routes] .box{box-sizing:border-box;width:min(735px,96vw);max-width:96vw;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
+#dgPan[data-paper=routes] .box>p{font:600 14px/1.3 system-ui;color:#57361b}
+#dgPan[data-paper=routes] .row,#mbody .tri120{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+#dgPan[data-paper=routes] .row button,#mbody .tri120>div{display:flex!important;flex-direction:column;align-items:stretch;justify-content:start;gap:4px;margin:0;padding:0 0 5px;border-radius:8px;background:#ffefbf;text-align:center;overflow:hidden;color:#4a2d25;height:auto;min-width:0;border:1px solid #b38443}
+#dgPan[data-paper=routes] .row button:active{transform:translateY(2px);box-shadow:0 0 0 2px #305660}
+#dgPan[data-paper=routes] .row button:focus-visible{outline:3px solid #01616a;outline-offset:2px}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) svg{display:block;width:100%;height:auto;aspect-ratio:3}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) :is(b,em,span,strong){display:block;font:600 13px/1.22 system-ui;white-space:normal;padding:0 5px}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) b{font:bold 16px/1.18 Georgia,serif}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) em{font-weight:750;color:#1b5845}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) strong{color:#3b2368;margin-top:auto;font-size:14px}
+:is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) strong small{display:block;font:600 12px system-ui;color:#4c334d}
+@media(max-width:570px){
+ #dgPan[data-paper=routes] .row,#mbody .tri120{grid-template-columns:minmax(0,1fr)}
+ #dgPan[data-paper=routes] .row button,#mbody .tri120>div{display:grid!important;grid-template-columns:48px minmax(0,1fr);text-align:left;align-items:center;padding:5px 3px;gap:2px}
+ :is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) svg{width:48px;height:42px;grid-row:1/5;overflow:hidden}
+ :is(#dgPan[data-paper=routes] .row button,#mbody .tri120>div) strong small{display:inline;margin-left:5px}
+}
+@media(max-height:450px) and (min-width:571px){
+ #dgPan[data-paper=routes] .box{padding:18px 14px}
+ #dgPan[data-paper=routes] .box h3{margin-block:0}
+ #dgPan[data-paper=routes] .row button{gap:3px}
+ #dgPan[data-paper=routes] .row button svg,#mbody .tri120>div svg{height:clamp(39px,6vw,63px)}
+}
+`
+document.head.append(routes120)
+
+// Prefira uma linha de frente e um aliado de apoio. Chefes favorecem dano sustentado.
+function duo120(free,n){
+ const stats=free.map(h=>({h,...heroStats(h)}))
+ let best=-1,team=free.slice(0,2)
+ const value=s=>s.hp/3+s.def*3+s.atk*(n%5?1.6:2.15)*(1+s.crit/100)
+ for(let i=0;i<stats.length;i++)for(let j=i+1;j<stats.length;j++){
+  const a=stats[i],b=stats[j],v=(value(a)+value(b))*(a.ranged!==b.ranged?1.15:1)
+  if(v>best){best=v;team=[a.h,b.h]}
+ }
+ return team
+}
 
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
