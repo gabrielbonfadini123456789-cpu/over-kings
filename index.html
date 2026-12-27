@@ -774,14 +774,14 @@ function isleRow(id, mode) {
 }
 function openSail() {   // NAVIO: Aurenhal ↔ Marés ↔ Gelada
   if (!hasShipHere()) return openGate();
-  openModal("Navio Real", () => shipCard(true) + `<p class="travelInfo67" style="margin-top:0">${S.ship?"Aguarde a conclusão das obras para zarpar.":shipLevel()===2?"Escolha o destino do Navio Real.":"Confira os requisitos do próximo destino antes de zarpar."}</p>`
+  openModal("Navio Real", () => lesson55("sail118")+shipCard(true) + `<p class="travelInfo67" style="margin-top:0">${S.ship?"Aguarde a conclusão das obras para zarpar.":shipLevel()===2?"Escolha o destino do Navio Real.":"Confira os requisitos do próximo destino antes de zarpar."}</p>`
     + SHIP_ISLES.map(id => isleRow(id, "ship")).join("")
     + `<div class="card li route67"><div class="pic ithumbw"><img alt="" class="ithumb" src="${panorama63("gelo","gateMini")}"></div><div class="g"><h3>Ilha de Lava e Ilha das Sombras</h3><div class="muted" style="font-size:16px">Nenhum navio atravessa um mar de magma ou a névoa sombria. Só se chega lá pelo <b>Portal Arcano</b> do mago Valdric, na <b>Ilha de Gelo</b>.</div>${!hasPortal() && won("g10") ? isleTasksHtml("lava") : ""}${!hasPortal() && won("g10") && isleTasksOk("lava") && CUR === "gelo" ? `<button class="btn sm green" style="margin-top:4px" onclick="closeModal();valdricOffer()">Falar com o Valdric</button>` : ""}</div>
       ${CUR === "gelo" && hasPortal() ? `<button class="btn sm" onclick="openGate()">Ir ao portal</button>` : ""}</div>`);
 }
 function openGate() {   // PORTAL: Gelada ↔ Lava ↔ Sombria
   if (!hasGateHere()) return openSail();
-  openModal("Portal Arcano", () => `<p class="travelInfo67" style="margin-top:0">O portal do arquimago Valdric liga a <b>Ilha de Gelo</b>, a <b>Ilha de Lava</b> e a <b>Ilha das Sombras</b>. Para voltar a Nova Aurenhal ou à Ilha das Sereias, atravesse até a Ilha de Gelo e pegue o navio.</p>`
+  openModal("Portal Arcano", () => lesson55("gate118")+`<p class="travelInfo67" style="margin-top:0">O portal do arquimago Valdric liga a <b>Ilha de Gelo</b>, a <b>Ilha de Lava</b> e a <b>Ilha das Sombras</b>. Para voltar a Nova Aurenhal ou à Ilha das Sereias, atravesse até a Ilha de Gelo e pegue o navio.</p>`
     + GATE_ISLES.map(id => isleRow(id, "portal")).join(""));
 }/* lojas das ilhas */
 const BAZAR = [
@@ -1077,7 +1077,7 @@ const CHAPTERS = [
   { ch: 1, n: "I · Vale", ic: "castle", list: MISSIONS, story: 1, open: () => true },
   { ch: 2, n: "II · Mar", ic: "ship", list: MISSIONS2, story: 2, open: camp2Open, lock: "Derrote o Senhor dos Corvos (Capítulo I)." },
   { ch: 3, n: "III · Gelo", ic: "snow", list: MISSIONS3, story: 4, open: () => TEST || won("s10"), lock: "Derrote Nerissa na Fortaleza Submersa (Capítulo II)." },
-  { ch: 4, n: "IV · Lava", ic: "flame", list: MISSIONS4, story: 5, open: () => TEST || (won("g10") && castleLvl() >= 6), lock: () => !won("g10") ? "Derrote Varkas no Trono de Gelo (Capítulo III)." : "Navios de casco de ferro: evolua o Castelo para o nível 6." },
+  { ch: 4, n: "IV · Lava", ic: "flame", list: MISSIONS4, story: 5, open: () => TEST || (won("g10") && castleLvl() >= 6), lock: () => !won("g10") ? "Derrote Varkas no Trono de Gelo (Capítulo III)." : "Evolua o Castelo ao nível 6 e procure Valdric na Ilha de Gelo." },
   { ch: 5, n: "V · Sombra", ic: "skull", list: MISSIONS5, story: 6, open: () => TEST || (won("l10") && maxLvl("biblioteca") >= 3), lock: () => !won("l10") ? "Derrote Ignaroth na Cratera (Capítulo IV)." : "Os sábios precisam decifrar o mapa: Biblioteca nível 3." },
 ];
 const chapterOf = id => CHAPTERS.find(c => c.list.some(m => m.id === id));
@@ -1086,7 +1086,7 @@ const STORY = {
   2: { n: "Capítulo II · O Mar das Brumas", t: `Derrotado, Corvin confessou: trocou o <b>Coração de Aurenhal</b> pela frota pirata da <b>Rainha Nerissa</b>, a <b>Bruxa das Marés</b>. Com a joia, ela quer cobrir o mundo com uma névoa eterna e afundar os reinos do continente.<br><br>Prepare os navios, siga as ilhas da <b>Maré Negra</b> e invada a <b>Fortaleza Submersa</b>.` },
   3: { n: "Interlúdio · O Coração Rachado", t: `A névoa se desfaz e Nerissa afunda com a fortaleza. O <b>Coração de Aurenhal</b> volta para casa… mas rachado. Duas lascas foram arrancadas: a <b>Lasca do Inverno</b> voou para o gelo do norte, e a <b>Lasca da Brasa</b> para o fogo do sul.<br><br>À noite, uma voz sussurra nos corredores do castelo: <i>“Obrigado por trazê-la de volta, herdeiro.”</i><br><br>Abra o <b>Capítulo III</b> na Campanha.` },
   4: { n: "Capítulo III · As Terras Geladas", t: `A Lasca do Inverno caiu no reino dos <b>Frígidos</b>, um povo de pele azul que vive no gelo eterno, e dos <b>Yetis</b> das montanhas. <b>Varkas, o Rei dos Gigantes de Gelo</b>, usa o fragmento para congelar o mar.<br><br>Leve casacos, tochas e coragem. Os inimigos daqui são mais resistentes: Yetis aguentam muito dano.` },
-  5: { n: "Capítulo IV · O Coração do Vulcão", t: `Com a Lasca do Inverno de volta, o Coração aponta para o sul: a <b>Ilha de Lava</b>. Lá vivem os <b>Salamandrinos</b>, os <b>Diabretes</b> e os <b>Golems de Magma</b>, todos servindo <b>Ignaroth, o Dragão de Brasa</b>, que dorme sobre a Lasca da Brasa.<br><br>Navios comuns derretem nesse mar: só um <b>Castelo nível 6</b> tem estaleiro para cascos de ferro.` },
+  5: { n: "Capítulo IV · O Coração do Vulcão", t: `Com a Lasca do Inverno de volta, o Coração aponta para o sul: a <b>Ilha de Lava</b>. Lá vivem os <b>Salamandrinos</b>, os <b>Diabretes</b> e os <b>Golems de Magma</b>, todos servindo <b>Ignaroth, o Dragão de Brasa</b>, que dorme sobre a Lasca da Brasa.<br><br>O mar de magma impede a passagem de navios. Com o <b>Castelo nível 6</b>, procure Valdric na Ilha de Gelo para abrir o portal.` },
   6: { n: "Capítulo V · A Ilha das Sombras", t: `Inteiro de novo, o Coração mostra a verdade: Corvin, Nerissa, Varkas e Ignaroth foram todos peões do <b>Rei Sem Rosto</b>, o primeiro rei de Aurenhal, que trocou o próprio rosto pelo poder da joia. Agora ele quer o Coração inteiro para engolir o mundo na escuridão.<br><br>Arrependido, <b>Corvin</b> se oferece para lutar ao seu lado. A <b>Ilha das Sombras</b> surgiu no horizonte, cheia de <b>Esqueletos</b>, <b>Espectros</b> e <b>Umbrários</b>.` },
   7: { n: "Fim · A Aurora de Aurenhal", t: `O Rei Sem Rosto se desfaz em fumaça e, pela primeira vez em trezentos anos, a joia brilha sem nenhuma sombra dentro.<br><br>Os Frígidos mandam gelo para as festas, os Salamandrinos mandam ferreiros, e Corvin planta um jardim onde antes havia uma forca. A <b>Casa Valmont</b> reina em paz.<br><br>Mas a Torre de Desafio ainda não tem fim…` },
 };const QUESTS = [
@@ -1094,7 +1094,7 @@ const STORY = {
   { t: "Abra o baú diário (ao lado do castelo)", go: "chest", c: () => S.flags.chest, r: { ouro: 50 } },
   { t: "Colete recursos tocando no balão sobre um prédio", go: "collect", c: () => S.flags.collected, r: { ouro: 100 } },
   { t: "Construa uma Serraria", go: "build:serraria", c: () => built("serraria") >= 1, r: { ouro: 100, comida: 100 } },
-  { t: "Limpe uma árvore ou rocha do seu território", go: "clear", c: () => Object.keys(S.cleared).length >= 1, r: { ouro: 60, pedra: 60 } },
+  { t: "Limpe uma árvore ou rocha do seu território", go: "clear", c: () => !!S.flags.cleared117, r: { ouro: 60, pedra: 60 } },
   { t: "Construa uma Pedreira", go: "build:pedreira", c: () => built("pedreira") >= 1, r: { pedra: 200, madeira: 100 } },
   { t: "Evolua o Castelo para o nível 2", go: "up:castelo", c: () => castleLvl() >= 2, r: { gems: 5, ouro: 150, pedra: 150, madeira: 150 } },
   { t: "Construa um Quartel", go: "build:quartel", c: () => built("quartel") >= 1, r: { comida: 250, ouro: 150 } },
@@ -1108,7 +1108,7 @@ const STORY = {
   { t: "Construa um Armazém", go: "build:armazem", c: () => built("armazem") >= 1, r: { madeira: 200, pedra: 100 } },
   { t: "Construa um Mercado", go: "build:mercado", c: () => built("mercado") >= 1, r: { ouro: 200 } },
   { t: "Evolua uma Casa para o nível 2", go: "up:casa", c: () => maxLvl("casa") >= 2, r: { ouro: 200, pedra: 150 } },
-  { t: "Vença 4 batalhas diferentes", go: "camp", c: () => Object.keys(S.missions).length >= 4, r: { gems: 10, pedra: 300 } },
+  { t: "Vença 4 batalhas diferentes", go: "camp", c: () => Object.values(S.missions).filter(v=>v>0).length >= 4, r: { gems: 10, pedra: 300 } },
   { t: "Evolua o Castelo para o nível 3", go: "up:castelo", c: () => castleLvl() >= 3, r: { pedra: 400, madeira: 400 } },
   { t: "Treine 5 Cavaleiros", go: "army", c: () => S.trained.cavaleiro >= 5, r: { ouro: 500 } },
   { t: "Leve um herói ao nível 5", go: "camp", c: () => Object.values(S.heroes).some(h => h.lvl >= 5), r: { gems: 10 } },
@@ -1125,12 +1125,12 @@ const STORY = {
   // v16: ilhas do reino
   { t: "Viaje no Navio Real até a Ilha das Sereias", go: "sail", c: () => !!(S.isles && S.isles.mares), r: { gems: 15, madeira: 1000 } },
   { t: "Evolua o Palácio das Sereias para o nível 3", go: "sail", c: () => !!(S.isles && S.isles.mares) && isleLvl("mares") >= 3, r: { gems: 25 } },
-  { t: "Funde uma vila na Ilha de Gelo", go: "sail", c: () => !!(S.isles && S.isles.gelo), r: { gems: 20, pedra: 1500 } },
+  { t: "Chegue à Ilha de Gelo pelo mar", go: "sail", c: () => !!(S.isles && S.isles.gelo), r: { gems: 20, pedra: 1500 } },
   { t: "Evolua a Fortaleza de Gelo para o nível 3", go: "sail", c: () => !!(S.isles && S.isles.gelo) && isleLvl("gelo") >= 3, r: { gems: 30 } },
   // v17: Lava e Sombria
-  { t: "Navegue até a Ilha de Lava", go: "sail", c: () => !!(S.isles && S.isles.lava), r: { gems: 25, pedra: 2500 } },
+  { t: "Atravesse o portal para a Ilha de Lava", go: "sail", c: () => !!(S.isles && S.isles.lava), r: { gems: 25, pedra: 2500 } },
   { t: "Evolua a Cidadela de Basalto para o nível 3", go: "sail", c: () => !!(S.isles && S.isles.lava) && isleLvl("lava") >= 3, r: { gems: 35 } },
-  { t: "Navegue até a Ilha das Sombras", go: "sail", c: () => !!(S.isles && S.isles.sombra), r: { gems: 30, ouro: 4000 } },
+  { t: "Atravesse o portal para a Ilha das Sombras", go: "sail", c: () => !!(S.isles && S.isles.sombra), r: { gems: 30, ouro: 4000 } },
   { t: "Evolua o Castelo do Crepúsculo para o nível 5", go: "sail", c: () => !!(S.isles && S.isles.sombra) && isleLvl("sombra") >= 5, r: { gems: 80 } },
   // v18: castelo real
   { t: "Evolua o Castelo de Nova Aurenhal para o nível 8", go: "up:castelo", c: () => castleLvl() >= 8, r: { gems: 100 } },
@@ -1261,7 +1261,7 @@ function testVillage() {
   s.savedAt = t;
   return s;
 }
-function save(){ S.savedAt=Date.now();persist84();cloudQueue() }
+function save(){ if(settling117||CLOUD.paused)return; S.savedAt=Date.now();persist84();cloudQueue() }
 function load() {
   if (TEST) { try { const source=[SAVE_KEY,SAVE_KEY.replace(/v69$/,"v68"),SAVE_KEY.replace(/v69$/,"v67"),SAVE_KEY.replace(/v69$/,"v66"),SAVE_KEY.replace(/v69$/,"v65"),SAVE_KEY.replace(/v69$/,"v64"),SAVE_KEY.replace(/v69$/,"v63"),SAVE_KEY.replace(/v69$/,"v62"),SAVE_KEY.replace(/v69$/,"v61"),SAVE_KEY.replace(/v69$/,"v60"),SAVE_KEY.replace(/v69$/,"v59"),SAVE_KEY.replace(/v69$/,"v58"),SAVE_KEY.replace(/v69$/,"v57"),SAVE_KEY.replace(/v69$/,"v56"),SAVE_KEY.replace(/v69$/,"v55"),SAVE_KEY.replace(/v69$/,"v54"),SAVE_KEY.replace(/v69$/,"v53"),SAVE_KEY.replace(/v69$/,"v52"),SAVE_KEY.replace(/v69$/,"v51"),SAVE_KEY.replace(/v69$/,"v50")].find(k=>localStorage.getItem(k))||SAVE_KEY;const raw = localStorage.getItem(source); if (localStorage.getItem(source + "_v") !== TEST_V) return testVillage(); if (raw) { const s = migrate(JSON.parse(raw)); if (s) return s; } } catch (e) {} return testVillage(); }
   for (const k of [SAVE_KEY, "overkings_v3", "overkings_v2", "overkings_v1"]) {
@@ -1641,7 +1641,7 @@ function clearDecor(x, y) {
   const c = isRockK(d.kind) ? { ouro: 30 } : { ouro: 20 };
   const g = isRockK(d.kind) ? { pedra: 45 } : { madeira: 35 };
   if (!canPay(c)) return fail("Ouro insuficiente.", "ouro");
-  pay(c); give(g); S.cleared[x + "," + y] = 1; addXp(3);
+  pay(c); give(g); S.cleared[x + "," + y] = 1; S.flags.cleared117=true;addXp(3);
   const p = iso(x + .5, y + .5); floatText(p.x, p.y - 40, "+" + Object.values(g)[0], Object.keys(g)[0]);
   dust(x + .5, y + .5); sfx("chop"); closeModal(); changed();
 }
@@ -1685,13 +1685,13 @@ function repairSave() {
     if (best) { b.x = best.x; b.y = best.y; moved++; }
   }
   S.blds.forEach(b => { const f = fpOf(b.type); for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) if (DECOR.has((b.x + i) + "," + (b.y + j))) S.cleared[(b.x + i) + "," + (b.y + j)] = 1; });   // nada de árvore dentro de prédio
-  while (!tutForced()&&S.quest < QUESTS.length && quests76()[S.quest].c()) { give(quests76()[S.quest].r); S.quest++; quests++; }
+  if(!tutForced()&&!S.fight117)while(S.quest<QUESTS.length){const q=quests76()[S.quest];if(!q?.c())break;rewardQuest118(q);quests++}
   if (moved || quests) { dirtyGround = true; save(); setTimeout(() => villageNotice102(`Vila conferida · ${moved ? (moved===1?"1 construção ajustada":moved+" construções ajustadas") : ""}${moved && quests ? " · " : ""}${quests ? (quests===1?"1 missão reconhecida":quests+" missões reconhecidas") : ""}`, "star"), 1200); }
   return { moved, quests };
 }
-function claimQuest() {
+function claimQuest(expected){if(CLOUD.paused||expected!=null&&expected!==S.quest)return;
   if(wallStop48()){guideTick();return} const q = quests76()[S.quest]; if (!q || !q.c()) return;
-  give(q.r); addXp(20); S.quest++;
+  rewardQuest118(q);
   toast("Missão concluída!", "star"); sfx("build"); changed();
 }
 function recruitHero(id) {
@@ -2055,18 +2055,18 @@ let heroBusy = h => !!(S.exped && S.exped.hero === h) || heroResting(h);
 function startExped(i, hero) {
   if (built("porto") < 1) return fail("Construa um Porto de Pesca.");
   if (S.exped) return fail("Já há uma expedição no mar.");
-  if (!S.heroes[hero]) return;
-  S.exped = { i, hero, end: now() + EXPEDS[i].min * 60000 }; S.party = S.party.filter(h => h !== hero);
+  if(!EXPEDS[i]||!S.heroes[hero]||heroBusy(hero))return fail("Escolha um herói disponível.");
+  S.exped = { i, hero, origin117:CUR, end: now() + EXPEDS[i].min * 60000 }; S.party = S.party.filter(h => h !== hero);
   closeModal(); toast(`${HEROES[hero].n} partiu para ${EXPEDS[i].n}!`, "ship"); sfx("horn"); changed();
 }
 function finishExped() {
-  const e = S.exped, X = EXPEDS[e.i], L = castleLvl();
+  const e=S.exped;if(!e||e.end>now()||!EXPEDS[e.i])return;const X=EXPEDS[e.i],L=castleLvl(),origin=e.origin117||"home";S.exped=null;
   const rew = { ouro: Math.round(110 * X.k * L), madeira: Math.round(80 * X.k * L), pedra: Math.round(70 * X.k * L) };
   if (Math.random() < .18 * X.k) rew.gems = Math.ceil(X.k * 2);
-  give(rew); heroXp(e.hero, Math.round(30 * X.k));
+  grant117(rew,origin); heroXp(e.hero, Math.round(30 * X.k));
   const it = itemsOpen() && Math.random() < .3 * X.k ? makeItem(null, rollRarity(X.k * 9)) : null;
-  S.exped = null; S.flags.exped = (S.flags.exped || 0) + 1; S.lastExped = { hero: e.hero, n: X.n, rew, item: it ? it.id : null };
-  toast(`${shortName(e.hero)} voltou de ${X.n}!${it ? " Trouxe um item!" : ""}`, "ship"); sfx("chest");
+  S.flags.exped = (S.flags.exped || 0) + 1; S.lastExped = { origin117:origin,hero: e.hero, n: X.n, rew, item: it ? it.id : null };
+  toast(`${shortName(e.hero)} voltou · recursos em ${ISLE_NM(origin)}!${it ? " Trouxe um item!" : ""}`, "ship"); sfx("chest");
 }
 const MERCH_EVERY = 25 * 60000, MERCH_STAY = 8 * 60000;
 function makeOffers() {
@@ -2122,7 +2122,7 @@ let focusMark = null;
 function focusOn(gx, gy) { const port=S?.blds?.find(b=>b.type==='doca'&&Math.abs(gx-b.x-1)<1.1&&Math.abs(gy-b.y-1)<1.1),p=port?bCenter(port):iso(gx,gy); cam.x = p.x; cam.y = p.y - 30; cam.z = Math.max(cam.z, 1.1); clampCam(); focusMark = { x: gx, y: gy, t: performance.now() }; }
 function goQuest(i) {
   const q = quests76()[i === undefined ? S.quest : i]; if (!q) return;
-  closeModal(); closeCampaign();
+  closeModal(); closeCampaign();if(!tutForced()&&route118(q))return;
   const [k, a] = (q.go || "").split(":");
   if (k === "build") return openBuildMenu(null, a);
   if (k === "up") {
@@ -2187,15 +2187,15 @@ function say(msg) { BT.log = msg; const el = $("btLog"); if (el) el.textContent 
 
 const getMission = id => id === "arena" ? arenaMission() : id === "tower" ? towerMission(S.tower.floor) : missionById(id);
 function startBattle(id) {
-if(!ready55())return need55();
+if(BT||CLOUD.paused)return;if(S.fight117&&resume117())return;if(!ready55())return need55();
 if(tutForced()&&S.quest===battle76()&&id!=="m1")return fail("Conclua a primeira batalha de Aurenhal.");if(!canFight50(id))return fail("Viaje até a ilha e conclua a fase anterior.");
   const m = getMission(id);
   const bid = m.bossId || (BOSSES[id] ? id : null), bst = m.bossSt || BOSSES[bid];
   S.party = S.party.filter(h => S.heroes[h] && !heroBusy(h));
-  const sent = {}; for (const k in U) sent[k] = Math.min(S.army[k], sendSel ? sendSel[k] : S.army[k]);
+  const sent={};for(const k in U){const available=Math.max(0,Math.floor(+S.army[k]||0));sent[k]=sendSel?Math.min(available,Math.max(0,Math.floor(+sendSel[k]||0))):available;}
   if(TRIAL50)S.energy=Math.max(S.energy,2);if (S.energy < 2) return fail("Energia insuficiente.", "energy");
   if (sum(sent) === 0) return fail("Escolha pelo menos uma tropa.");
-  S.energy -= 2; for (const k in U) S.army[k] -= sent[k]; save();
+
   const units = [];
   S.party.forEach(h => units.push(heroUnit(0, h, heroStats(h), HEROES[h].n)));
   units.push(...makeSquads(sent, 0, partyMods(), 6 - S.party.length));
@@ -2205,8 +2205,9 @@ if(tutForced()&&S.quest===battle76()&&id!=="m1")return fail("Conclua a primeira 
   units.forEach((u, i) => { u.id=i;if(regional50[u.type])u.cd=0;if(u.side&&u.kind==="sq"&&foe50(m,u.type)){u.look=foe50(m,u.type);u.name=foeName50(m,u.type)} u.ox = 0; u.oy = 0; u.shake = 0; });
   layoutUnits(units);
   BT = { m, sent, units, round: 0, queue: [], qi: 0, mode: "wait", cur: null, auto: false, fx: [], floats: [], log: "Prepare-se!", over: false, shield: null };if(campaign88(m)){BT.rate88=1;BT.start88=alive(0).reduce((s,u)=>s+cnt(u),0)}
+  BT.ticket117=newVid(); S.energy-=2;for(const k in U) S.army[k]=(S.army[k]||0)-sent[k];checkpoint117(true);
   closeModal(); closeCampaign(); $("battle").classList.remove("hidden");
-  requestAnimationFrame(battleFrame); renderBattleUI(); setTimeout(nextTurn, 700);
+  requestAnimationFrame(battleFrame); renderBattleUI(); const battle117=BT;setTimeout(()=>{if(BT===battle117)nextTurn()},700);
 }
 function buildQueue() { BT.round++; BT.queue = BT.units.filter(u => u.hp > 0).sort((a, b) => b.spd - a.spd || (BT.duel ? 0 : a.side - b.side) || a.id - b.id); BT.qi = 0; }
 async function nextTurn() {
@@ -2214,17 +2215,17 @@ async function nextTurn() {
   if (!alive(0).length || !alive(1).length) return endBattle(alive(1).length === 0);
   if (BT.round >= (BT.duel?25:26) && BT.qi >= BT.queue.length) return endBattle(BT.duel ? duelHpWin() : false);
   if (BT.qi >= BT.queue.length) buildQueue();
-  const u = BT.queue[BT.qi++];
+  const running117=BT;checkpoint117();const u = BT.queue[BT.qi++];
   if (!u || u.hp <= 0) return nextTurn();
   BT.cur = u; u.defending = false; BT.fleeAsk = false;
   if (BT.shield === u) BT.shield = null;
   if (u.cd > 0) u.cd--;
-  if (u.stun) { u.stun = false; say(`${u.name} está atordoado e perde a vez!`); BT.mode = "wait"; renderBattleUI(); await tempo88(800); return nextTurn(); }
+  if (u.stun) { u.stun = false; say(`${u.name} está atordoado e perde a vez!`); BT.mode = "wait"; renderBattleUI(); await tempo88(800); if(BT===running117)return nextTurn();return; }
   if (BT.duel) return duelTurn(u);
   if (u.side === 0 && !BT.auto) { BT.mode = "choose"; say(`Vez de ${u.name}. Escolha uma ação.`); renderBattleUI(); return; }
   BT.mode = "wait"; renderBattleUI(); await tempo88(450);
-  if (!BT) return;
-  await aiAct(u); nextTurn();
+  if(BT!==running117||BT.over)return;
+  await aiAct(u);if(BT===running117)nextTurn();
 }
 function score(a, t) { let s = 30 * (1 - t.hp / t.hpMax) + Math.random() * 12; if (a.kind === "sq" && t.kind === "sq" && U[a.type].beats === t.type) s += 50; if (t.kind === "hero") s += 8; return s; }
 async function aiAct(u) {
@@ -2300,9 +2301,9 @@ if(u.hero){
   else if (u.hero === "zarek") { await doAttack(u, t, 2.2, "Sopro de Brasa"); if (BT) { alive(1 - u.side).filter(x => x !== t).forEach(x => hurt(x, calcDmg(u, x, .4), false)); renderBattleUI(); } }
   else if (u.hero === "corvin") await aoeAttack(u, 1, "Lâmina dos Corvos");
 }
-async function runPlayer(fn) { BT.mode = "wait"; renderBattleUI(); await fn(); if (BT) nextTurn(); }
+async function runPlayer(fn) { const current=BT;BT.mode = "wait"; renderBattleUI(); await fn(); if (BT===current) nextTurn(); }
 function btAction(a) {
-  if (!BT || BT.over) return;
+  if ($("return117")||!BT || BT.over) return;
   const u = BT.cur, mine = u && u.side === 0 && (BT.mode === "choose" || BT.mode === "target");
   if (a === "auto" && BT.duel) return;
   if (a === "auto") { BT.auto = !BT.auto; renderBattleUI(); if (BT.auto && mine) runPlayer(() => aiAct(u)); return; }
@@ -2338,7 +2339,7 @@ function endBattle(win, fled) {
   BT.over = true; BT.mode = "end";
   const m = BT.m, id = m.id, left = Object.fromEntries(Object.keys(U).map(k => [k, 0])), lost = {};
   BT.units.forEach(u => { if (u.side === 0 && u.kind === "sq") left[u.type] += cnt(u); });
-  for (const k in U) { lost[k] = m.duel ? 0 : BT.sent[k] - left[k]; if (!m.duel) S.army[k] += left[k]; }
+  for (const k in U) { lost[k] = m.duel ? 0 : BT.sent[k] - left[k]; if (!m.duel) S.army[k] += Math.max(0,Math.min(BT.sent[k],left[k])); }
   let rew = null, xp = 0, drop = null;
   if (m.duel) { const ar = duelResult(win, fled); rew = ar.rew; xp = ar.xp; }
   else if (m.arena) { const ar = arenaResult(win); rew = ar.rew; xp = ar.xp; }
@@ -2351,7 +2352,7 @@ function endBattle(win, fled) {
     ({rew,xp}=award80(m,first));
 
 
-    give(rew); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;if(first&&id==="m1")pending85=true;if(BT.rate88)award88();
+    grant117(rew,island117(m)); addXp(xp); S.missions[id] = (S.missions[id] || 0) + 1;if(first&&id==="m1")pending85=true;if(BT.rate88)award88();
     if(first&&ALLM.some(list=>list.at(-1).id===id))liberate62(id); if (first && STORY_AFTER[id]) setTimeout(() => openStory(STORY_AFTER[id]), 2500);
     else if (first && m.after) setTimeout(() => openModal(m.n, () => `<p class="story">${pf(m.after)}</p><button class="btn" onclick="closeModal()">Continuar</button>`), 2500);
     const chi = ALLM.findIndex(L => L.includes(m)), mi = chi >= 0 ? ALLM[chi].indexOf(m) : 0;
@@ -2360,15 +2361,15 @@ function endBattle(win, fled) {
     else if(first&&/^[ms](5|10)$/.test(id)){drop=makeItem(null,id[0]==="m"?2:3);drop.cset=drop.cls}
     dq("win");
   }
-  if(win&&campaign88(m))progress94(0);if(!m.duel||!DUEL.me.card.room94)S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew);
-  changed(); renderCampaign(); sfx(win ? "win" : "lose");
+  if(win&&campaign88(m))progress94(0);if(!m.duel||!DUEL.me.card.room94)S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew,null,m.tower||m.arena||m.duel?CUR:island117(m));
+  if(!m.duel&&!m.arena&&!m.tower){if(!win&&!fled)S.flags.loss118={id:m.id,round:BT.round};else if(win&&S.flags.loss118?.id===m.id)delete S.flags.loss118}changed(); renderCampaign(); sfx(win ? "win" : "lose");
   BT.result = `<h3 class="${win ? "ok" : "bad"}" style="font:14px var(--pf);margin:0 0 6px">${win ? "VITÓRIA!" : fled ? "RECUO" : "DERROTA"}</h3>${BT.approved91?"<p>Resultado confirmado pelo servidor</p>":""}
-    ${rew ? `<div class="cost">${costHtml(rew, false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">Treine mais tropas, leve heróis e aproveite as vantagens: Lanceiro vence Cavaleiro, Cavaleiro vence Arqueiro, Arqueiro vence Lanceiro.</p>`}
+    ${rew ? `<div class="cost">${!m.tower&&!m.arena&&!m.duel&&CUR!==island117(m)?loot117(island117(m),rew):costHtml(rew,false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">${m.duel||m.arena?"Compare a velocidade dos heróis e proteja a linha de frente.":advice118(m,BT.sent,lost)}</p>`}
     <p class="muted" style="margin:6px 0">${BT.round} rod. · Dano causado ${BT.dealt80||0} · Recebido ${BT.hurt80||0}<br><b>Baixas:</b> ${Object.keys(lost).filter(k => lost[k]).map(k => `${U[k].n} ${lost[k]}`).join(" · ") || "nenhuma"}${S.party.length ? " · heróis ganharam XP" : ""}</p>
     ${BT.approved91?'<p>'+(DUEL.me.card.room94?"Amistoso":div94(season94().rating)+" · "+season94().rating)+'</p><button class="btn green" onclick="again94()">Revanche amistosa</button>':""}${report88()}    <button class="btn" onclick="closeBattle()">Continuar</button>`;
   renderBattleUI();
 }
-function closeBattle() { if(BT?.pending91)return;const tw = BT && BT.m.tower, ar = BT && (BT.m.arena || BT.m.duel); BT = null; $("battle").classList.add("hidden"); if (ar) return openArena(); if(isleOcc(CUR)&&won(LIB_BOSS[CUR])){closeCampaign();return}openCampaign(); if (tw) openTower(); }
+function closeBattle() { if(BT?.ticket117&&!BT.over)return;if(BT?.pending91)return;const tw = BT && BT.m.tower, ar = BT && (BT.m.arena || BT.m.duel); BT = null; $("battle").classList.add("hidden"); if (ar) return openArena(); if(isleOcc(CUR)&&won(LIB_BOSS[CUR])){closeCampaign();return}openCampaign(); if (tw) openTower(); }
 function portrait(u, max) { const id = u.hero || u.look || ""; return cropImg(`bt2:${u.type}:${u.side}:${id}:${id?key44(id):""}`, unitSpr(u.type, u.side, 0, id, 1.2).cv, max || 26); }
 function renderBattleUI() {
   if (!BT) return;
@@ -5120,7 +5121,7 @@ function tapAt(sx, sy) {
     if (placing.row) return placeRow(g.x, g.y);
     if (placing.move) {
       if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail("Escolha um espaço livre e verde.");
-      const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
+      const b = S.blds.find(x => x.id === placing.move); if(!b||b.x===g.x&&b.y===g.y)return fail("Escolha um ponto diferente do atual.");b.x = g.x; b.y = g.y; S.flags.moved = true;
       cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); changed(); return;
     }
     if(regular78(placing.type))return select78(placing.type,g.x,g.y);if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
@@ -5195,7 +5196,7 @@ function renderUI() {
   if(CUR==="home"||!REG[CUR])set($("res"), [...Object.keys(RES), ...(CUR !== "home" ? [ISLES[CUR].sp] : []), ...((CUR === "mares" || CUR === "gelo") ? ["corais"] : [])].map(k => `<div role="button" tabindex="0" aria-label="${resName62(k)}" data-resource="${k}" class="pill rp rp-${k} ${S.res[k] >= cap ? "full" : ""}"><span class="ico">${icon(k)}</span><div>${fmt(S.res[k])}</div></div>`).join(""), "res");
   const q = quests76()[S.quest], qd = q && q.c();
   mark48(!!qd||!q); $("quest").className = "box" + (qd || !q ? " done" : "");if($("quest").dataset.complete!==(q?"no":"yes"))$("quest").dataset.complete=q?"no":"yes";
-  set($("quest"), q ? `${icon(qd?"done48":"scroll")}<div><b>${qd ? "MISSÃO CUMPRIDA" : "MISSÃO " + (S.quest + 1)}</b><br>${q.t}</div>` : `${icon("done48")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
+  set($("quest"), q ? `${icon(qd?"done48":"scroll")}<div><b>${qd ? "MISSÃO CUMPRIDA" : "MISSÃO " + (S.quest + 1)+" · "+chapter118(q).short}</b><br>${q.t}</div>` : `${icon("done48")}<div><b>A COROA É SUA!</b><br>Todas as missões concluídas.</div>`, "quest");
   set($("bNews"), `${icon("gift")}NOVIDADES${newsDot() ? '<span class="dot"></span>' : ""}`, "news");
   { const fr = maxBuilders() - busyBuilders(); set($("bCrew"), `${icon("crew62")}${fr}/${maxBuilders()}`, "crew"); }
   { const bl = $("bLoot"); if (bl) { const on = arenaOpen() && CUR === "home"; bl.style.display = on ? "" : "none"; if (on) set(bl, `${icon("sword")}SAQUEAR`, "loot"); } }
@@ -5331,13 +5332,13 @@ function extraHtml(b) {
   }
   if (t === "porto") {
     let h = "";
-    if (S.exped) h += `<div class="card"><h3>Expedição no mar</h3><div class="muted">${HEROES[S.exped.hero].n} → ${EXPEDS[S.exped.i].n}. Volta em ${timer(S.exped.end)}</div></div>`;
+    if (S.exped) h += `<div class="card"><h3>Expedição no mar</h3><div class="muted">${HEROES[S.exped.hero].n} → ${EXPEDS[S.exped.i].n}. Recursos para ${ISLE_NM(S.exped.origin117||"home")}. Volta em ${timer(S.exped.end)}</div></div>`;
     else {
-      const free = Object.keys(S.heroes);
-      h += `<div class="card"><h3>Expedições às ilhotas</h3>${free.length ? `<div class="muted">Mande um herói de barco. Ele volta com recursos, às vezes gemas e itens.</div>
-        ${EXPEDS.map((X, i) => `<div style="margin-top:8px"><b style="font:8px var(--pf)">${X.n}</b> · ${X.min} min<div class="muted" style="font-size:16px">${X.d}</div><div class="row" style="margin-top:4px">${free.map(hh => `<button class="btn sm alt" onclick="startExped(${i},'${hh}')">${shortName(hh)}</button>`).join("")}</div></div>`).join("")}` : `<div class="muted">Recrute um herói para mandar em expedições.</div>`}</div>`;
+      const free = Object.keys(S.heroes).filter(h=>!heroBusy(h));
+      h += `<div class="card"><h3>Expedições às ilhotas</h3>${free.length ? `<div class="muted">O herói traz recursos para ${ISLE_NM(CUR)}. Pode trazer gemas e equipamentos.</div>
+        ${EXPEDS.map((X, i) => `<div style="margin-top:8px"><b style="font:8px var(--pf)">${X.n}</b> · ${X.min} min<div class="muted" style="font-size:16px">${X.d}</div><div class="row" style="margin-top:4px">${free.map(hh => `<button class="btn sm alt" onclick="startExped(${i},'${hh}')">${shortName(hh)}</button>`).join("")}</div></div>`).join("")}` : `<div class="muted">Recrute um herói ou aguarde o fim do descanso.</div>`}</div>`;
     }
-    if (S.lastExped) { const L = S.lastExped, it = L.item && S.items.find(i => i.id === L.item); h += `<div class="card muted">Última volta: ${shortName(L.hero)} de ${L.n} · ${costHtml(L.rew, false)}${it ? ` · <b class="rt${it.rar}">${itemName(it)}</b>` : ""}</div>`; }
+    if (S.lastExped) { const L = S.lastExped, it = L.item && S.items.find(i => i.id === L.item); h += `<div class="card muted">Última volta: ${shortName(L.hero)} de ${L.n} · ${loot117(L.origin117||"home",L.rew)}${it ? ` · <b class="rt${it.rar}">${itemName(it)}</b>` : ""}</div>`; }
     const m = S.merchant;
     h += `<div class="card"><h3>Mercador andante</h3>${m && m.offers ? `<div class="muted">Na barraca perto do cais! Parte em ${timer(m.until)}.</div><button class="btn sm" style="margin-top:6px" onclick="openMerchant()">Ver ofertas</button>` : `<div class="muted">Próxima visita em ${m ? timer(m.at) : "breve"}.</div>`}</div>`;
     return h;
@@ -5449,16 +5450,16 @@ const links102=()=>'<div class="links102">'+kingdom50()+'<button class="btn sm a
         <div class="g"><h3>${o.who} pede ${fmt(o.amt)} de ${RES[o.res].toLowerCase()}</h3><div class="cost">Prêmio: ${costHtml(o.rew, false)}<span>${icon("star")}${o.xp}</span></div></div>
         ${o.done ? `<b class="ok" style="font:8px var(--pf)">FEITO</b>` : `<button class="btn sm ${S.res[o.res] >= o.amt ? "green" : ""}" ${S.res[o.res] >= o.amt ? "" : "disabled"} onclick="deliverOrder(${i})">Entregar</button>`}</div>`).join("");
     }
-    const q = quests76()[S.quest];
-    let h = tabs;
-    if (q) {
-      const ok = q.c();
-      h += `<div class="card qmain primary102"><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="muted stage102">Missão ${S.quest + 1} de ${quests76().length}</div><div style="font-size:22px">${q.t}</div><div class="cost">${costHtml(q.r, false)}</div></div>
-        ${ok ? `<button class="btn green" onclick="claimQuest()">Pegar</button>` : `<button class="btn" onclick="goQuest()">Ir ▸</button>`}</div></div>`;
-      h+=links102();const next = quests76().slice(S.quest + 1, S.quest + 4);
-      if (next.length) h += `<div class="qsec">PRÓXIMAS</div>` + next.map(n => `<div class="card li upcoming102"><div style="width:22px;text-align:center;font:10px var(--pf)">·</div><div class="g">${n.t}<div class="cost">${costHtml(n.r, false)}</div></div></div>`).join("");
-    } else h += `<div class="card ok"><h3>A coroa é sua!</h3>Todas as missões do reino foram concluídas. Veja as Conquistas e a Torre de Desafio.</div>`;
-    if(!q)h+=links102();if(S.quest>0)h+=past102("Missões concluídas",quests76().slice(0, S.quest).reverse().map(d => `<div class="card li qdone"><div class="ok" style="width:22px;text-align:center;font:10px var(--pf)">✔</div><div class="g">${d.t}</div></div>`));return h;
+    return tabs+book118(links102);
+
+
+
+
+
+
+
+
+
   }
 }
 let prefPage102=0;
@@ -5981,7 +5982,7 @@ function tutCheck() { if(run107||$("book55")||DG.on||BT||!$("camp").classList.co
   if(!run107&&invite108(true))return;
   if (!S || !S.tut || !S.tut.on || !S.intro || CINE.on || $("gate") || $("jbox") || placing || raidAnim || !$("modal").classList.contains("hidden")) return;
   const q = quests76()[S.quest];
-  if(S.quest>last76()&&!S.tut.bye69&&CUR==="home"&&uiIdle()){S.tut.bye69=true;S.tut.on=false;guideClear();save();return jasSay("O reino é seu, <b>{nome}</b>! Continue a Campanha e siga as Missões. "+milestone85(castleLvl()),'<button class="btn green" onclick="jasClose()">Pelo reino!</button>')}
+  if(S.quest>last76()&&!S.tut.bye69&&CUR==="home"&&uiIdle()){S.tut.bye69=true;S.tut.on=false;guideClear();save();return jasSay("O reino é seu, <b>{nome}</b>! Abra Missões para ver nosso próximo passo. Reforce o Quartel e leve heróis à Campanha. "+milestone85(castleLvl()),'<button class="btn green" onclick="jasClose()">Pelo reino!</button>')}
   if (q && S.quest <= 19 && q.c() && S.tut.claim !== S.quest) {   // missão cumprida: ensina a pegar a recompensa (só nas primeiras)
     S.tut.claim = S.quest; if (S.quest > 2) return;
     return jasSay(`Missão cumprida! Toque no <b>cartão da missão</b> para receber sua recompensa.`, `<button class="btn sm green" onclick="jasClose();claimQuest()">Pegar recompensa</button>`);
@@ -6528,8 +6529,8 @@ function canPlaceRow(x, y) {
 }
 function placeRow(x, y) {
   if (!canPlaceRow(x, y)) return fail("A fileira não cabe aí: escolha um espaço livre e verde.");
-  placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (w) { w.x = x + r.dx; w.y = y + r.dy; } });
-  S.flags.moved = true; cancelPlace(); dust(x + .5, y + .5); sfx("chop"); dirtyGround = true; for (const k in last) delete last[k]; changed();
+  if(!placing.row.some(r=>{const w=S.blds.find(o=>o.id===r.id);return w&&(w.x!==x+r.dx||w.y!==y+r.dy)}))return fail("Mova a fileira para outro local.");placing.row.forEach(r => { const w = S.blds.find(o => o.id === r.id); if (w) { w.x = x + r.dx; w.y = y + r.dy; } });
+  if(!LE)S.flags.moved = true; cancelPlace(); dust(x + .5, y + .5); sfx("chop"); dirtyGround = true; for (const k in last) delete last[k]; changed();
 }
 function drawRowGhost() {
   if (!placing || !placing.row || !hover) return;
@@ -6624,7 +6625,7 @@ const itemsOpen = () => castleLvl() >= 4;
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
-const NEWS = [{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
+const NEWS = [{v:118,t:"O caminho da Coroa",l:[["shield","Batalhas recuperadas","Uma interrupção na campanha ou na torre? Retome o turno sem pagar energia de novo. Ao recuar, voltam os sobreviventes."],["ship","Cada tesouro no seu porto","Expedições e desafios entregam os recursos à ilha de origem. Veja o destino antes da partida."],["scroll","O diário de Jasmine","Acompanhe a jornada por capítulos, consulte os requisitos de cada rota e receba dicas depois de uma derrota."]]},{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
 v:112,t:"Caminhos até o reino",l:[["hero62","Onze histórias narradas","Descubra onde cada herói encontrou a Casa Valmont. Abra seu perfil para assistir."]]},{v:111,t:"Ecos de Aurenhal",l:[["hero62","Memórias da primeira ilha","Abra o perfil de Aldric, Lyra, Brom ou Corvin e assista à origem com voz e legendas."],["map","Dois destinos","O avanço anterior vale nas duas trilhas. Agora cada vitória abre apenas a rota escolhida. Arraste o analógico para caminhar."],["scroll","O próximo desafio","Revise seu trio após vencer e siga direto para a próxima fase. A Casa Valmont ganha poderes próprios e a música recebe novos timbres."]]},{
  v:110,t:"Os guardiões da mata",l:[["map","Dez travessias","Vença os dez trechos da ilha para entrar na masmorra e na ruína. Os xamãs curam a matilha. Salte sobre as runas ou esquive."],["hero62","Poderes na floresta","Use o especial e a suprema do líder. Cada integrante mantém sua recarga."],["scroll","Três destinos","Resolva os selos do pergaminho. Enfrente o Vigia, conquiste o pátio ou procure os três baús secretos."]]},{
  v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
@@ -6902,7 +6903,7 @@ function tapAt(sx, sy) {
     if (placing.decor) return placeDecor(g.x, g.y);
     if (placing.move) {
       if (!canPlaceFp(g.x, g.y, fp, placing.move)) return fail(taken108(g.x,g.y,placing.type)?"Área de exploração protegida.":"Escolha um espaço livre e verde.");
-      const b = S.blds.find(x => x.id === placing.move); b.x = g.x; b.y = g.y; S.flags.moved = true;
+      const b = S.blds.find(x => x.id === placing.move); if(!b||b.x===g.x&&b.y===g.y)return fail("Escolha um ponto diferente do atual.");b.x = g.x; b.y = g.y; S.flags.moved = true;
       cancelPlace(); dust(g.x + .5, g.y + .5); sfx("chop"); dirtyGround = true; changed(); return;
     }
     if(regular78(placing.type))return select78(placing.type,g.x,g.y);if (canPlaceFp(g.x, g.y, fp, undefined, placing.type)) placeBuilding(placing.type, g.x, g.y); else fail(isWaterB(placing.type) ? coast56() : "Escolha um terreno livre no território.");
@@ -7161,10 +7162,10 @@ function lessonCheck() {
 /* --- tutorial: sugere lugares com espaço livre em volta --- */
 function roomyAt(x, y, fp) { for (let i = -1; i <= fp; i++) for (let j = -1; j <= fp; j++) if (bldAt(x + i, y + j)) return false; return true; }
 function guideSpot(type) {
-  if (G.spotT === type && G.spot && canPlaceFp(G.spot.x, G.spot.y, fpOf(type), null, type)) return G.spot;
+  if (G.spotT === type && G.spot && !taken108(G.spot.x,G.spot.y,type) && canPlaceFp(G.spot.x, G.spot.y, fpOf(type), null, type)) return G.spot;
   const fp = fpOf(type), all = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (!canPlaceFp(x, y, fp, null, type)) continue;
+    if (taken108(x,y,type)||!canPlaceFp(x, y, fp, null, type)) continue;
     all.push({ x, y, d: Math.hypot(x + fp / 2 - (CX + 1), y + fp / 2 - (CY + 1)), room: roomyAt(x, y, fp) });
   }
   all.sort((a, b) => (b.room - a.room) || a.d - b.d);
@@ -7436,7 +7437,7 @@ function leSave() {
   if (!LE) return; const L = layoutsOf(), i = LE.i, p = curPos();
   if (i === L.main) {
     if (LE.tray.length) return fail(`Coloque as ${LE.tray.length} construções que faltam antes de salvar o layout principal.`, "house");
-    leExit(true); L.s[i] = curPos(); changed(); sfx("build"); toast("Vila arrumada no novo layout!", "star"); return;
+    if(S.blds.some(b=>{const p=LE.orig.get(b.id);return p&&(b.x!==p[0]||b.y!==p[1])}))S.flags.moved=true;leExit(true); L.s[i] = curPos(); changed(); sfx("build"); toast("Vila arrumada no novo layout!", "star"); return;
   }
   p.miss = LE.tray.length; L.s[i] = p; leExit(false); sfx("build"); toast(`Layout ${i + 1} salvo!`, "star"); openLayouts();
 }
@@ -8155,7 +8156,7 @@ const SESS = newVid();   // identifica esta abertura do jogo
 const withT = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg || "demorou demais")), ms))]);
 const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
 Object.assign(CLOUD, { run: 0, since: Date.now(), seenT: 0, paused: false, skip: false, unsub: null, err: "" });
-function isFresh(s) { s = canon(s); return s.lvl <= 1 && s.xp < 20 && s.blds.filter(b => b.type !== "doca" && b.type !== "choupana").length <= 3 && !Object.keys(s.missions).length; }
+function isFresh(s) { s = canon(s); return !s.fight117&&!s.settled117&&s.lvl <= 1 && s.xp < 20 && s.blds.filter(b => b.type !== "doca" && b.type !== "choupana").length <= 3 && !Object.keys(s.missions).length; }
 async function fbInit() {
   if (!FB) {
     if (!window.firebase || !window.firebase.firestore) for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"]) await withT(loadJs(FB_SDK + f), 20000, "a internet está lenta");
@@ -8221,7 +8222,7 @@ async function cloudInit() {
     else if (other) { use(newGame(), "Conta nova: uma vila novinha para você."); CLOUD.db = db; cloudReady(); }
     else if (!remote) { CLOUD.db = db; cloudReady(); if (!isFresh(S)) toast("Conta conectada: vila salva na nuvem.", "star"); }
     else if ((S.vid && S.vid === remote.vid) || (S.cloudT && remote.cloudT === S.cloudT)) {   // mesma vila
-      const mine = (S.dev && remote.dev === S.dev) || (remote.cloudT || 0) <= (S.cloudT || 0);   // a última gravação na conta foi deste aparelho
+      const mine = (remote.cloudT||0)<=(S.cloudT||0)||!!(S.dev&&S.dev===remote.dev&&S.savedAt>remote.savedAt);   // a última gravação na conta foi deste aparelho
       if (!mine) use(remote, "Vila atualizada com o que você jogou no outro aparelho.");
       CLOUD.db = db; cloudReady();
     } else {
@@ -8239,7 +8240,7 @@ function chooseSave(w) {
 }
 function cloudQueue() { if (!CLOUD.db || CLOUD.paused || CLOUD.state === "escolher") return; CLOUD.dirty = true; if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudPush, 15000); }
 async function cloudPush() {
-  clearTimeout(CLOUD.timer); CLOUD.timer = 0;
+  if(settling117)return;clearTimeout(CLOUD.timer); CLOUD.timer = 0;
   if(!navigator.onLine){if(CLOUD.dirty&&!CLOUD.paused)CLOUD.state="erro";return} if (!CLOUD.db || !CLOUD.dirty || CLOUD.paused || CLOUD.state === "escolher" || CLOUD.state === "conectando") return;
   if (CLOUD.busy) { CLOUD.timer = setTimeout(cloudPush, 3000); return; }
   if (isFresh(S)) { CLOUD.dirty = false; return; }
@@ -8247,8 +8248,8 @@ async function cloudPush() {
 try{  if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(); backupSave(S, "automático"); }}catch(e){console.warn("Backup local indisponível")}
   const prev = S.cloudT, S0 = S,uid82=CLOUD.uid;
   try { const ref82=cloudRef();
-    const t = Math.max(Date.now(), (prev || 0) + 1, CLOUD.seenT + 1); S.cloudT = t; S.dev = SESS; S.owner = CLOUD.uid;
-    const data = { json: JSON.stringify(saveData()), t, lvl: S.lvl, castle: castleLvl(), dev: SESS };
+    const t = Math.max(Date.now(), (prev || 0) + 1, CLOUD.seenT + 1);
+    const data = { json: JSON.stringify({...saveData(),cloudT:t,dev:SESS,owner:uid82}), t, lvl: S.lvl, castle: castleLvl(), dev: SESS };
     let lost = false;
     if (CLOUD.kind === "google" && CLOUD.db.runTransaction) lost = await withT(CLOUD.db.runTransaction(async tx => {
       const sn = await tx.get(ref82), d = sn.exists ? sn.data() : null;
@@ -8257,7 +8258,7 @@ try{  if (Date.now() - CLOUD.lastBk > 15 * 60 * 1000) { CLOUD.lastBk = Date.now(
     }), 25000);
     else await ref82.set(data); if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return}
     if (lost) { S0.cloudT = prev; CLOUD.busy = false; return cloudPause(); }
-    CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";CLOUD.ok78=Date.now();CLOUD.retry78=0;
+    S0.cloudT=t;S0.dev=SESS;S0.owner=uid82;CLOUD.t = CLOUD.seenT = t; CLOUD.state = "salvo";CLOUD.ok78=Date.now();CLOUD.retry78=0;
 persist84();
   } catch (e) { S0.cloudT = prev;if(uid82!==CLOUD.uid||S!==S0){CLOUD.busy=false;return} CLOUD.state = "erro"; CLOUD.dirty = true; clearTimeout(CLOUD.timer);CLOUD.timer = setTimeout(cloudPush,Math.min(30000,3000*2**(CLOUD.retry78||0)));CLOUD.retry78=Math.min(4,(CLOUD.retry78||0)+1); }
   CLOUD.busy = false; renderCloud();
@@ -8295,7 +8296,7 @@ function startFlow() {   // ordem: conta Google → príncipe/princesa e nome �
   if (needGoogle() && ["conectando","entrar","offline","erro"].includes(CLOUD.state)) { showLoginGate(); return again(); }
   if (TEST && !S.profile && !GATE_SEL.loggedTest) { showLoginGate(); return; }
   if (!S.profile) { if (!$("gate") || !$("gName")) showProfileGate(); return; }
-  gateClose();
+  gateClose();if(S.fight117&&!BT&&resume117())return;
   if (!S.intro && !CINE.on) safe("abertura", () => startIntro());
 }
 
@@ -8833,7 +8834,7 @@ const SETTLE = {
 };
 function spotFor(type) {
   const f = fpOf(type), all = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (canPlaceFp(x, y, f, null, type)) all.push({ x, y, d: Math.hypot(x - CX, y - CY) });
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!taken108(x,y,type)&&canPlaceFp(x, y, f, null, type)) all.push({ x, y, d: Math.hypot(x - CX, y - CY) });
   all.sort((a, b) => a.d - b.d); return all[0] || null;
 }
 function settleIsle(id) {
@@ -9541,7 +9542,7 @@ find53(P);if(DG.paused)return;update89();
   DG.txt = DG.txt.filter(t => { t.t -= dt; t.y -= 30 * dt; return t.t > 0; });
 }
 function dgOpenChest() {
-  const c = DG.cfg; DG.chest.open = true; sfx("coin"); DG.paused = true;
+  if(!DG.on||DG.end||!DG.chest||DG.chest.open)return;const c = DG.cfg; DG.chest.open = true; sfx("coin"); DG.paused = true;
   let html;
   if (c.relic && !S.rpg.relic[c.id]) {
     const R = c.relic, it = makeItem(R.slot, 4); Object.assign(it, { n: R.n, atk: R.atk || 0, hp: R.hp || 0, def: R.def || 0, crit: R.crit || 0, relic: c.id }); delete it.cls;delete it.cset;delete it.forHero;bind51(it);S.rpg.relic[c.id] = 1; DG.relic = it;
@@ -9566,13 +9567,13 @@ if(c.floor55){html+=grant55(c,rew)}
 if(DG.run53&&c.cat==="dg")html+=prize53(c);
       S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
     }
-if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; gain36(rew); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
+if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; grant117(rew,c.floor55?c.isle:CUR,gain36); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
     sfx("win");
-    html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${rewTxt(rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
+    html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${loot117(c.floor55?c.isle:CUR,rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
     dgPanel(html, c.floor55?[...(c.floor55<15?[["Próximo nível · "+(c.floor55+1),()=>{const squad=c.team72?.slice()||DG.team.map(o=>o.heroId).filter(Boolean);dgClose();enter55(c.id,c.floor55+1,null,squad)}]]:[]),[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
   } else {
     heirXp(Math.round(DG.xp / 2));
-    dgPanel(`<h3>Você recuou</h3>${report80()}<p>Os inimigos foram fortes demais desta vez. Você ganhou ${Math.round(DG.xp / 2)} XP pela tentativa.</p><p class="muted">Dicas: use a <b>ESQUIVA</b> para fugir das áreas vermelhas, leve heróis (a Sylwen cura o grupo) e equipe itens melhores na aba Herdeiro.</p>`, [["Tentar de novo", () => { const c0 = DG.cfg; dgClose(); setTimeout(() => dgOpen(c0), 250); }], ["Voltar", () => dgClose()]]);
+    dgPanel(`<h3>Você recuou</h3>${report80()}<p>Os inimigos foram fortes demais desta vez. Você ganhou ${Math.round(DG.xp / 2)} XP pela tentativa.</p><p class="muted">Jasmine · ${DG.team.length<3?"Há espaço na formação. Selecione mais um aliado disponível antes de tentar de novo.":c.floor55&&c.floor55%5===0?"Guarde a esquiva para o ataque anunciado do chefe. Saia da área marcada antes de contra-atacar.":DG.kills?"Atraia um grupo por vez e deixe a passagem livre para recuar.":"Mova-se ao redor da primeira onda. Espere os sinais no chão antes de usar a esquiva."}</p>`, [["Tentar de novo", () => { const c0 = DG.cfg; dgClose(); setTimeout(() => dgOpen(c0), 250); }], ["Voltar", () => dgClose()]]);
   }
   try { save(); } catch (e) {}
 }
@@ -10871,7 +10872,7 @@ function unequipAll(hero) { const h = S.heroes[hero]; if (h) h.eq = {}; changed(
 
 /* ---------- exército fixo automático e tropas que sobrevivem ---------- */
 armyFixTick = function (show) {
-  if (!S || !S.army || raidAnim || (BT && !BT.over) || quartelLvl() < 1) return;
+  if (!S || S.fight117 || !S.army || raidAnim || (BT && !BT.over) || quartelLvl() < 1) return;
   for (const k in U) if (!isFinite(S.army[k])) S.army[k] = 0;
   const F=fixOf();if(!F.on||!Object.keys(U).some(k=>F[k]>0))return;let tot=0;
   for (const k in U) { if (quartelLvl() < U[k].q) continue; let need = Math.min(F[k] - S.army[k], armyCap() - armySize()); if (need <= 0) continue;
@@ -11013,7 +11014,7 @@ const HELP = {
 function playerId() { const src = (typeof CLOUD !== "undefined" && CLOUD.uid) || S.owner || S.vid || "x"; let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); } return "AU-" + ((h >>> 0).toString(36).toUpperCase().padStart(7, "0")).slice(0, 7); }
 { const oa0 = openAccount; openAccount = function () { oa0.apply(this, arguments); const f = modalFn; modalFn = () => `<div class="card"><h3>Seu ID de jogador</h3><div style="font:12px var(--pf);margin:4px 0">#${(typeof SOC47!=="undefined"&&SOC47.pid)||playerId().replace("-","")}</div><button class="btn sm" onclick="copy60(this.previousElementSibling.textContent.slice(1))">Copiar ID</button><div class="muted">Use este ID na Fortaleza para adicionar amigos.</div></div>` + f(); last.modal = null; renderUI(); }; }
 // tutorial em outro aparelho: vila nova que ainda está no começo não pergunta qual manter
-{ const if0 = isFresh; isFresh = function (s) { if (if0.apply(this, arguments)) return true; try { s = canon(s); return !s.owner && s.lvl <= 4 && !Object.keys(s.missions || {}).length && !(s.isles && Object.keys(s.isles).length); } catch (e) { return false; } }; }
+{ const if0 = isFresh; isFresh = function (s) { if (if0.apply(this, arguments)) return true; try { s = canon(s); return !s.fight117&&!s.settled117&&!s.owner && s.lvl <= 4 && !Object.keys(s.missions || {}).length && !(s.isles && Object.keys(s.isles).length); } catch (e) { return false; } }; }
 
 /* ---------- estilos ---------- */
 { const st = document.createElement("style"); st.textContent = `
@@ -16367,10 +16368,10 @@ function levels55(d){
   const done=count55(d),next=Math.min(15,done+1)
   const btn=n=>{
    const locked=n>next,won=n<=done,chief=n%5===0,cost=pay55(d,n)
-   const reward=chief?chief57(d,n)+(won&&!unclaimed116(d,n)?" · Prêmio obtido":" · "+prizeName116(d,n)):won?"Repetir · 25%":cost.ouro+" "+resName62("ouro")+" · "+Object.values(cost)[1]+" "+resName62(n%2?"madeira":"pedra")
+   const reward=chief?chief57(d,n)+(won&&!unclaimed116(d,n)?" · Prêmio obtido":" · "+prizeName116(d,n)):won?"Repetir · 25%":cost.ouro+" "+name117(d.isle,"ouro")+" · "+Object.values(cost)[1]+" "+name117(d.isle,n%2?"madeira":"pedra")
    return '<button class="floor102 '+(locked?'lock102':won?'won102':'go102')+(chief?' boss102':'')+'" '+(locked?'disabled':'')+' data-zone="'+d.id+'" value="'+n+'" onclick="enter55(this.dataset.zone,+this.value)"><span>'+(locked?icon("lock"):won?'✓':icon("sword"))+' Nível '+n+(chief?' · Chefe':'')+'</span><small>'+reward+'</small></button>'
   }
-  return '<div class="halls102"><div class="corridor102">'+gateImg46(d,54)+'<div><b>'+done+' de 15 níveis</b><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div>'+btn(next)+'</div><details data-open102="relics"><summary>Relíquias e recompensas</summary><p>Chefes nos níveis 5, 10 e 15. A rota pode render equipamento extra. Níveis mais difíceis dão acesso a itens melhores. Repetir rende 25% dos recursos básicos e reduz a chance de equipamento.</p>'+(d.cat==="ru"?"O salão tem guardas de elite. Na primeira vitória, ganhe equipamento no 5 e no 10 e o tesouro único no 15. Se já concluiu o salão antigo, repita o 5 e o 10 para ganhar os novos prêmios.":summary57(d.id))+'</details><div class="levels102">'+[1,6,11].map(k=>'<div>'+Array.from({length:5},(_,i)=>k+i===next?'<div class="mark102">Nível '+next+' · '+(done===15?'Concluído':'Atual')+' ↑</div>':btn(k+i)).join('')+'</div>').join('')+'</div><button class="btn sm alt" onclick="openAdv(&quot;'+d.cat+'&quot;)">'+(d.cat==="ru"?"Salões":"Masmorras")+'</button></div>'
+  return lesson55(d.cat==="ru"?"ru":"dg")+'<div class="halls102"><div class="corridor102">'+gateImg46(d,54)+'<div><b>'+ISLE_NM(d.isle)+' · '+done+' de 15 níveis</b><div class="bar"><i style="width:'+100*done/15+'%"></i></div></div>'+btn(next)+'</div><details data-open102="relics"><summary>Relíquias e recompensas</summary><p>Chefes nos níveis 5, 10 e 15. A rota pode render equipamento extra. Níveis mais difíceis dão acesso a itens melhores. Repetir rende 25% dos recursos básicos e reduz a chance de equipamento.</p>'+(d.cat==="ru"?"O salão tem guardas de elite. Na primeira vitória, ganhe equipamento no 5 e no 10 e o tesouro único no 15. Se já concluiu o salão antigo, repita o 5 e o 10 para ganhar os novos prêmios.":summary57(d.id))+'</details><div class="levels102">'+[1,6,11].map(k=>'<div>'+Array.from({length:5},(_,i)=>k+i===next?'<div class="mark102">Nível '+next+' · '+(done===15?'Concluído':'Atual')+' ↑</div>':btn(k+i)).join('')+'</div>').join('')+'</div><button class="btn sm alt" onclick="openAdv(&quot;'+d.cat+'&quot;)">'+(d.cat==="ru"?"Salões":"Masmorras")+'</button></div>'
  })
 }
 function enter55(id,n,selected,preferred){
@@ -16379,7 +16380,7 @@ function enter55(id,n,selected,preferred){
  const team=(preferred||S.party).filter(h=>S.heroes[h]&&!heroBusy(h)).slice(0,2);
  window.select72=(h)=>{if(!S.heroes[h]||heroBusy(h))return;if(team.includes(h))team.splice(team.indexOf(h),1);else if(team.length<2)team.push(h);else return toast("Retire um aliado antes de escolher outro.");last.modal=null;renderUI()};
  window.begin72=()=>enter55(id,n,team.slice());
- return openModal(d.n+" · Nível "+n,()=>formation111(d,n,team,`${n<15?"Base · "+costHtml(Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+costHtml({ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&(n>count55(d)||unclaimed116(d,n))?" · "+prizeName116(d,n)+(d.cat==="dg"?" · "+detail64(d,n/5-1):""):""}`))
+ return openModal(d.n+" · Nível "+n,()=>formation111(d,n,team,`${n<15?"Base · "+loot117(d.isle,Object.fromEntries(Object.entries(pay55(d,n)).map(([k,v])=>[k,n<=count55(d)?Math.floor(v/4):v])),false):"Chefe final · "+chief57(d,n)+" · Base "+loot117(d.isle,{ouro:Math.round(620*d.tier*(count55(d)===15?.25:1)),madeira:Math.round(365*d.tier*(count55(d)===15?.25:1))},false)}${n%5===0&&(n>count55(d)||unclaimed116(d,n))?" · "+prizeName116(d,n)+(d.cat==="dg"?" · "+detail64(d,n/5-1):""):""}`))
  }
  const d=dgById(id);if(!d||!Number.isInteger(n)||n<1||n>15||n>count55(d)+1||!dgOk(d)||DG.on)return;
  if(!ready55())return need55();
@@ -17293,8 +17294,8 @@ function endSiege62(R,dt){
  if(o.win){o.loot=o.stalled62?{}:{ouro:60+S.raid.power,comida:40+Math.round(S.raid.power/2)};o.lost={};o.bl={};o.blk={}}
  return true
 }
-function record62(action,name,loot={},summary){
- const log=S.log62??=[];log.unshift({at:Date.now(),v:CUR,action,name,loot,summary:summary||null});if(log.length>50)log.length=50
+function record62(action,name,loot={},summary,island=CUR){
+ const log=S.log62??=[];log.unshift({at:Date.now(),v:island,action,name,loot,summary:summary||null});if(log.length>50)log.length=50
 }
 function history62(){openModal("Crônicas de batalha",()=> (S.log62||[]).map(a=>'<div class=card><b>'+escHtml(a.action)+' · '+escHtml(ISLES[a.v]?.n||"Aurenhal")+'</b> · '+new Date(a.at).toLocaleString('pt-BR')+'<p>'+escHtml(a.name||"")+" "+(a.summary?' · '+a.summary.k+'/'+a.summary.n+' invasores eliminados · '+a.summary.b+' brechas':'')+'</p>'+Object.entries(a.loot||{}).filter(([k,v])=>v>0&&Number.isFinite(v)).map(([k,v])=>escHtml(ISLE_RES[a.v]?.[k]||RES_HOME[k]||RES_NM[k]||k)+' '+fmt(v)).join(" · ")+'</div>').join("")||'<p class=story>As próximas batalhas aparecerão aqui.</p>')}
 function copy62(blds){
@@ -19220,7 +19221,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "116";
+const BUILD_ID = "118";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -20005,7 +20006,7 @@ layout76();
 const order76=[0,2,7,8,9,6,1,3,4,5,10,11,12];
 const path76=order76.map(i=>QUESTS[i]).concat(QUESTS.slice(order76.length));
 function modern76(){return !!S?.flags?.path76}
-function quests76(){return modern76()?path76:QUESTS}
+function quests76(){return journey118()}
 function last76(){return modern76()?5:12}
 function battle76(){return modern76()?4:9}
 function hint76(){return TUT[modern76()?order76[S.quest]??S.quest:S.quest]}
@@ -20117,7 +20118,7 @@ for(const ev of ["keydown","keyup","pointerdown","click","touchstart"])window.ad
  if(disconnected75&&!veil75.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
 },{capture:true,passive:false});
 let localFail84=false,expire84;
-function persist84(){
+function persist84(){if(settling117||CLOUD.paused)return;
  try{if(TEST)localStorage.setItem(SAVE_KEY+"_v",TEST_V);localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));localFail84=false}
  catch(e){const warn=!localFail84;localFail84=true;if(warn)toast("Cópia local indisponível. Confira a sincronização antes de sair.")}
 }
@@ -20234,7 +20235,7 @@ function cheerPerson85(p,c,t){
  return Math.round(Math.max(0,Math.sin(phase*6.28))*9*t)
 }
 function milestone85(level){
- return level<3?"No nível 3, a Arena abre suas portas.":level<5?"No nível 5, conserte o Navio Real e navegue até a Ilha das Sereias.":!shipLevel()?"Conserte o Navio Real no porto para chegar à Ilha das Sereias.":""
+ return level<3?"No nível 3, a Arena abre suas portas.":level<5?"Recrute Aldric. No Castelo 5 você pode abrir a trilha da masmorra.":!won("m10")?"Vença Corvin no Vale para liberar o reparo do navio.":!shipLevel()?"Conserte o Navio Real no porto para chegar à Ilha das Sereias.":""
 }
 function baseArmazem115(l){return Math.max(ISLE_CAP_LV[l]||3000,CUR==="mares"&&l>=5?50000:0)}
 function storage86(b,l){
@@ -21331,7 +21332,7 @@ function prepareMission102(m,bid,boss,mine,foe) {
           ${(m.heroes || []).map(h=>adversary(h.id,h.name+" · Nv. "+h.lvl)).join("")}
         </div>
       </section>
-    </div>
+    </div>${story&&(!S.party.length||mine<foe||S.flags.loss118?.id===m.id)?`<p class="tip118"><b>Jasmine</b> · ${advice118(m,sendSel)}</p>`:""}
     <div class="marchM102">
       <span>${reason ? `<b class="warn">${reason}</b>` : `<b>${total} ${total===1?"soldado":"soldados"}</b>`}
         <small>Energia disponível ${S.energy}</small></span>
@@ -21857,7 +21858,7 @@ const chaves103=gravuras103();
 
 
 
-{let css104=document.createElement("style");css104.textContent="/* A bancada de Aurenhal */\nhtml body #modal #mbody:has(>.bagTabs102){display:block!important}\nhtml body #modal #mbody .bagBar102{margin:2px 0 5px!important}\n.rack104,.fit104,.bench104,.links104{font:14px/1.2 \"Segoe UI\",sans-serif;color:#382936}\n.rack104{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:2px 1px 8px}\n.rack104 button.tile104,.bench104 button.pattern104{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;overflow:hidden;color:#2e2432;cursor:pointer;text-align:center;background:#fff6dc;border:1px solid #cfb687;border-radius:10px;font:inherit;box-shadow:0 2px #c8a673;padding:0}\n.rack104 button.tile104:hover,.bench104 button.pattern104:hover{border-color:#377969;box-shadow:0 2px #378170}\n.rack104 .tile104.worn104{border:1px solid #1b775c;background:#edffe6;box-shadow:0 2px #276a51}\n.med104{height:66px;background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--tone) 47%,#233343),transparent 82%),linear-gradient(155deg,#163442,#253454 66%,#142b42);display:grid;place-items:center;position:relative;border-bottom:3px solid var(--tone)}\n.med104 img,.before104 img,.pattern104 img,.smithHero104 img,.owner104 img{image-rendering:pixelated;object-fit:contain}\n#modal #mbody .med104 img{width:54px!important;height:54px!important;filter:drop-shadow(0 3px 0 #15122e94)}\n.med104 small,.med104 em{position:absolute;bottom:3px;font:bold 12px \"Segoe UI\",sans-serif;color:white;text-shadow:0 1px 2px black}\n.med104 small{right:4px;padding:1px 3px;background:#18142eb0;border-radius:4px}\n.med104 em{top:0;left:0;bottom:auto;background:#08704e;border-radius:0 0 7px 0;padding:2px 5px;font-size:11px}\n.rack104 .tile104>b{font:bold 15px Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 5px 1px}\n.rack104 .tile104>small{color:#754822;font-weight:600;font-size:12px;padding:1px 2px}\n.owner104,.smithHero104,.heading104,.links104{display:flex;align-items:center;gap:6px;justify-content:center}\n.owner104{height:30px;font-size:13px;font-weight:700;color:#135552;margin-top:auto}\n#modal #mbody .owner104 img{width:26px!important;height:26px!important;object-fit:contain}\n.heading104{justify-content:space-between;margin-bottom:8px}\n.work104,.two104,.models104,.recipe104{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}\n.before104{display:grid;align-items:center;background:#fffae9;border-radius:8px;grid-template-columns:auto 1fr;gap:4px 10px;padding:7px;min-width:0}\n.before104 strong{color:#514032;grid-column:1/-1}\n.before104 b,.before104 small{display:block;overflow-wrap:anywhere}\n.before104 small{color:#7c4b24}\n.two104 .before104:last-child{background:#e2f4da}\n.two104 .before104:last-child strong{color:#115444}\n.doll104{position:relative;width:85px;height:74px;display:grid;place-items:center}\n#modal #mbody .doll104>img{width:78px!important;height:72px!important;object-fit:contain}\n#modal #mbody .doll104 .slot{width:29px!important;height:29px!important;position:absolute;bottom:0;right:0}\n.changes104{display:grid;grid-template-columns:repeat(2,1fr);margin:8px auto;gap:5px}\n.changes104 span{display:grid;background:#e9d9b784;grid-template-columns:1fr auto;padding:5px 7px;border-radius:6px;font-size:13px}\n.changes104 b{grid-area:2/1/3/3;font-size:15px;color:#173450}\n.changes104 i{font-style:normal;font-weight:800}\n.plus104{color:#0a694b}.minus104{color:#a32229}\n.action104,.pay104,.checkout104{display:flex;flex-direction:column;gap:8px;min-width:0}\n.action104 .cost,.checkout104 .cost{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:4px 10px!important;color:#47352b!important;font:600 14px \"Segoe UI\",sans-serif!important;margin:0!important}\n.action104 .cost span,.checkout104 .cost span{white-space:nowrap}\n.pay104{padding:8px 0 12px;border-block:1px solid #c4a878;margin-top:5px}\n.props104{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 8px;font-weight:700;color:#193857}\n.props104 span{white-space:nowrap}\n.action104 summary{cursor:pointer;font-size:14px;padding:8px 0}\n.danger104{padding:8px 12px;cursor:pointer;background:none;color:#a42427;border:1px solid currentColor;border-radius:6px;font:bold 14px \"Segoe UI\",sans-serif}\n.bench104{display:grid;gap:9px;align-items:stretch}\n.recipe104{grid-template-columns:1.3fr 1fr 1.15fr;gap:8px}\n.smithHero104 label{flex:1}\n#modal #mbody .smithHero104 img{width:42px!important;height:46px!important;object-fit:contain}\n.bench104 label{min-width:0;display:grid;gap:3px;font-size:13px;color:#155556;font-weight:700}\nhtml body #modal #mbody .bench104 select{min-width:0!important;max-width:100%!important;width:100%!important;height:37px;padding:2px 3px!important;border-radius:6px;background:#fff8e6;color:#132f43;border:1px solid #947342;font:600 14px \"Segoe UI\",sans-serif!important}\n.bench104 button.pattern104{padding:8px 3px;gap:3px;align-items:center;justify-content:center;background:linear-gradient(#fff4dc,#ffe6ab);border:2px solid transparent}\n.bench104 button.pattern104:nth-child(2){background:linear-gradient(#f2f7fb,#cfebf5)}\n.bench104 button.pattern104[aria-pressed=true]{border-color:#096356;box-shadow:0 2px #08554d}\n.pattern104[aria-pressed=true]:before{content:'✓';position:absolute;left:0;top:0;background:#096356;color:white;font:bold 15px/1.3 sans-serif;width:21px;border-radius:0 0 7px 0}\n.pattern104>b{color:#843516;font:bold 18px Georgia}\n.pattern104:nth-child(2)>b{color:#214776}\n.pattern104 small{font-weight:bold;text-transform:uppercase;letter-spacing:1px;font-size:11px}\n#modal #mbody .pattern104 .slot{background:none!important;border:0!important;box-shadow:none!important;width:70px!important;height:70px!important}\n#modal #mbody .pattern104 .slot img{width:100%!important;height:100%!important;filter:drop-shadow(0 3px 1px #26133844)}\n.checkout104{justify-content:center;gap:6px}\n.checkout104>b{font:bold 18px/1.1 Georgia;color:#14394b}\n.diff104{font-size:13px;display:flex;gap:4px 9px;align-items:center;flex-wrap:wrap}\n.diff104 b{display:flex;gap:6px;flex-wrap:wrap}\n.diff104 small{font-size:12px}\n@media(min-width:621px){\n.work104{grid-template-columns:1.45fr 1fr;gap:12px}\n.two104 .before104{display:flex;text-align:center;flex-direction:column}\n.bench104{grid-template-columns:1.2fr 1fr;gap:8px 12px}\n.models104{grid-column:1;grid-row:1/3}\n.recipe104,.checkout104{grid-column:2}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\n.recipe104{grid-template-columns:.82fr .94fr 1.14fr;gap:5px}\n}\n@media(max-width:620px){\n.work104,.two104{grid-template-columns:1fr}\n.before104{grid-template-columns:74px 1fr}\n.before104 strong{grid-column:2}\n.doll104{grid-area:1/1/3/2;height:55px;width:70px}\n#modal #mbody .doll104>img{height:55px!important;width:60px!important}\n.props104{font-size:13px}\n}\n@media(max-width:500px){\n.rack104{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.rack104 .tile104>small{font-size:11px}\n.med104{height:59px}.med104 em{font-size:10px}\n#modal #mbody .med104 img{width:46px!important;height:46px!important}\n.recipe104{grid-template-columns:1fr 1fr 1.2fr;gap:5px}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important}\n}\n@media(max-height:440px) and (orientation:landscape){\nhtml body #modal #mbody .smithModes102{margin:0 0 5px!important}\nhtml body #modal #mbody .smithModes102 button{min-height:34px!important;padding:3px 4px!important}\n.bench104{grid-template-columns:1.1fr 1fr;gap:5px 9px}\n.models104{grid-column:1;grid-row:1/3;gap:5px}\n.recipe104,.checkout104{grid-column:2}\n.recipe104{grid-template-columns:.85fr .98fr 1.18fr;gap:4px}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important;height:32px}\n.checkout104{gap:3px}.checkout104>b{font-size:15px}\n#modal #mbody .checkout104 .btn{min-height:34px!important;padding:3px 4px!important}\n#modal #mbody .pattern104 .slot{width:58px!important;height:58px!important}\n.pattern104>b{font-size:15px}.pattern104 .props104{font-size:12px;gap:2px 5px}\n.bench104 button.pattern104{padding:4px 1px}\n.rack104{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.med104{height:50px}\n#modal #mbody .med104 img{width:44px!important;height:44px!important}\n.owner104{height:24px}.rack104 .tile104>small{font-size:11px}\n}\n@media(max-height:355px) and (orientation:landscape){\n#modal #mbody .pattern104 .slot{width:44px!important;height:44px!important}\n.checkout104>b{font-size:13px}.checkout104 small{display:none}\nhtml body #modal #mbody .checkout104 .cost{font-size:12px!important;gap:2px 3px!important}\n}\r\n";document.head.appendChild(css104)}
+{let css104=document.createElement("style");css104.textContent="/* A bancada de Aurenhal */\nhtml body #modal #mbody:has(>.bagTabs102){display:block!important}\nhtml body #modal #mbody .bagBar102{margin:2px 0 5px!important}\n.rack104,.fit104,.bench104,.links104{font:14px/1.2 \"Segoe UI\",sans-serif;color:#382936}\n.rack104{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:2px 1px 8px}\n.rack104 button.tile104,.bench104 button.pattern104{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;overflow:hidden;color:#2e2432;cursor:pointer;text-align:center;background:#fff6dc;border:1px solid #cfb687;border-radius:10px;font:inherit;box-shadow:0 2px #c8a673;padding:0}\n.rack104 button.tile104:hover,.bench104 button.pattern104:hover{border-color:#377969;box-shadow:0 2px #378170}\n.rack104 .tile104.worn104{border:1px solid #1b775c;background:#edffe6;box-shadow:0 2px #276a51}\n.med104{height:66px;background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--tone) 47%,#233343),transparent 82%),linear-gradient(155deg,#163442,#253454 66%,#142b42);display:grid;place-items:center;position:relative;border-bottom:3px solid var(--tone)}\n.med104 img,.before104 img,.pattern104 img,.smithHero104 img,.owner104 img{image-rendering:pixelated;object-fit:contain}\n#modal #mbody .med104 img{width:54px!important;height:54px!important;filter:drop-shadow(0 3px 0 #15122e94)}\n.med104 small,.med104 em{position:absolute;bottom:3px;font:bold 12px \"Segoe UI\",sans-serif;color:white;text-shadow:0 1px 2px black}\n.med104 small{right:4px;padding:1px 3px;background:#18142eb0;border-radius:4px}\n.med104 em{top:0;left:0;bottom:auto;background:#08704e;border-radius:0 0 7px 0;padding:2px 5px;font-size:11px}\n.rack104 .tile104>b{font:bold 15px Georgia,serif;overflow-wrap:anywhere;white-space:normal;line-height:1.15;padding:5px 5px 1px}\n.rack104 .tile104>small{color:#754822;font-weight:600;font-size:12px;padding:1px 2px}\n.owner104,.smithHero104,.heading104,.links104{display:flex;align-items:center;gap:6px;justify-content:center}\n.owner104{height:30px;font-size:13px;font-weight:700;color:#135552;margin-top:auto}\n#modal #mbody .owner104 img{width:26px!important;height:26px!important;object-fit:contain}\n.heading104{justify-content:space-between;margin-bottom:8px}\n.work104,.two104,.models104,.recipe104{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}\n.before104{display:grid;align-items:center;background:#fffae9;border-radius:8px;grid-template-columns:auto 1fr;gap:4px 10px;padding:7px;min-width:0}\n.before104 strong{color:#514032;grid-column:1/-1}\n.before104 b,.before104 small{display:block;overflow-wrap:anywhere}\n.before104 small{color:#7c4b24}\n.two104 .before104:last-child{background:#e2f4da}\n.two104 .before104:last-child strong{color:#115444}\n.doll104{position:relative;width:85px;height:74px;display:grid;place-items:center}\n#modal #mbody .doll104>img{width:78px!important;height:72px!important;object-fit:contain}\n#modal #mbody .doll104 .slot{width:29px!important;height:29px!important;position:absolute;bottom:0;right:0}\n.changes104{display:grid;grid-template-columns:repeat(2,1fr);margin:8px auto;gap:5px}\n.changes104 span{display:grid;background:#e9d9b784;grid-template-columns:1fr auto;padding:5px 7px;border-radius:6px;font-size:13px}\n.changes104 b{grid-area:2/1/3/3;font-size:15px;color:#173450}\n.changes104 i{font-style:normal;font-weight:800}\n.plus104{color:#0a694b}.minus104{color:#a32229}\n.action104,.pay104,.checkout104{display:flex;flex-direction:column;gap:8px;min-width:0}\n.action104 .cost,.checkout104 .cost{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:4px 10px!important;color:#47352b!important;font:600 14px \"Segoe UI\",sans-serif!important;margin:0!important}\n.action104 .cost span,.checkout104 .cost span{white-space:nowrap}\n.pay104{padding:8px 0 12px;border-block:1px solid #c4a878;margin-top:5px}\n.props104{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 8px;font-weight:700;color:#193857}\n.props104 span{white-space:nowrap}\n.action104 summary{cursor:pointer;font-size:14px;padding:8px 0}\n.danger104{padding:8px 12px;cursor:pointer;background:none;color:#a42427;border:1px solid currentColor;border-radius:6px;font:bold 14px \"Segoe UI\",sans-serif}\n.bench104{display:grid;gap:9px;align-items:stretch}\n.recipe104{grid-template-columns:1.3fr 1fr 1.15fr;gap:8px}\n.smithHero104 label{flex:1}\n#modal #mbody .smithHero104 img{width:42px!important;height:46px!important;object-fit:contain}\n.bench104 label{min-width:0;display:grid;gap:3px;font-size:13px;color:#155556;font-weight:700}\nhtml body #modal #mbody .bench104 select{min-width:0!important;max-width:100%!important;width:100%!important;height:37px;padding:2px 3px!important;border-radius:6px;background:#fff8e6;color:#132f43;border:1px solid #947342;font:600 14px \"Segoe UI\",sans-serif!important}\n.bench104 button.pattern104{padding:8px 3px;gap:3px;align-items:center;justify-content:center;background:linear-gradient(#fff4dc,#ffe6ab);border:2px solid transparent}\n.bench104 button.pattern104:nth-child(2){background:linear-gradient(#f2f7fb,#cfebf5)}\n.bench104 button.pattern104[aria-pressed=true]{border-color:#096356;box-shadow:0 2px #08554d}\n.pattern104[aria-pressed=true]:before{content:'✓';position:absolute;left:0;top:0;background:#096356;color:white;font:bold 15px/1.3 sans-serif;width:21px;border-radius:0 0 7px 0}\n.pattern104>b{color:#843516;font:bold 18px Georgia}\n.pattern104:nth-child(2)>b{color:#214776}\n.pattern104 small{font-weight:bold;text-transform:uppercase;letter-spacing:1px;font-size:11px}\n#modal #mbody .pattern104 .slot{background:none!important;border:0!important;box-shadow:none!important;width:70px!important;height:70px!important}\n#modal #mbody .pattern104 .slot img{width:100%!important;height:100%!important;filter:drop-shadow(0 3px 1px #26133844)}\n.checkout104{justify-content:center;gap:6px}\n.checkout104>b{font:bold 18px/1.1 Georgia;color:#14394b}\n.diff104{font-size:13px;display:flex;gap:4px 9px;align-items:center;flex-wrap:wrap}\n.diff104 b{display:flex;gap:6px;flex-wrap:wrap}\n.diff104 small{font-size:12px}\n@media(min-width:621px){\n.work104{grid-template-columns:1.45fr 1fr;gap:12px}\n.two104 .before104{display:flex;text-align:center;flex-direction:column}\n.bench104{grid-template-columns:1.2fr 1fr;gap:8px 12px}\n.models104{grid-column:1;grid-row:1/3}\n.recipe104,.checkout104{grid-column:2}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\n.recipe104{grid-template-columns:.82fr .94fr 1.14fr;gap:5px}\n}\n@media(max-width:620px){\n.work104,.two104{grid-template-columns:1fr}\n.before104{grid-template-columns:74px 1fr}\n.before104 strong{grid-column:2}\n.doll104{grid-area:1/1/3/2;height:55px;width:70px}\n#modal #mbody .doll104>img{height:55px!important;width:60px!important}\n.props104{font-size:13px}\n}\n@media(max-width:500px){\n.rack104{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.rack104 .tile104>small{font-size:11px}\n.med104{height:59px}.med104 em{font-size:10px}\n#modal #mbody .med104 img{width:46px!important;height:46px!important}\n.recipe104{grid-template-columns:1fr 1fr 1.2fr;gap:5px}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important}\n}\n@media(max-height:440px) and (orientation:landscape){\nhtml body #modal #mbody .smithModes102{margin:0 0 5px!important}\nhtml body #modal #mbody .smithModes102 button{min-height:34px!important;padding:3px 4px!important}\n.bench104{grid-template-columns:1.1fr 1fr;gap:5px 9px}\n.models104{grid-column:1;grid-row:1/3;gap:5px}\n.recipe104,.checkout104{grid-column:2}\n.recipe104{grid-template-columns:.85fr .98fr 1.18fr;gap:4px}\n.diff104{grid-column:1/-1}\n#modal #mbody .smithHero104 img{display:none}\nhtml body #modal #mbody .bench104 select{font-size:12px!important;height:32px}\n.checkout104{gap:3px}.checkout104>b{font-size:15px}\n#modal #mbody .checkout104 .btn{min-height:34px!important;padding:3px 4px!important}\n#modal #mbody .pattern104 .slot{width:58px!important;height:58px!important}\n.pattern104>b{font-size:15px}.pattern104 .props104{font-size:12px;gap:2px 5px}\n.bench104 button.pattern104{padding:4px 1px}\n.rack104{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}\n.rack104 .tile104>b{font-size:13px}.med104{height:50px}\n#modal #mbody .med104 img{width:44px!important;height:44px!important}\n.owner104{height:24px}.rack104 .tile104>small{font-size:11px}\n}\n@media(max-height:355px) and (orientation:landscape){\n#modal #mbody .pattern104 .slot{width:44px!important;height:44px!important}\n.checkout104>b{font-size:13px}.checkout104 small{display:none}\nhtml body #modal #mbody .checkout104 .cost{font-size:12px!important;gap:2px 3px!important}\n}\r\n";document.head.appendChild(css104)}
 // A região selvagem nunca entra em DECOR, blds ou cleared.
 function ponds108(c){
  const id=CUR,colors=id==="lava"?["#593044","#f79236","#e15426","#a4322c"]:id==="sombra"?["#241833","#675182","#412e6a","#342352"]:id==="gelo"?["#7296c0","#c8f7ff","#87cae3","#498ebe"]:["#886951","#efcf8c","#54c8c2","#208da3"]
@@ -25486,6 +25487,245 @@ function bonus116(c){
  if(Math.random()*100>=chance)return ""
  return "<p>Achado da rota · "+equipment116(c,tierLoot116(c,Math.random()))+"</p>"
 }
+
+// v117. O custo e a reserva de tropas acompanham o mesmo registro de vila.
+// Um turno em execução é refeito desde a última decisão, sem cobrar a entrada.
+let settling117=false
+function flush117(){
+ if(!CLOUD.db||CLOUD.paused||CLOUD.busy||!CLOUD.dirty)return
+ cloudPush()
+}
+function checkpoint117(enter=false){
+ const b=BT
+ if(!b?.ticket117||b.duel||b.over||CLOUD.paused||settling117||S.settled117===b.ticket117)return
+ if(!enter&&S.fight117?.ticket!==b.ticket117)return
+ const data={v:1,ticket:b.ticket117,vid:S.vid,isle:CUR,m:b.m,units:b.units,sent:b.sent,round:b.round,qi:b.qi,queue:b.queue.map(u=>u.id),shield:b.shield?.id??null,rate88:b.rate88,start88:b.start88,dealt80:b.dealt80,hurt80:b.hurt80}
+ S.fight117=JSON.parse(JSON.stringify(data))
+ save()
+ if(enter||b.qi===0&&Date.now()-(CLOUD.ok78||0)>7500)flush117()
+}
+function resume117(){
+ const r=S.fight117
+ if(!r||BT||CLOUD.paused)return false
+ if(!r.ticket||r.ticket===S.settled117||r.vid!==S.vid){delete S.fight117;save();return false}
+ if(r.v!==1||!Array.isArray(r.units)||!r.units.length||!r.units.every((u,i)=>u?.id===i&&Number.isFinite(u.hp)&&(!u.side&&u.kind==="sq"?U[u.type]:true))||!r.m||r.m.duel||!r.sent||!Array.isArray(r.queue)||!r.queue.every(i=>Number.isInteger(i)&&r.units[i])||!Number.isInteger(r.qi)||r.qi<0||r.qi>r.queue.length){
+  backupSave(S,"Registro de combate incompleto")
+  delete S.fight117;save();toast("Combate incompleto. Cópia de segurança guardada.");return false
+ }
+ const {m,units,sent,round,queue,qi,shield,rate88,start88,dealt80,hurt80}=JSON.parse(JSON.stringify(r))
+ if(CUR!==r.isle&&(r.isle==="home"||ISLES[r.isle]&&S.isles?.[r.isle]))travel43(r.isle)
+ units.forEach(u=>{delete u.hit88;Object.assign(u,{ox:0,oy:0,shake:0})})
+ layoutUnits(units)
+ const b=BT={ticket117:r.ticket,m:m.tower||m.arena?m:missionById(m.id)||m,units,sent,round,qi,queue:queue.map(i=>units[i]),shield:units[shield]||null,rate88,start88,dealt80,hurt80,mode:"wait",cur:null,auto:false,fx:[],floats:[],log:"Batalha recuperada",over:false}
+ closeModal();closeCampaign();$("battle").classList.remove("hidden")
+ requestAnimationFrame(battleFrame);renderBattleUI()
+ const veil=document.createElement("div")
+ veil.id="return117";veil.style.cssText="position:absolute;inset:0;background:#120f27b8;display:grid;place-items:center;z-index:100;overflow:auto;padding:12px;touch-action:manipulation"
+ veil.innerHTML='<div style="max-width:360px;padding:19px;background:#fff0c6;color:#382033;border:3px solid #bb783b;border-radius:14px;text-align:center;box-shadow:0 5px 0 #341626;font-size:19px">'+icon("shield")+' <b>Combate recuperado</b><p style="margin:9px 0">'+escHtml(m.n)+' · Rodada '+Math.max(1,round)+'</p><small>O exército está a postos. A entrada já foi paga.</small><div style="margin-top:12px"><button class="btn green">Continuar</button> <button class="btn alt">Recuar</button></div></div>'
+ $("battle").appendChild(veil)
+ const [go,back]=veil.querySelectorAll("button")
+ go.onclick=()=>{if(BT!==b||!veil.isConnected||CLOUD.paused)return;veil.remove();nextTurn()}
+ back.onclick=()=>{if(BT!==b||!veil.isConnected||CLOUD.paused)return;if(!back.dataset.ok){back.dataset.ok="1";back.textContent="Confirmar recuo";veil.querySelector("small").textContent="Só os sobreviventes voltarão à vila.";return}veil.remove();endBattle(false,true)}
+ go.focus({preventScroll:true});return true
+}
+const end117=endBattle
+endBattle=function(win,fled){
+ const b=BT
+ if(!b?.ticket117||b.duel)return end117.apply(this,arguments)
+ if(b.over||CLOUD.paused||settling117||S.fight117?.ticket!==b.ticket117||S.settled117===b.ticket117)return
+ settling117=true
+ try{
+  const result=end117.apply(this,arguments)
+  if(b.over){S.settled117=b.ticket117;delete S.fight117;$("return117")?.remove()}
+  return result
+ }catch(error){
+  // Não enviar um resultado pela metade. O último turno válido fica no disco.
+  console.error("Conclusão de batalha",error);CLOUD.paused=true;location.reload();return
+ }finally{settling117=false;if(!CLOUD.paused){save();flush117()}}
+}
+function grant117(reward,origin=CUR,other=give){
+ const local=origin==="home"?homeRes():ISLE_RES[origin]?wallet(origin):null
+ if(!local)return other(reward)
+ const extra={}
+ for(const [k,v] of Object.entries(reward)){
+  if(!BASE4.includes(k))extra[k]=v
+  else local[k]=Math.max(0,(local[k]||0)+Math.round(v||0))
+ }
+ if(Object.keys(extra).length)other(extra)
+}
+function name117(id,k){return ISLE_RES[id]?.[k]||RES_HOME[k]||resName62(k)}
+function loot117(id=CUR,reward){
+ return ISLE_NM(id)+" · "+Object.entries(reward).filter(([,v])=>v).map(([k,v])=>BASE4.includes(k)?v+" "+name117(id,k):rewTxt({[k]:v})).join(" · ")
+}
+function island117(m){return /^[msgld]\d+$/.test(m.id)?({m:"home",s:"mares",g:"gelo",l:"lava",d:"sombra"})[m.id[0]]:CUR}
+
+
+// v118 · Os números abaixo são os IDs imutáveis do catálogo da v116,
+// nunca a posição visível de uma missão. Conserva as duas introduções antigas.
+const cards118=new Map(QUESTS.map((q,i)=>[q,i+1]))
+const chapters118=[
+ {short:"Vale",title:"I · A vila e os Corvos",art:"castle",ids:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,24]},
+ {short:"Mar",title:"II · O caminho das marés",art:"ship",ids:[43,32,25,44,33,26,27]},
+ {short:"Gelo",title:"III · Além do gelo",art:"snow",ids:[45,34,28,46,35]},
+ {short:"Lava",title:"IV · O portal de Valdric",art:"flame",ids:[29,36,30,47,37]},
+ {short:"Sombras",title:"V · A última travessia",art:"skull",ids:[38,31,48,39]},
+ {short:"Coroa",title:"VI · O legado de Valmont",art:"hero62",ids:[22,40,42,41]}
+]
+const chapter118=q=>chapters118.find(c=>c.ids.includes(cards118.get(q)))||chapters118.at(-1)
+let memo118={}
+function journey118(){
+ const old=modern76()?path76:QUESTS
+ if(!S)return old
+ const n=Math.max(0,Math.min(QUESTS.length,Math.floor(+S.quest||0)))
+ if(S.quest!==n)S.quest=n
+ if(memo118.village===S&&memo118.n===n&&memo118.old===old&&memo118.paid===S.claimed118)return memo118.list
+ const valid=new Set((Array.isArray(S.claimed118)?S.claimed118:[]).filter(k=>Number.isInteger(k)&&QUESTS[k-1]))
+ if(valid.size<n)for(const q of old){valid.add(cards118.get(q));if(valid.size===n)break}
+ S.claimed118=[...valid];S.quest=valid.size
+ const route=[...new Set([...old.slice(0,13),...chapters118.flatMap(c=>c.ids.map(id=>QUESTS[id-1])),...old])].filter(Boolean)
+ const list=[...S.claimed118.map(id=>QUESTS[id-1]),...route.filter(q=>!valid.has(cards118.get(q)))]
+ memo118={village:S,n:S.quest,old,paid:S.claimed118,list}
+ return list
+}
+function rewardQuest118(q){
+ const id=cards118.get(q)
+ if(!id||S.claimed118.includes(id)||q!==journey118()[S.quest])return
+ S.claimed118.push(id);S.quest=S.claimed118.length
+ give(q.r);addXp(20)
+}
+const regions118={32:"mares",25:"mares",44:"mares",33:"mares",34:"gelo",28:"gelo",46:"gelo",35:"gelo",36:"lava",30:"lava",47:"lava",37:"lava",38:"sombra",31:"sombra",48:"sombra",39:"sombra"}
+function next118(q){
+ const id=cards118.get(q),region=regions118[id],sail=[32,34,36,38].includes(id)
+ if(sail){
+  const task=ISLE_TASKS[region],missing=task?.list.findIndex(([,ok])=>!ok())
+  if(missing>=0&&missing<4){
+   const target=({gelo:["castelo","viveiro","bazar","casa"],lava:["castelo","minacristal","forjagelo","torre"],sombra:["castelo","minaobsidiana","forjabrasa","castelo"]})[region][missing]
+   const from=region==="sombra"&&missing===3?"home":task.from
+   return {dest:from,type:target,up:missing===0||region!=="gelo"&&missing>=2,text:ISLE_NM(from)+" · "+task.list[missing][0]+". Depois, confira o próximo requisito no diário."}
+  }
+  if(id===36&&!hasPortal())return {dest:"gelo",text:"Procure Valdric no Gelo para abrir o Portal Arcano. Navios não atravessam o magma."}
+  if(id===38&&!S.flags.portalSombra)return {dest:"lava",text:"Peça a Valdric para sintonizar o portal com a Obsidiana da Ilha de Lava."}
+ }
+ if((id===31||id===38)&&maxLvl("biblioteca")<3)return {dest:"home",type:"biblioteca",up:true,text:"Antes de enfrentar o Rei Sem Rosto, evolua a Biblioteca de Nova Aurenhal ao nível 3."}
+ if(id===21&&quartelLvl()<3)return {dest:"home",type:"quartel",up:true,text:"Evolua o Quartel até o nível 3 para treinar os Cavaleiros."}
+ const r={dest:region||"home"}
+ if([33,35,37,39].includes(id))Object.assign(r,{type:"castelo",up:true})
+ if(id===27)Object.assign(r,{type:"biblioteca",up:true})
+ if(id===45&&["home","mares"].includes(CUR))r.dest=CUR
+ const tips={
+ 1:"Abra Recursos e procure um espaço livre perto das casas.",
+ 2:"O baú fica ao lado do castelo. Toque na tampa quando ele estiver pronto.",
+ 3:"Espere surgir um balão sobre uma construção. Toque nele para recolher a produção.",
+ 5:"Escolha uma árvore ou rocha dentro do território. Remover um obstáculo custa ouro.",
+ 8:"É aqui que começa seu exército. Coloque o Quartel em terreno livre.",
+ 9:"Abra Exército e toque em +5 na linha dos Lanceiros. Espere o fim do treino.",
+ 10:"Leve os cinco lanceiros para a primeira fase. Toque em Atacar e escolha um inimigo.",
+ 13:"Construa cinco trechos e toque em Cancelar para sair da sequência.",
+ 14:"Mantenha tropas disponíveis para repelir o próximo ataque. Veja o aviso em Defesa.",
+ 15:"Toque numa casa, escolha Mover e confirme em outro terreno livre.",
+ 19:"Repita fases para treinar, mas vença quatro fases diferentes para avançar.",
+ 20:"No Castelo 3, procure Sir Aldric em Heróis e leve-o à campanha.",
+ 21:"Escolha Cavaleiro no Quartel e treine cinco. Use-os contra Arqueiros.",
+ 22:"Leve o mesmo herói à campanha ou envie-o em expedições para ganhar experiência.",
+ 23:"O Castelo 5 libera Lyra e a primeira trilha. Recrute dois heróis para explorar.",
+ 24:"Conclua as dez batalhas do Vale. Vencer Corvin libera o reparo do Navio Real.",
+ 43:S.ship?"A obra já começou. Consulte o tempo restante no Navio Real.":"O cais fica ao sul da vila. Abra o Navio Real e confirme a reconstrução.",
+ 32:"Zarpe no Navio Real. Leve tropas treinadas para enfrentar os piratas ao desembarcar.",
+ 25:"Abra a campanha do Mar e avance até a fortaleza de Nerissa.",
+ 26:"Volte a Nova Aurenhal e construa a Biblioteca para pesquisar melhorias.",
+ 27:"Abra a Biblioteca, inicie uma pesquisa e aguarde a conclusão.",
+ 45:S.ship?"Aguarde o fim da obra antes de zarpar.":"Após vencer Nerissa, reúna as Escamas de Sereia e reforce o casco no Navio Real.",
+ 34:"Com o casco reforçado, escolha a Ilha de Gelo no Navio Real.",
+ 28:S.flags.valFree?"Conclua as batalhas do Gelo até o trono de Varkas.":"Encontre Valdric preso no gelo e liberte-o antes de enfrentar Varkas.",
+ 29:"Evolua o Castelo de Nova Aurenhal e volte ao Gelo para preparar o portal.",
+ 36:"Na Ilha de Gelo, atravesse o Portal Arcano para chegar à Lava.",
+ 38:"Use o Portal Arcano para cruzar a névoa e chegar às Sombras.",
+ 40:"O Castelo 8 abre a trilha independente do salão. Confira o progresso abaixo.",
+ 42:"Prepare tropas e heróis em Nova Aurenhal antes de procurar uma luta na Arena."
+ }
+ r.text=tips[id]||([44,46,47,48].includes(id)?"Conclua a libertação local. Na Lava e nas Sombras, confirme os materiais do castelo com Valdric.":r.type?"Abra o castelo da ilha e confira a próxima evolução.":q.go==="camp"?"Vença as fases da campanha local na ordem até o último confronto.":q.go.startsWith("build:")?"Confira o custo em Construir e escolha um local livre na vila.":"Vá ao objetivo e confira os requisitos para avançar.")
+ return r
+}
+function travel118(dest){
+ if(hasGateHere()&&(isPortalIsle(CUR)||["lava","sombra"].includes(dest)))openGate()
+ else openSail()
+}
+function route118(q){
+ const id=cards118.get(q),r=next118(q)
+ if(CUR!==r.dest){travel118(r.dest);return true}
+ if(r.type){
+  const b=r.up&&S.blds.filter(x=>x.type===r.type).sort((a,b)=>b.lvl-a.lvl)[0]
+  if(b)openBuilding(b.id);else openBuildMenu(null,r.type)
+  return true
+ }
+ if(id===36&&!hasPortal()){valdricOffer();return true}
+ if(id===38&&!S.flags.portalSombra){valdricAttune();return true}
+ if([44,46,47,48].includes(id)&&won(LIB_BOSS[CUR])){libIsle(CUR);return true}
+ if(q.go==="camp")campCh=CUR==="home"?1:FACTION[CUR].ch
+ return false
+}
+function advice118(m,sent,lost){
+ const total=sum(sent),need=sum(m.e||{}),cap=armyCap(),best=Object.keys(m.e||{}).sort((a,b)=>m.e[b]-m.e[a])[0]
+ const counter=Object.keys(U).find(k=>U[k].beats===best&&(!U[k].q||U[k].q<=quartelLvl()))
+ if(lost&&sum(lost)>0&&S.party.some(h=>heroResting(h)))return "Um aliado precisa descansar. Substitua-o por outro herói antes de voltar à batalha."
+ if(!total)return "Treine no Quartel e escolha as tropas antes de atacar."
+ if(!S.party.length&&available107().length)return "Há heróis livres. Escolha até dois para apoiar os soldados."
+ if(!S.party.length&&castleLvl()>=HERO_UNLOCK_LVL.aldric&&!S.heroes.aldric)return "Recrute Sir Aldric em Nova Aurenhal e coloque-o na formação."
+ if(need>=cap&&quartelLvl()<10)return "Você pode reunir "+cap+" tropas e enfrenta "+need+". Evolua o Quartel para aumentar a capacidade."
+ if(total<Math.min(need,cap))return "Você "+(lost?"levou":"selecionou")+" "+total+" soldados contra "+need+". Complete a formação no Quartel."
+ if(counter&&best&&U[best])return "A maior tropa inimiga é "+U[best].n+" × "+m.e[best]+". "+U[counter].n+" tem vantagem nesse confronto."
+ return lost?"Proteja os heróis feridos e concentre o ataque em um inimigo por vez.":"Compare a força dos grupos e escolha quem derruba a linha da frente."
+}
+Object.assign(lessons55,{
+ sail118:["Navio Real","Vença Corvin no Vale e alcance o Castelo 5 em Nova Aurenhal. Reconstrua o navio no cais e aguarde o fim da obra.","Viaje às Sereias. Após derrotar Nerissa, reforce o casco com Escamas de Sereia. Atenda aos pedidos locais para chegar ao Gelo."],
+ gate118:["Portal Arcano","Liberte Valdric e derrote Varkas. Evolua o Castelo de Nova Aurenhal ao nível 6 e cumpra os pedidos do Gelo para abrir a passagem.","Depois de vencer Ignaroth, conclua as tarefas de Lava e sintonize o portal com Obsidiana. Para voltar de navio, retorne ao Gelo."],
+ ru:["Salões","No Castelo 8 de Nova Aurenhal, abra a trilha do salão. Leve o herdeiro e dois heróis. Vença os dez trechos, independentes da masmorra.","Confira os requisitos do salão local. Nos 15 níveis, escolha sua rota. A primeira vitória no 5 dá equipamento épico, no 10 lendário e no 15 um tesouro único."],
+ dg:["Masmorras","No Castelo 5 de Nova Aurenhal, reúna o herdeiro e dois heróis. Vença os dez trechos da floresta. Confira as exigências da ilha e da masmorra anterior.","Resolva os enigmas e escolha uma rota. Chefes nos níveis 5, 10 e 15 concedem relíquias ao herdeiro. O salão tem uma trilha separada."],
+ diary118:["A jornada do reino","Siga a missão em destaque. O botão leva ao próximo passo. Para receber uma recompensa pronta, toque em Receber.","Abra cada capítulo para rever suas vitórias e os próximos objetivos. Em Trilhas, confira qual caminho já pode explorar."]
+})
+function trail118(a){
+ const d=end111(CUR,a)
+ if(!d)return ""
+ const n=progress107(CUR,a),ready=dgOk(d),hint=ready?count55(d)+" de 15 níveis":n===10?lock107(d):reason107(CUR,a)||(available107().length<2?"Reúna dois heróis disponíveis.":"Próximo trecho · "+(n+1))
+ return `<div class="trail118"><div><b>${a?"Salão":"Masmorra"} · ${n}/10</b> <small>Castelo ${a?8:5}</small><div>${hint||"Confira os requisitos locais."}</div></div><button class="btn sm alt" onclick="manual55('${a?"ru":"dg"}')">Guia</button>${ready||n<10&&!reason107(CUR,a)?`<button class="btn sm green" onclick="closeModal();${ready?"levels55(end111(CUR,"+a+"))":"lobby107(CUR,"+a+")"}">${ready?"Níveis":"Trilha"}</button>`:""}</div>`
+}
+function book118(links102){
+ const list=journey118(),q=list[S.quest],c=chapter118(q),ok=q&&q.c(),paid=new Set(S.claimed118),r=q&&next118(q)
+ const number=k=>k.ids.filter(id=>paid.has(id)).length
+ const progress=k=>`<div class="track118"><i style="width:${number(k)*100/k.ids.length}%"></i></div>`
+ const focus=q?`<article class="goal118"><div class="cap118">${icon(c.art)}<b>${c.title}</b><small>${number(c)}/${c.ids.length}</small></div>${progress(c)}
+ <h3>${q.t}</h3><div class="council118"><div>${jasMini()}</div><span><b>Jasmine</b> · ${ok?"Objetivo cumprido! Receba a recompensa para avançar.":r.text}</span></div>
+ <div class="cash118"><div class="cost">${costHtml(q.r,false)}</div><button class="btn ${ok?"green":""}" onclick="${ok?"claimQuest("+S.quest+")":"goQuest()"}">${ok?"Receber":r.dest!==CUR&&!tutForced()?"Viajar":"Ir ao objetivo"}</button></div></article>`:`<div class="card ok"><h3>A coroa é sua!</h3>Concluiu todas as missões do reino. Confira suas trilhas e conquistas.</div>`
+ const chapters=chapters118.map((k,i)=>`<details data-open102="chap${i}"><summary>${icon(k.art)} ${k.title} <small>${number(k)}/${k.ids.length}</small></summary>${progress(k)}${list.filter(x=>chapter118(x)===k).map(x=>`<div class="step118 ${x===q?"now118":""}"><b>${x===q?"➤":paid.has(cards118.get(x))?"✓":"·"}</b>${x.t}</div>`).join("")}</details>`).join("")
+ return lesson55("diary118")+`<div class="journey118">${focus}<details data-open102="trails118"><summary>${icon("map")} Trilhas · ${ISLE_NM(CUR)}</summary>${trail118(0)}${trail118(1)}</details><div class="guides118">${[["hero","Heróis"],["sail118","Navio"],["gate118","Portal"],["camp","Tática"]].map(([k,t])=>`<button class="btn sm alt" onclick="manual55('${k}')">${t}</button>`).join("")}</div><div class="cap118"><b>Jornada do reino</b><small>${S.quest}/${list.length}</small></div>${chapters}</div>`+links102()
+}
+const ink118=document.createElement("style")
+ink118.textContent=`
+#battle #return117 button.btn{font:bold 16px/1.1 "Segoe UI",sans-serif!important;min-height:44px;padding:8px 13px}
+#battle #return117>div{font-family:"Segoe UI",sans-serif;line-height:1.25}
+.journey118 details:not([open])>:not(summary){display:none!important}
+#mbody .journey118 .council118 img{display:block;height:100%;width:100%}
+.journey118 .step118 b{min-width:18px}
+@media(max-width:600px),(max-height:470px){#modal #mbody .mission102 .marchM102{position:static;top:auto}}
+.journey118{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;color:#392136;font-size:18px;line-height:1.15}
+.goal118{background:linear-gradient(120deg,#fff7de,#f5dcaa);border:1px solid #ac754a;border-radius:11px;box-shadow:0 3px #9e653c33;overflow:hidden;padding:0 13px 10px}
+.cap118,.cash118,.council118,.trail118,.step118{display:flex;align-items:center;gap:9px}
+.cap118{padding:6px 1px;font-size:19px}.cap118 b,.trail118>div,.cash118 .cost{flex:1;min-width:0}
+.goal118 .cap118{background:linear-gradient(110deg,#12283f,#136269);color:#ffebae;margin:0 -13px;padding:8px 12px}
+.track118{height:4px;background:#bd9d6e60;overflow:hidden}.goal118 .track118{margin:0 -13px}.track118 i{display:block;height:100%;background:linear-gradient(90deg,#24b789,#9adb68)}
+#mbody .goal118 h3{font-size:clamp(19px,3.5vh,25px);line-height:1.06;color:#432038;margin:11px 0 8px}
+.council118>div{flex:none;width:48px;height:48px;overflow:hidden;background:#263f55;border:2px solid #9a6643;border-radius:50%}.council118 b,.tip118 b{color:#7a4022}
+.cash118{margin-top:9px;flex-wrap:wrap;border-top:1px solid #bc86596b;padding-top:8px}.cash118 .cost{flex-basis:90px;flex-wrap:wrap}
+.journey118 details{background:#fff8e5b5;border:1px solid #bd9369;border-radius:8px;padding:0 10px}
+.journey118 summary{cursor:pointer;padding:10px 0;font-weight:bold;color:#2e3347}.journey118 small{white-space:nowrap}
+.journey118 summary small{display:inline-block;margin-left:6px;color:#336463}.guides118{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#mbody .guides118 button{font-size:16px;min-width:0;padding:6px 2px}
+.step118,.trail118{padding:8px 0;border-top:1px solid #bf996436}.step118 b{color:#208565}.step118.now118{color:#7d350c;background:#ffe4a9}.trail118{font-size:16px;flex-wrap:wrap}.trail118>div{flex-basis:138px}
+.tip118{font-size:17px;line-height:1.15;border-left:3px solid #af692c;padding:5px 8px;margin:6px 0;background:#fff5cf;color:#423432}
+@media(max-height:470px){.council118>div{width:36px;height:36px}.council118{font-size:16px}.cash118{padding-top:4px;margin-top:5px}}
+`
+document.head.append(ink118)
+
 
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
 resize();
