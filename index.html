@@ -435,7 +435,7 @@ html body #modal #mbody .smith102 select{
 #mbody .arena102{container:arena / inline-size;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
 html body #modal #mbody .arena102 .tabs.arenaNav102[aria-label]{
  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));box-sizing:border-box!important;
- width:calc(100% + 24px)!important;margin:-12px -12px 10px!important;z-index:5
+ width:100%!important;margin:-12px 0 10px!important;z-index:5
 }
 html body #modal #mbody .arena102 .tabs.arenaNav102 .tab[aria-pressed]{
  min-width:0;gap:4px;padding:5px 2px!important;flex-direction:row;transform:none;white-space:normal
@@ -491,7 +491,7 @@ html body #modal #mbody .arena102 .aCaptains button.btn,html body #modal #mbody 
 @container arena (min-width:375px) and (max-width:555px){
  .arena102 .arenaNav102 .tab img{display:block}
 }
-@container arena (max-width:304px){
+@container arena (max-width:304px){html body #modal #mbody .arena102 .tabs.arenaNav102[aria-label] button.tab[aria-pressed]{font:700 12px/1.15 Segoe UI,system-ui,sans-serif!important;padding-inline:0!important}
  .arena102 .aUnits{grid-template-columns:repeat(2,minmax(0,1fr))}
  .arena102 .aUnits>div{grid-template-columns:1fr;text-align:center}
  .arena102 .aStats{font-size:13px;column-gap:9px}
@@ -2361,11 +2361,11 @@ function endBattle(win, fled) {
     else if(first&&/^[ms](5|10)$/.test(id)){drop=makeItem(null,id[0]==="m"?2:3);drop.cset=drop.cls}
     dq("win");
   }
-  if(win&&campaign88(m))progress94(0);if(!m.duel||!DUEL.me.card.room94)S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew,null,m.tower||m.arena||m.duel?CUR:island117(m));
+  if(win&&campaign88(m))progress94(0);if(!m.duel)S.party.forEach(h => heroXp(h, win ? (m.duel||m.arena||m.tower?40:S.missions[id]>1?15:45+(m.race?30:0)) : 8)); S.battles++;record62(win?"Vitória":fled?"Recuo":"Derrota",m.n,rew,null,m.tower||m.arena||m.duel?CUR:island117(m));
   if(!m.duel&&!m.arena&&!m.tower){if(!win&&!fled)S.flags.loss118=diagnose120(m,lost);else if(win&&S.flags.loss118?.id===m.id)delete S.flags.loss118}changed(); renderCampaign(); sfx(win ? "win" : "lose");
   BT.result = `<h3 class="${win ? "ok" : "bad"}" style="font:14px var(--pf);margin:0 0 6px">${win ? "VITÓRIA!" : fled ? "RECUO" : "DERROTA"}</h3>${BT.approved91?"<p>Resultado confirmado pelo servidor</p>":""}
     ${rew ? `<div class="cost">${!m.tower&&!m.arena&&!m.duel&&CUR!==island117(m)?loot117(island117(m),rew):costHtml(rew,false)}<span>${icon("star")} ${xp} XP</span></div>${drop ? `<div class="row" style="margin-top:6px">${itemIcon(drop)}<span><b class="rt${drop.rar}">${drop.n}</b><br><span class="muted">${RARITY[drop.rar]} · ${itemTxt(drop)}</span></span></div>` : ""}${m.tower ? `<p class="muted" style="margin:6px 0 0">Próximo: andar ${S.tower.floor}</p>` : ""}` : `<p class="muted" style="margin:0">${m.duel||m.arena?"Compare a velocidade dos heróis e proteja a linha de frente.":!fled&&campaign88(m)?tactics120(m,BT.sent,0,0,true):advice118(m,BT.sent,lost)}</p>`}
-    <p class="muted" style="margin:6px 0">${BT.round} rod. · Dano causado ${BT.dealt80||0} · Recebido ${BT.hurt80||0}<br><b>Baixas:</b> ${Object.keys(lost).filter(k => lost[k]).map(k => `${U[k].n} ${lost[k]}`).join(" · ") || "nenhuma"}${S.party.length ? " · heróis ganharam XP" : ""}</p>
+    <p class="muted" style="margin:6px 0">${BT.round} rod. · Dano causado ${BT.dealt80||0} · Recebido ${BT.hurt80||0}<br><b>Baixas:</b> ${Object.keys(lost).filter(k => lost[k]).map(k => `${U[k].n} ${lost[k]}`).join(" · ") || "nenhuma"}${(m.duel?(!DUEL.me.card.room94&&BT.confirmed121?.heroes?.length):S.party.length) ? " · heróis ganharam XP" : ""}</p>
     ${BT.approved91?'<p>'+(DUEL.me.card.room94?"Amistoso":div94(season94().rating)+" · "+season94().rating)+'</p><button class="btn green" onclick="again94()">Revanche amistosa</button>':""}${report88()}${!win&&!fled&&campaign88(m)&&!tutForced()?`<button class="btn green" onclick="closeBattle();openMission('${m.id}')">Rever formação</button>`:""}     <button class="btn" onclick="closeBattle()">Continuar</button>`;
   renderBattleUI();
 }
@@ -5751,7 +5751,7 @@ const SPEAKERS = { jas: ["JASMINE", "conselheira da Casa Valmont"], val: ["VALDR
 function jasSay(html, buttons, opts) {   // caixa de fala da Jasmine (sobre o mapa ou sobre a abertura)
   opts = opts || {}; html = pf(html);
   let el = $("jbox"); if (!el) { el = document.createElement("div"); el.id = "jbox"; document.body.appendChild(el); }
-  el.className = "jbox" + (opts.cine ? " cine" : "");
+  el.className = "jbox" + (opts.cine ? " cine" : opts.recruit121 ? " recruit121" : "");
   JAS.who = opts.who || "jas"; const SP = SPEAKERS[JAS.who];
   el.innerHTML = `<div class="jpic">${jasPortrait()}</div><div class="jtalk"><div class="jname">${SP[0]} <small>· ${SP[1]}</small></div><div class="jtext"></div><div class="jbtns">${buttons}</div></div>`;
   el.onclick = e => { if (e.target.closest("button")) return; if (JAS.shown < JAS.full.length) { JAS.shown = JAS.full.length; jasType(); } else if (opts.tapNext) opts.tapNext(); };
@@ -6007,7 +6007,7 @@ const ARENA = { list: null, logs: null, loading: false, err: "", opp: null, tab:
 const escH = s => String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 const arenaOpen = () => castleLvl() >= 3;
 const arenaOnline = () => !!(CLOUD.db && CLOUD.uid && !TEST);
-function arenaHeroes() { return S.party.filter(h => S.heroes[h] && HEROES[h]).slice(0, 2).map(h => ({ id: h, lvl: S.heroes[h].lvl, st: heroStats(h) })); }
+function arenaHeroes() { return S.party.filter(h => S.heroes[h] && HEROES[h] && !heroBusy(h)).slice(0, 2).map(h => ({ id: h, lvl: S.heroes[h].lvl, st: heroStats(h) })); }
 function arenaPower(army, heroes, castle) { return power(army || {}) + (heroes || []).reduce((s, h) => s + h.st.atk + Math.round(h.st.hp / 3), 0) + (castle || 1) * 20; }
 function arenaCard() {
   const army = {}; for (const k in U) army[k] = S.army[k] || 0;
@@ -6097,7 +6097,7 @@ function arenaView102(me, all, rank) {
   }
   const content = ARENA.tab === "season94" ? board94() : ARENA.tab === "trio" ? trio65() :
     ARENA.tab === "loot" ? lootHtml() : ARENA.tab === "duel" ? duelHtml() : opponents()
-  return `<div class="arena102">${tabs}${content}</div>`
+  return `<div class="arena102">${tabs}${["trio","duel","season94"].includes(ARENA.tab)?history121():""}${content}</div>`
 }
 function openArena() {
   if (!arenaOpen()) return fail("A Arena abre com o Castelo nível 3.");
@@ -6625,7 +6625,7 @@ const itemsOpen = () => castleLvl() >= 4;
 setInterval(() => safe("aulas", lessonCheck), 1500);
 /* ---------- CAIXA DE NOVIDADES E PRESENTES ---------- */
 // As publicações futuras acrescentam a versão no início desta lista.
-const NEWS = [{v:120,t:"Entre colheitas e batalhas",l:[["castle","Reservas nas cinco ilhas","Os produtores guardam mais entre visitas. Consulte no castelo o que falta para evoluir e quanto sua vila produz."],["army62","Conselho de guerra","Compare a última formação com a atual e uma sugestão de Jasmine. Veja o que pesou na derrota e prepare a revanche."],["chest","Três caminhos","Confira os riscos e as chances de encontrar equipamento em cada rota, antes de entrar na masmorra ou no salão."]]},{v:118,t:"O caminho da Coroa",l:[["shield","Batalhas recuperadas","Uma interrupção na campanha ou na torre? Retome o turno sem pagar energia de novo. Ao recuar, voltam os sobreviventes."],["ship","Cada tesouro no seu porto","Expedições e desafios entregam os recursos à ilha de origem. Veja o destino antes da partida."],["scroll","O diário de Jasmine","Acompanhe a jornada por capítulos, consulte os requisitos de cada rota e receba dicas depois de uma derrota."]]},{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
+const NEWS = [{v:121,t:"Retorno à Arena",l:[["sword","Duelo e Trio real","Consulte suas partidas recentes na Arena. Se a conexão cair na confirmação, o jogo verifica o recibo ao voltar."],["shield","Formação do duelo","Confira antes de entrar na fila quais grupos vão lutar. Os heróis em descanso ficam de fora."],["castle","Fortaleza e vila","A guilda volta a sincronizar após uma queda de rede. A atualização do mural preserva a tela e a mensagem que você está escrevendo."],["chest","Reservas e masmorras","O Castelo calcula o tempo de coleta por prédio. A formação da masmorra indica a chance de equipamento em cada caminho."]]},{v:120,t:"Entre colheitas e batalhas",l:[["castle","Reservas nas cinco ilhas","Os produtores guardam mais entre visitas. Consulte no castelo o que falta para evoluir e quanto sua vila produz."],["army62","Conselho de guerra","Compare a última formação com a atual e uma sugestão de Jasmine. Veja o que pesou na derrota e prepare a revanche."],["chest","Três caminhos","Confira os riscos e as chances de encontrar equipamento em cada rota, antes de entrar na masmorra ou no salão."]]},{v:118,t:"O caminho da Coroa",l:[["shield","Batalhas recuperadas","Uma interrupção na campanha ou na torre? Retome o turno sem pagar energia de novo. Ao recuar, voltam os sobreviventes."],["ship","Cada tesouro no seu porto","Expedições e desafios entregam os recursos à ilha de origem. Veja o destino antes da partida."],["scroll","O diário de Jasmine","Acompanhe a jornada por capítulos, consulte os requisitos de cada rota e receba dicas depois de uma derrota."]]},{v:116,t:"As oficinas e os salões",l:[["castle","Artesãos de cada ilha","Serrarias e pedreiras próprias. O Coletor de Brasas recolhe Minério de Brasa. Colha Frutas de Fogo no pomar."],["map","Duas trilhas","Castelo 5 abre o caminho da masmorra. No 8, enfrente a floresta do salão. São dez vitórias em cada trilha."],["shield","Tesouros do salão","Quinze níveis, guardiões a cada cinco e chances de equipamento de acordo com sua escolha."]]},{v:115,t:"Da madeira ao ouro",l:[["castle","Uma vila que cresce","Novas casas, armazéns e oficinas. Compare os materiais e os benefícios antes de evoluir."],["shield","Armadilhas","Veja a distância de ativação, o dano e a área das bombas. Toque em Ver alcance no mapa para conferir a área protegida."]]},{v:114,t:"As cinco guardas",l:[["castle","Cinco castelos até o nível 10","Evolua casas, produção, armazéns, quartéis, muralhas e defesas até o nível do castelo local."],["shield","Conheça sua guarda","Na aba Defesa, veja como cada ilha combate os invasores. Compare os níveis em Detalhes."]]},{v:113,t:"A promessa das ilhas",l:[["scroll","A história ganha voz","Do naufrágio ao último capítulo, acompanhe a Casa Valmont com narração e legendas. Reveja as cenas no livro da campanha."],["hero62","Novos rostos","Cada uma das onze memórias ganhou personagens próprios."],["map","Viagem mais leve","Imagens compactadas e reprodução econômica em celulares de entrada."]]},{ 
 v:112,t:"Caminhos até o reino",l:[["hero62","Onze histórias narradas","Descubra onde cada herói encontrou a Casa Valmont. Abra seu perfil para assistir."]]},{v:111,t:"Ecos de Aurenhal",l:[["hero62","Memórias da primeira ilha","Abra o perfil de Aldric, Lyra, Brom ou Corvin e assista à origem com voz e legendas."],["map","Dois destinos","O avanço anterior vale nas duas trilhas. Agora cada vitória abre apenas a rota escolhida. Arraste o analógico para caminhar."],["scroll","O próximo desafio","Revise seu trio após vencer e siga direto para a próxima fase. A Casa Valmont ganha poderes próprios e a música recebe novos timbres."]]},{
  v:110,t:"Os guardiões da mata",l:[["map","Dez travessias","Vença os dez trechos da ilha para entrar na masmorra e na ruína. Os xamãs curam a matilha. Salte sobre as runas ou esquive."],["hero62","Poderes na floresta","Use o especial e a suprema do líder. Cada integrante mantém sua recarga."],["scroll","Três destinos","Resolva os selos do pergaminho. Enfrente o Vigia, conquiste o pátio ou procure os três baús secretos."]]},{
  v:109,t:"Marés e santuários",l:[["tower","Dez entradas, cinco ilhas","Cada masmorra e cada ruína ganhou uma fachada inspirada na história da ilha."],["ship","Vida nas águas","Visite os três oásis e a costa da Ilha das Sereias. Toque nas sereias e nos tritões quando voltarem à superfície."],["map","Trilhas da floresta","Com o Castelo no nível 5, siga as orientações de Jasmine e abra o caminho a cada vitória. A estrada do píer termina no portão da vila."]]},{
@@ -6714,11 +6714,12 @@ function duelWrite() { if (!duelOnline()) return Promise.resolve(); DUEL.me && (
 function duelUnits() {
   const party = S.party.filter(h => S.heroes[h] && HEROES[h] && !heroBusy(h)).slice(0, 2), u = [];
   party.forEach(h => u.push(heroUnit(0, h, heroStats(h), HEROES[h].n)));
-  const army = {}; for (const k in U) if (S.army[k] > 0) army[k] = S.army[k];
-  u.push(...makeSquads(army, 0, partyMods(), 6 - party.length));
+  const army=duelArmy121(party)
+  u.push(...makeSquads(army,0,partyMods(party),6-party.length))
+
   return clean(u.map(x => { const y = { ...x }; delete y.side; if (y.kind === "hero") y.cd = 1; return y; }));
 }
-function duelCard() { const units = duelUnits(); return { rank94:season94().rating,name: badge94()+String(S.arena.name || "Senhor").slice(0, 20), castle: castleLvl(), units, power: units.reduce((s, x) => s + Math.round((x.kind === "sq" ? x.n0 * x.atk : x.atk) + x.hpMax / 3), 0) }; }
+function duelCard() { const units = clean(cleanUnits(duelUnits())); return { rank94:season94().rating,name: badge94()+String(S.arena.name || "Senhor").slice(0, 20), castle: castleLvl(), units, power: units.reduce((s, x) => s + Math.round((x.kind === "sq" ? x.n0 * x.atk : x.atk) + x.hpMax / 3), 0) }; }
 function cleanUnits(arr) {   // unidades do outro jogador: nunca confiar
   const n = (v, mx) => Math.max(0, Math.min(mx, +v || 0));
   return (Array.isArray(arr) ? arr : []).slice(0, 6).map(x => {
@@ -6731,7 +6732,7 @@ function cleanUnits(arr) {   // unidades do outro jogador: nunca confiar
 
 function duelAlive(uid, t) { const s = DUEL.seen[uid], nw = Date.now(); if (!s || s.t !== t) DUEL.seen[uid] = { t, at: nw }; return Math.abs(nw - t) < 5 * 60000 && nw - DUEL.seen[uid].at < 14000; }
 function duelSearch(room="") {if(["search","confirm","joining","fight"].includes(DUEL.st))return toast("Você já iniciou um duelo.");
-if(!ready55())return need55();
+if(blocked121("duel"))return;if(!ready55())return need55();
   if (!duelOnline()) return fail("O duelo ao vivo precisa da sua conta conectada (botão ENTRAR).");
   if (CUR !== "home") return fail("Volte para Nova Aurenhal para duelar.");
   const card = duelCard(); if (!card.units.length) return fail("Treine tropas ou leve heróis para duelar.");card.room94=room;
@@ -6833,27 +6834,27 @@ if(!a||a!==u||!["atk","skill","def"].includes(c.a))return voidDuel84();
 
 
 function duelHpWin() { const f = s => BT.units.filter(u => u.side === s).reduce((a, u) => a + Math.max(0, u.hp) / u.hpMax, 0); return f(0) > f(1); }
-function duelResult(win, fled) {if(!BT?.approved91)return {rew:null,xp:0};if(DUEL.me.card.room94){clearTimeout(DUEL.myT);DUEL.st="idle";DUEL.me.st="done";duelWrite();return {rew:null,xp:0}}progress94(2,S.flags.lastDuel91,+!!win,rate94(DUEL.opp.card));
-DUEL.stop84?.();  const L = castleLvl(); let rew = null, xp = win ? 25 : 8;
-  S.duel = S.duel || { w: 0, l: 0, day: 0 };
-  if (win) {
-    rew = { ouro: 150 * L, comida: 100 * L, madeira: 80 * L };
-    const day = dayKey(now()); if (S.duel.day !== day) { S.duel.day = day; rew.gems = 10; }
-    give(rew); S.duel.w++; dq("win");
-  } else S.duel.l++;
-  addXp(xp); clearTimeout(DUEL.myT);
+function duelResult(win, fled) {if(!BT?.approved91)return {rew:null,xp:0};if(DUEL.me.card.room94){clearTimeout(DUEL.myT);DUEL.st="idle";DUEL.me.st="done";duelWrite();return {rew:null,xp:0}}const award=BT.confirmed121.award;
+  clearTimeout(DUEL.myT);
+
+
+
+
+
+
+
   DUEL.st = "idle"; DUEL.me = { ...DUEL.me, st: "done" }; duelWrite();
   const done94=DUEL.sid;setTimeout(() => { if (DUEL.sid===done94&&DUEL.st === "idle") { DUEL.me = { st: "idle", t: Date.now() }; duelWrite(); } }, 9000);
-  return { rew, xp };
+  return award;
 }
 function duelHtml() {
-  const on = duelOnline(), d = S.duel || { w: 0, l: 0 }, card = duelCard();
+  const on = duelOnline(), d = S.duel || { w: 0, l: 0 }, card = ["search","joining","confirm"].includes(DUEL.st)&&DUEL.me?.card||duelCard();
   
   const head = `<div class="aLead"><div><h3>Duelo ao vivo</h3>
     <span>${div94(season94().rating)} · ${season94().rating} pontos · Por turnos</span></div>`
   const stats = `<div class="aStats"><span>Poder <b>${fmt(card.power)}</b></span>
     <span>Vitórias <b>${d.w}</b></span><span>Derrotas <b>${d.l}</b></span></div>
-    <p>Seus heróis e tropas lutam sem perdas. A primeira vitória do dia rende ${icon("gems")} <b>10 gemas</b>.</p>
+    ${previewDuel121(card)}<p>Seus heróis e tropas lutam sem perdas. A primeira vitória ranqueada do dia rende ${icon("gems")} <b>10 gemas</b>.</p>
     <details data-open102="duelo"><summary>Pareamento e recompensas</summary>
       <p>A fila busca adversários de força e liga próximas. O alcance aumenta com o tempo. Amistosos e revanches não contam para a liga.</p>
       <p>O servidor precisa confirmar os dois resultados para liberar as recompensas. Use a versão 91 ou posterior nos dois aparelhos.</p>
@@ -7137,16 +7138,17 @@ function raidGrab(R, r) {
 /* --- campanha: corrigido abaixo (10% ao repetir) --- */
 /* --- aula da Ferraria e dos itens: quando a Ferraria fica pronta --- */
 function lessonCheck() {
-  if ($("book55")||DG.on||BT||LE||STC.on||!$("camp").classList.contains("hidden")||!S || !S.intro || CUR !== "home" || CINE.on || $("jbox") || $("gate") || placing || raidAnim || tutForced() || !$("modal").classList.contains("hidden") || !$("battle").classList.contains("hidden")) return;
+  if (T65.g||run107||story111||$("book55")||DG.on||BT||LE||STC.on||!$("camp").classList.contains("hidden")||!S || !S.intro || CUR !== "home" || CINE.on || $("jbox") || $("gate") || placing || raidAnim || tutForced() || !$("modal").classList.contains("hidden") || !$("battle").classList.contains("hidden")) return;
   const f = S.flags;
+  if(S.heroes.aldric&&!f.lesHero){f.lesHero=1;f.heroSeen??={};f.heroSeen.aldric=1;changed();return}
   if (!heroLock("aldric") && !f.lesHero) {
     f.lesHero = 1; f.heroSeen = f.heroSeen || {}; for (const id in HEROES) if (!heroLock(id)) f.heroSeen[id] = 1; changed();
-    f.lesson88_hero=true;save();return jasSay(`<b>Sir Aldric</b> pode liderar suas tropas a partir do Castelo nível ${HERO_UNLOCK_LVL.aldric}. Abra <b>Heróis</b> para recrutar e montar uma dupla. Lyra chega no nível ${HERO_UNLOCK_LVL.lyra} e Brom no ${HERO_UNLOCK_LVL.brom}.`,`<button class="btn sm green" onclick="jasClose();openHeroes()">Ver heróis</button><button class="btn sm" onclick="jasClose()">Depois</button>`);
+    f.lesson88_hero=true;save();return jasSay(`<b>Sir Aldric</b> pode liderar suas tropas a partir do Castelo nível ${HERO_UNLOCK_LVL.aldric}. Abra <b>Heróis</b> para recrutar e montar uma dupla. Lyra chega no nível ${HERO_UNLOCK_LVL.lyra} e Brom no ${HERO_UNLOCK_LVL.brom}.`,`<button class="btn sm green" onclick="jasClose();openHeroes()">Ver heróis</button><button class="btn sm" onclick="jasClose()">Depois</button>`,{recruit121:true});
   }
   if (f.lesHero) {
     f.heroSeen = f.heroSeen || {};
     const nw = Object.keys(HEROES).find(id => !S.heroes[id] && !heroLock(id) && !f.heroSeen[id]);
-    if(nw){f.heroSeen[nw]=1;changed();return jasSay(`Você já pode recrutar <b>${HEROES[nw].n}</b> em <b>${ISLE_NM(HERO_HOME[nw]||"home")}</b>.`,`<button class="btn sm green" onclick="jasClose();HSEL='${nw}';HTAB='todos';openHeroes()">Ver herói</button><button class="btn sm" onclick="jasClose()">Depois</button>`)}
+    if(nw){f.heroSeen[nw]=1;changed();return jasSay(`Você já pode recrutar <b>${HEROES[nw].n}</b> em <b>${ISLE_NM(HERO_HOME[nw]||"home")}</b>.`,`<button class="btn sm green" onclick="jasClose();HSEL='${nw}';HTAB='todos';openHeroes()">Ver herói</button><button class="btn sm" onclick="jasClose()">Depois</button>`,{recruit121:true})}
   }
   if (itemsOpen() && built("ferraria") >= 1 && !f.lesItem) { f.lesItem = 1; changed(); return lessonItems(0); }
 }
@@ -8189,7 +8191,7 @@ async function loadBkT(db, uid) {   // horários das cópias: em segundo plano, 
   await Promise.all(Array.from({ length: 10 }, (_, i) => db.collection("data/users/" + uid).doc("bk" + i).get().then(b => { CLOUD.bkT[i] = Math.max(CLOUD.bkT[i], b.exists ? (b.data().t || 1) : 0); }).catch(() => {})));
 }
 function cloudReady() {   // esta abertura do jogo passa a ser a dona da vila
-  CLOUD.state = "salvo"; S.dev = SESS; S.owner = CLOUD.uid; CLOUD.dirty = true; clearTimeout(CLOUD.timer); CLOUD.timer = 0; cloudPush(); cloudWatch();gift101=null;if(S.opts?.lanternas101)consultar101();
+  CLOUD.state = "salvo"; S.dev = SESS; S.owner = CLOUD.uid; CLOUD.dirty = true; clearTimeout(CLOUD.timer); CLOUD.timer = 0; cloudPush(); cloudWatch();setTimeout(retry121,900);gift101=null;if(S.opts?.lanternas101)consultar101();
 }
 async function cloudInit() {
   if (TEST) { CLOUD.state = "offline"; return renderCloud(); }
@@ -8269,7 +8271,7 @@ function cloudWatch() {   // avisa na hora quando a conta é aberta em outro apa
 }
 function cloudPause() {
   if (CLOUD.paused) return;
-  CLOUD.paused = true; CLOUD.dirty = false; clearTimeout(CLOUD.timer); CLOUD.timer = 0;
+  CLOUD.paused = true;soc47stop(); CLOUD.dirty = false; clearTimeout(CLOUD.timer); CLOUD.timer = 0;
   if (CLOUD.unsub) { try { CLOUD.unsub(); } catch (e) {} CLOUD.unsub = null; }
   let el = $("devlock"); if (!el) { el = document.createElement("div"); el.id = "devlock"; document.body.appendChild(el); }
   el.style.cssText = "position:fixed;inset:0;z-index:995;background:rgba(10,5,20,.86);display:flex;align-items:center;justify-content:center;padding:14px";
@@ -9567,7 +9569,7 @@ if(c.floor55){html+=grant55(c,rew)}
 if(DG.run53&&c.cat==="dg")html+=prize53(c);
       S.rpg.done[c.id] = (S.rpg.done[c.id] || 0) + 1;
     }
-if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; grant117(rew,c.floor55?c.isle:CUR,gain36); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
+if(c.floor55&&DG.run53?.path110)html+=bonus116(c);html+=award110(rew);for(const k in rew)rew[k]=Math.round(rew[k]);const mult110=DG.run53?.route54==="pátio"?1.5:1;if(c.replay90)DG.xp=Math.round(DG.xp*.5);    DG.xp=Math.round((DG.xp+30*T)*mult110)-30*T;S.rpg.runs++; grant117(rew,c.floor55?c.isle:CUR,gain36); heirXp(DG.xp + 30 * T); DG.team.forEach(e => { if (e.heroId) heroXp(e.heroId, Math.round((c.floor55&&c.replay90?9:25)*T*mult110)); });
     sfx("win");
     html = `<h3>Vitória!</h3>${report80()}${html}${Object.keys(rew).length ? `<p>Recompensas: ${loot117(c.floor55?c.isle:CUR,rew)}</p>` : ""}<p class="muted">${DG.kills} inimigos derrotados · +${DG.xp + 30 * T} XP para ${heroName()}${DG.team.length > 1 ? " · XP para os heróis" : ""}</p>`;
     dgPanel(html, c.floor55?[...(c.floor55<15?[["Próximo nível · "+(c.floor55+1),()=>{const squad=c.team72?.slice()||DG.team.map(o=>o.heroId).filter(Boolean);dgClose();enter55(c.id,c.floor55+1,null,squad)}]]:[]),[c.floor55<15?"Escolher nível":"Ver níveis",()=>{dgClose();levels55(dgById(c.id))}],["Voltar",()=>dgClose()]]:[["Voltar", () => dgClose()]]);
@@ -10659,7 +10661,7 @@ const restMs = h => (8 + 4 * ((S.heroes[h] && S.heroes[h].lvl) || 1)) * 60000;
 function heroRestCost(h) { const o = S.heroes[h]; return o && o.rest ? Math.max(1, Math.ceil((o.rest - now()) / 60000 / 2)) : 0; }
 function heroWake(h, ok) { const g = heroRestCost(h); if (!g) return; if (!ok) return askConfirm(`Recuperar <b>${shortName(h)}</b> agora por <b>${g} gemas</b>?`, `heroWake('${h}',true)`); if (S.gems < g) return fail("Gemas insuficientes.", "gems"); S.gems -= g; S.heroes[h].rest = 0; sfx("win"); changed(); openHero(h); }
 { const eb39 = endBattle; endBattle = function (win) {if(!BT||BT.over)return;
-  const dead = (BT && !BT.over && BT.units ? BT.units.filter(u => u.side === 0 && u.kind === "hero" && u.hp <= 0 && S.heroes[u.hero]).map(u => u.hero) : []);
+  const dead = (BT && !BT.duel && !BT.over && BT.units ? BT.units.filter(u => u.side === 0 && u.kind === "hero" && u.hp <= 0 && S.heroes[u.hero]).map(u => u.hero) : []);
   const r = eb39.apply(this, arguments);
   dead.forEach(h => { S.heroes[h].rest = now() + restMs(h); S.party = S.party.filter(x => x !== h); });
   if (dead.length) { save(); setTimeout(() => toast(`${dead.map(shortName).join(" e ")} caiu na batalha e vai descansar.`, "heart"), 600); }
@@ -17878,7 +17880,7 @@ function monster64(e,f){
 
 const T65={team:[],code:""},skill65={aldric:"Carga",lyra:"Chuva de flechas",brom:"Muralha",durgan:"Atordoar",sylwen:"Cura coletiva",grukk:"Fúria",orin:"Bola de fogo",vesper:"Emboscada",hilda:"Geada",zarek:"Erupção",corvin:"Drenar"};
 function trio65(){
- const ids=Object.keys(HEROES).filter(id=>S.heroes[id]);let t=T65.team=T65.team.filter(id=>ids.includes(id));if(!t.length&&!T65.loaded81){T65.loaded81=true;try{const v=JSON.parse(localStorage.getItem("ok.team81."+(CLOUD.uid||"local")));if(team48(v)&&v.every(id=>ids.includes(id)))t=T65.team=v}catch{}}
+ if(T65.owner121!==CLOUD.uid){T65.owner121=CLOUD.uid;T65.loaded81=false;T65.team=[];T65.code=""}const ids=Object.keys(HEROES).filter(id=>S.heroes[id]);let t=T65.team=T65.team.filter(id=>ids.includes(id));if(!t.length&&!T65.loaded81){T65.loaded81=true;try{const v=JSON.parse(localStorage.getItem("ok.team81."+(CLOUD.uid||"local")));if(team48(v)&&v.every(id=>ids.includes(id)))t=T65.team=v}catch{}}
  const server=location.protocol==="http:"||(typeof trio48on==="function"&&trio48on()),ok=t.length===3;
  
   return `<div class="trio82">
@@ -17930,7 +17932,7 @@ function leave65(g,again){
  if(again)start65(g.kind==="quick"?"quick":"private");else openArena()
 }
 function start65(kind){
- if(T65.g||T65.team.length!==3||T65.team.some(id=>!S.heroes[id]))return;
+ if(blocked121("trio"))return;if(T65.g||T65.team.length!==3||T65.team.some(id=>!S.heroes[id]))return;
  if(kind==="join"&&T65.code.length!==6)return fail("Digite o código de seis caracteres.");
  try{localStorage.setItem("ok.team81."+(CLOUD.uid||"local"),JSON.stringify(T65.team))}catch{} closeModal();
  let el=document.createElement("div"),off=new AbortController(),g=T65.g={el,off,sid:Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,"0")).join(""),seq:0,keys:{},pos:[],kind,at:performance.now()};
@@ -19221,7 +19223,7 @@ function clearFocus55(keep){for(const e of document.querySelectorAll('[data-focu
 /* =====================================================================
    v44/v49: sempre a versão mais nova
    ===================================================================== */
-const BUILD_ID = "120";
+const BUILD_ID = "121";
 // A abertura nova usa uma imagem grande. Espera ela carregar antes de começar,
 // para nunca mostrar a abertura antiga numa conta nova.
 { const si44 = startIntro; startIntro = function () {
@@ -19358,17 +19360,28 @@ async function soc47run(op, arg, name, village) {
   });
 }
 // Escuta o próprio perfil e a guilda: a guarnição fica igual à do servidor antes das invasões.
-function soc47stop() { try { SOC47.offMe && SOC47.offMe(); SOC47.offG && SOC47.offG(); } catch (e) {} SOC47.offMe = SOC47.offG = null; SOC47.gid = ""; SOC47.last = ""; }
+function soc47stop() { clearTimeout(SOC47.timer);SOC47.serial121=(SOC47.serial121||0)+1;SOC47.lastG="";try { SOC47.offMe && SOC47.offMe(); SOC47.offG && SOC47.offG(); } catch (e) {} SOC47.offMe = SOC47.offG = null; SOC47.gid = ""; SOC47.last = ""; }
 function soc47ping() {
   clearTimeout(SOC47.timer);
   SOC47.timer = setTimeout(() => {
-    const open = !$("modal").classList.contains("hidden") && /FORTALEZA/i.test(modalTitle() || ""), inp = $("entry58");
+    const open = !$("modal").classList.contains("hidden") && modalTitle().trim().toUpperCase()==="FORTALEZA DA ALIANÇA", inp = $("entry58");
     if (open && !waiting58 && !(inp && (inp.value || document.activeElement === inp))) hall58("read", "", true);
   }, 1800);
 }
 function soc47watch() {
-  if (!soc47on() || !SOC47.pid || SOC47.offMe || SOC47.uid !== CLOUD.uid) return;
-  SOC47.offMe = soc47col("soc_players").doc(SOC47.pid).onSnapshot(s => {
+  if (CLOUD.paused||!soc47on() || !SOC47.pid || SOC47.offMe || SOC47.uid !== CLOUD.uid) return;
+  SOC47.serial121=(SOC47.serial121||0)+1
+  const generation=SOC47.serial121,uid=CLOUD.uid,pid=SOC47.pid
+  const valid=()=>!CLOUD.paused&&CLOUD.uid===uid&&pid===SOC47.pid&&generation===SOC47.serial121
+  function lost(){
+   if(!valid())return
+   SOC47.state="Sincronização interrompida. Tentando novamente."
+   soc47stop()
+   const next=SOC47.serial121
+   setTimeout(()=>{if(next===SOC47.serial121&&CLOUD.uid===uid&&pid===SOC47.pid&&navigator.onLine)soc47watch()},5000)
+  }
+  SOC47.offMe = soc47col("soc_players").doc(pid).onSnapshot(s => {
+    if(!valid())return
     SOC47.state = "";
     if (!s.exists) return;
     const d = s.data(), sig = JSON.stringify({ ...d, t: 0 });
@@ -19376,14 +19389,14 @@ function soc47watch() {
     if ((d.guild || "") !== SOC47.gid) {
       try { SOC47.offG && SOC47.offG(); } catch (e) {} SOC47.offG = null; SOC47.gid = d.guild || "";
       if (!SOC47.gid) S.alliance59 = { ...S.alliance59, banner: 0, crest: 0 };
-      else SOC47.offG = soc47col("soc_guilds").doc(SOC47.gid).onSnapshot(g => {
-        if (!g.exists) return; const x = g.data(), gs = JSON.stringify(x);
+      else {const guild=SOC47.gid;SOC47.offG = soc47col("soc_guilds").doc(SOC47.gid).onSnapshot(g => {
+        if(!valid()||guild!==SOC47.gid)return;if(!g.exists){S.alliance59={...S.alliance59,banner:0,crest:0};soc47ping();return} const x = g.data(), gs = JSON.stringify(x);
         S.alliance59 = { ...(S.alliance59 || {}), banner: x.banner || 0, crest: x.crest || 0 };
         if (gs !== SOC47.lastG) { SOC47.lastG = gs; soc47ping(); }
-      }, () => { SOC47.state = "Sem sincronização · toque em Atualizar"; });
+      },()=>{if(guild===SOC47.gid)lost()});}
     }
     if (sig !== SOC47.last) { SOC47.last = sig; soc47ping(); }
-  }, () => { SOC47.state = "Sem sincronização · toque em Atualizar"; soc47stop(); });
+  },lost);
 }
 window.addEventListener("online", () => { if (soc47on() && SOC47.pid && !SOC47.offMe) soc47watch(); });
 setInterval(() => { if (SOC47.uid && CLOUD.uid !== SOC47.uid) { soc47stop(); SOC47.pid = null; SOC47.uid = null; } if (soc47on() && SOC47.pid && !SOC47.offMe) soc47watch(); }, 15000);
@@ -19394,7 +19407,7 @@ hall58 = async function (op = "read", arg = "", quiet = false) {
     if (op === "score" && $("score59")) $("score59").textContent = "Pontuação disponível com a conta Google conectada.";
     return toast("A Fortaleza online funciona com a conta Google conectada.", "shield");
   }
-  if (waiting58) return; waiting58 = true;const social82=CLOUD.uid,save82=S;
+  if (waiting58) return; waiting58 = true;const social82=CLOUD.uid,save82=S,view121=modalFn,pane121=nav102.epoch,alliance121=S.alliance59;
   try {
     if (op === "gift") { const [to, unit] = arg.split("-"); if(!Object.hasOwn(U,unit)||!(S.army[unit]>0)) throw Error("Treine essa tropa antes."); op = "donate"; arg = { unit, to }; }
     if (op === "invest" && CUR !== "home") throw Error("Invista em Aurenhal."); if (op === "invest" && !(S.res.pedra >= 100)) throw Error("São necessárias 100 pedras.");
@@ -19404,9 +19417,12 @@ hall58 = async function (op = "read", arg = "", quiet = false) {
     try { data = await soc47run(op, arg, heroName(), village); SOC47.state = ""; }
     catch (e) { if (!/permission|unavailable|offline|network|deadline/i.test(String(e.code || e.message))) throw e; SOC47.state = soc47err(e); throw Error(SOC47.state); }
     if(CLOUD.uid!==social82||S!==save82||CLOUD.paused)return;    soc47watch();
+    const draft=$("entry58")
+    if(quiet&&(alliance121!==S.alliance59||view121!==modalFn||nav102.epoch!==pane121||modalTitle().trim().toUpperCase()!=="FORTALEZA DA ALIANÇA"||draft&&(draft.value||document.activeElement===draft)))return
+
     if (op === "score") { if ($("score59")) $("score59").textContent = "Resultado confirmado · "+data.group.stars+" ★ na semana · "+data.group.xp+" XP na guilda."; return; }
     if (op === "donate") S.army[arg.unit] = Math.max(0, S.army[arg.unit] - 1);
-    if (op === "invest") S.res.pedra -= 100;
+    if (op === "invest") homeRes().pedra -= 100;
     S.alliance59 = { troops: data.me.troops, banner: data.group?.banner || 0, crest: data.group?.crest || 0 };
     save(); if(data.visit&&op==="war")return scout100(data);if (data.visit) return launch59(data.visit, op, data);
     const d = data, g = d.group, E = escHtml;
@@ -19593,9 +19609,9 @@ function send74(s,key,payload){
  const ch=(s.channels74??={})[key]??={};
  if(ch.busy){ch.next=payload;return}
  ch.busy=true;
- s.ref.child(key).set(payload).then(()=>{s.err74=0}).catch(()=>{s.err74=Date.now()}).finally(()=>{
+ s.ref.child(key).set(payload).then(()=>{if(!s.stopped)s.err74=0}).catch(()=>{s.err74=Date.now()}).finally(()=>{
  ch.busy=false;const v=ch.next;ch.next=null;
- if(v&&!s.stopped)send74(s,key,v)
+ if(v&&!s.stopped&&TRIO48.online!==false&&(!s.err74||Date.now()-s.err74>1500))send74(s,key,v)
  })
 }
 function tick48(sess) {
@@ -20498,27 +20514,157 @@ function jewel89(t,i){
 function score91(units,side,flip){
  return Math.round(units.filter(u=>(flip?1-u.side:u.side)===side).reduce((s,u)=>s+Math.max(0,u.hp)/(u.hpMax||u.max),0)*1000000)
 }
-async function certify91(result){
- const uid=CLOUD.uid,peer=uid===result.host?result.guest:result.host;
- if(!CLOUD.db||CLOUD.paused||!uid||!peer||peer===uid||![result.host,result.guest].includes(uid))return false;
- const doc=CLOUD.db.collection("matches91").doc([result.kind,result.a,result.b].join("_"));
- const report=doc.collection("reports"),stamp=()=>({result,at:firebase.firestore.FieldValue.serverTimestamp()});
- let off,timer;
+// v121. Cada partida tem um relatório e um recibo imutáveis por participante.
+const active121=new Set(),next121=new WeakMap()
+const game121=r=>[r.kind,r.a,r.b].join("_")
+function same121(a,b){return !!a&&Object.keys(b).length===Object.keys(a).length&&Object.keys(b).every(k=>a[k]===b[k])}
+async function certify91(result,retry=false,age=0){
+ const db=CLOUD.db,uid=CLOUD.uid,peer=uid===result.host?result.guest:result.host
+ if(!db||CLOUD.paused||!uid||!peer||uid===peer||![result.host,result.guest].includes(uid))return false
+ const current=()=>uid===CLOUD.uid&&db===CLOUD.db&&!CLOUD.paused
+ const doc=db.collection("matches91").doc(game121(result)),report=doc.collection("reports"),mine=report.doc(uid),theirs=report.doc(peer),receipt=doc.collection("receipts").doc(uid)
+ const read=async ref=>{
+  const s=await withT(ref.get({source:"server"}),5000)
+  if(!current()||s.metadata?.fromCache||s.metadata?.hasPendingWrites)throw Error("aguardando servidor")
+  return s.exists?s.data()?.result:null
+ }
+ const post=async ref=>{
+  if(!current())throw Error("sessão alterada")
+  try{await withT(ref.set({result,at:firebase.firestore.FieldValue.serverTimestamp()}),7500);return current()}
+  catch(err){
+   const saved=await read(ref)
+   if(saved)return same121(saved,result)
+   throw err
+  }
+ }
+ if(!navigator.onLine)return null
+ let off,timer
  try{
- await withT(report.doc(uid).set(stamp()),9000);
- const same=await new Promise((resolve,reject)=>{
- timer=setTimeout(()=>resolve(false),18000);
- off=report.doc(peer).onSnapshot({includeMetadataChanges:true},s=>{
- if(s.metadata.fromCache||s.metadata.hasPendingWrites||!s.exists)return;
- const other=s.data()?.result;
- resolve(other&&Object.keys(result).every(k=>result[k]===other[k]))
- },reject)
- });
- if(!same||CLOUD.uid!==uid||CLOUD.paused)return false;
- await withT(doc.collection("receipts").doc(uid).set(stamp()),9000);
- return CLOUD.uid===uid&&!CLOUD.paused
- }finally{clearTimeout(timer);off?.()}
+  let sent=false
+  if(retry){
+   const ack=await read(receipt)
+   if(ack)return same121(ack,result)
+   if(age>=60000)return false
+   const own=await read(mine)
+   if(own&&!same121(own,result))return false
+   sent=!!own
+  }
+  if(!sent&&!await post(mine))return false
+  if(!current())return null
+  const same=await new Promise((resolve,reject)=>{
+   timer=setTimeout(()=>resolve(null),retry?3500:16000)
+   off=theirs.onSnapshot({includeMetadataChanges:true},s=>{
+    if(!current())return resolve(null)
+    if(s.metadata?.fromCache||s.metadata?.hasPendingWrites||!s.exists)return
+    resolve(same121(s.data()?.result,result))
+   },reject)
+  })
+  if(!same||!current())return same===false?false:null
+  return await post(receipt)
+ }catch(e){return null}
+ finally{clearTimeout(timer);off?.()}
 }
+function startReceipt121(result,ranked,name,heroes,other){
+ const id=game121(result),uid=CLOUD.uid
+ if(!uid||CLOUD.paused||![result.host,result.guest].includes(uid)||!result.a||!result.b)return null
+ const qs=S.pending121??={}
+ if(qs[result.kind]||S.recent121?.some(v=>v.id===id))return null
+ const p=qs[result.kind]={id,uid,vid:S.vid,at:Date.now(),day:dayKey(now()),result,ranked,other,name:String(name||"Adversário").slice(0,32),heroes,level:castleLvl()}
+ save();flush117()
+ return p
+}
+function awardDuel121(p,win){
+ progress94(2,p.result.a+"_"+p.result.b,+!!win,p.other)
+ const L=Math.min(castleLvl(),Math.max(1,Math.min(10,p.level||1)))
+ let rew=null,xp=win?25:8
+ S.duel??={w:0,l:0,day:0}
+ if(win){
+  rew={ouro:150*L,comida:100*L,madeira:80*L}
+  if((S.duel.day||0)<p.day){S.duel.day=p.day;rew.gems=10}
+  grant117(rew,"home");S.duel.w++;dq("win")
+ }else S.duel.l++
+ addXp(xp)
+ for(const h of new Set(p.heroes))if(Object.hasOwn(HEROES,h))heroXp(h,win?40:8)
+ return {rew,xp}
+}
+function record121(p,ok,recovered){
+ const r=p.result,win=r.w===(p.uid===r.host?0:1),outcome=ok?(r.w===-1?"Empate":win?"Vitória":"Derrota"):"Sem confirmação"
+ const log=S.recent121??=[]
+ if(log.some(e=>e.id===p.id))return false
+ const e={id:p.id,kind:r.kind,at:p.at,name:p.name,outcome,ranked:p.ranked,confirmed:ok}
+ log.unshift(e);if(log.length>12)log.length=12
+ if(ok){
+  const before=season94().rating
+  if(r.kind==="duel"){
+   S.flags.lastDuel91=r.a+"_"+r.b
+   if(r.w!==-1){
+    if(p.ranked)p.award=awardDuel121(p,win)
+    if(recovered){S.battles++;record62(outcome,"Duelo · "+p.name,p.award?.rew||null,null,"home")}
+   }else if(p.ranked)progress94(2,S.flags.lastDuel91,.5,p.other)
+  }else if(p.ranked)progress94(2,r.a+"_"+r.b,r.w===-1?.5:win?1:0)
+  e.delta=season94().rating-before
+ }
+ return ok
+}
+function schedule121(p){
+ clearTimeout(next121.get(p))
+ next121.set(p,setTimeout(()=>{if(S?.pending121?.[p.result.kind]===p)retry121()},Date.now()-p.at>59000?30000:4800))
+}
+async function attempt121(p,recovered=true){
+ const owner=S,uid=CLOUD.uid,r=p.result
+ const valid=()=>owner===S&&CLOUD.uid===uid&&p.uid===uid&&!CLOUD.paused&&p.vid===S.vid&&S.pending121?.[r.kind]===p
+ if(!valid()||active121.has(p))return null
+ active121.add(p)
+ try{
+  if(!navigator.onLine||!CLOUD.db||CLOUD.busy&&recovered){schedule121(p);return null}
+  const ok=await certify91(r,recovered,Math.max(0,Date.now()-p.at))
+  if(!valid())return null
+  if(ok===null){schedule121(p);return null}
+  clearTimeout(next121.get(p))
+  delete S.pending121[r.kind]
+  const confirmed=record121(p,ok,recovered)
+  save();flush117()
+  if(recovered){toast((r.kind==="trio"?"Trio":"Duelo")+(confirmed?" · resultado confirmado":" · sem confirmação"),"shield");renderUI()}
+  return confirmed
+ }finally{active121.delete(p)}
+}
+async function retry121(){
+ if(!S?.pending121||!CLOUD.uid||!CLOUD.db||CLOUD.paused||document.hidden||!navigator.onLine||["conectando","escolher","entrar"].includes(CLOUD.state))return
+ for(const k of ["duel","trio"]){
+  const p=S.pending121[k]
+  if(!p||p.uid!==CLOUD.uid||p.vid!==S.vid)continue
+  if(!p.result||p.result.kind!==k||p.id!==game121(p.result)||!Number.isFinite(p.at)){delete S.pending121[k];continue}
+  await attempt121(p)
+ }
+}
+function blocked121(k){
+ if(!S.pending121?.[k])return false
+ retry121();toast("Conferindo a última partida. Consulte o histórico na Arena.");return true
+}
+window.addEventListener('online',retry121)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(retry121,600)})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 async function settle91(f,win,fled){
  if(f.pending91)return;
  f.pending91=true;f.over=true;f.mode="end";clearTimeout(DUEL.myT);DUEL.stop84?.();
@@ -20526,21 +20672,38 @@ async function settle91(f,win,fled){
  const uid=CLOUD.uid,host=DUEL.host,other=DUEL.oppUid;
  const x=score91(f.units,0,!host),y=score91(f.units,1,!host);
  const r={kind:"duel",a:host?DUEL.sid:DUEL.opp.sid,b:host?DUEL.opp.sid:DUEL.sid,host:host?uid:other,guest:host?other:uid,turn:f.round,x,y,w:!fled&&!f.quit91&&x&&y?(x===y?-1:x>y?0:1):!!win===!!host?0:1,end:fled||f.quit91?"quit":x&&y?"time":"ko"};
- let ok=false;try{ok=await certify91(r)}catch{}
- if(BT!==f)return;
- f.over=false;f.pending91=false;
- if(!ok||CLOUD.uid!==uid||S.flags.lastDuel91===r.a+"_"+r.b)return voidDuel84();
- S.flags.lastDuel91=r.a+"_"+r.b;f.approved91=true;if(r.w===-1){DUEL.st="idle";DUEL.me.st="done";duelWrite();if(!DUEL.me.card.room94)progress94(2,S.flags.lastDuel91,.5,rate94(DUEL.opp.card));save();f.over=true;f.result='<h3>Empate confirmado</h3><button class="btn" onclick="again94()">Revanche amistosa</button> <button class="btn" onclick="closeBattle()">Continuar</button>';return renderBattleUI()}endBattle(win,fled)
+ const p=startReceipt121(r,!DUEL.me.card.room94,DUEL.opp.card?.name||DUEL.opp.name,f.units.filter(u=>!u.side&&u.kind==="hero").map(u=>u.hero),rate94(DUEL.opp.card))
+ const ok=p?await attempt121(p,false):false
+ if(BT!==f||CLOUD.uid!==uid||CLOUD.paused)return
+ f.pending91=false
+ if(!ok){
+  DUEL.st="idle";DUEL.me.st="done";duelWrite()
+  f.result='<h3>'+(ok===null?'Confirmação pendente':'Duelo sem resultado')+'</h3><p>'+(ok===null?'Vamos conferir o recibo ao reconectar. Consulte a Arena antes de iniciar outro duelo.':'Não foi possível confirmar os dois resultados. Nenhum ponto ou prêmio foi aplicado.')+'</p><button class="btn" onclick="closeBattle()">Voltar à Arena</button>'
+  return renderBattleUI()
+ }
+ f.confirmed121=p;f.approved91=true
+ if(r.w===-1){DUEL.st="idle";DUEL.me.st="done";duelWrite();f.result='<h3>Empate confirmado</h3><button class="btn" onclick="again94()">Revanche amistosa</button> <button class="btn" onclick="closeBattle()">Continuar</button>';return renderBattleUI()}
+ f.over=false;endBattle(r.w===(host?0:1),fled);flush117()
+
+
+
+
 }
 async function confirmTrio91(g,a,msg){
  if(!a.proof91||a.names.length!==2||!["Equipe derrotada","Tempo esgotado"].includes(a.reason))return finish81(g,a,"Partida sem registro");
  g.menu.hidden=false;g.menu.textContent="Conferindo o resultado com o servidor…";g.pending94=true;
- let ok=false;
- try{const r={...a.proof91,kind:"trio",a:a.code,turn:a.reason==="Tempo esgotado"?4500:a.tick,x:score91(a.u,0,false),y:score91(a.u,1,false),end:a.reason==="Tempo esgotado"?"time":"ko",w:a.w};
- ok=await certify91(r)}catch{}
-g.pending94=false; if(T65.g!==g)return;if(ok&&g.kind==="quick"){progress94(2,a.code+"_"+a.proof91.b,a.w===-1?.5:a.w===a.side?1:0);save()}
- finish81(g,a,ok?msg:"Sem confirmação");
+ const r={...a.proof91,kind:"trio",a:a.code,turn:a.reason==="Tempo esgotado"?4500:a.tick,x:score91(a.u,0,false),y:score91(a.u,1,false),end:a.reason==="Tempo esgotado"?"time":"ko",w:a.w}
+ const p=startReceipt121(r,g.kind==="quick",a.names[1-a.side],[],1000)
+ const ok=p?await attempt121(p,false):false
+ g.pending94=false;if(T65.g!==g)return
+ finish81(g,a,ok?msg:ok===null?"Confirmação pendente":"Sem confirmação")
  if(ok)g.menu.insertAdjacentHTML("beforeend","<p>Resultado confirmado pelo servidor · "+(g.kind==="quick"?div94(season94().rating)+" · "+season94().rating:"Amistoso")+"</p>")
+ else if(ok===null)g.menu.insertAdjacentHTML("beforeend","<p>Consulte a Arena após reconectar. Os pontos dependem do recibo.</p>")
+
+
+
+
+
 }
 
 const sheet100=document.createElement("style");
@@ -24640,7 +24803,7 @@ s.textContent=`
 .front111,.act111{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .front111{justify-content:center;text-align:center;background:radial-gradient(ellipse at center bottom,#47748a 0,#223951 48%,#11162f 92%);color:#fff4c3;border-radius:14px 14px 3px 3px;padding:9px 0;box-shadow:0 3px #a9783c,inset 0 0 0 2px #d7a957}
 .front111 div{width:32%;font:bold 14px Georgia;text-shadow:0 2px #161226}
-.front111 img{transform:scale(1.23);transform-origin:center bottom}.front111 strong,.team111 .front111 img{display:block;margin:auto;height:clamp(50px,12vh,76px)!important;width:100%!important;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px #100f2155);line-height:46px}
+.front111 img{transform:none;transform-origin:center bottom}.front111 strong,.team111 .front111 img{display:block;margin:auto;height:clamp(52px,13vh,84px)!important;width:100%!important;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px #100f2155);line-height:46px}
 .act111{margin:10px 0;position:sticky;top:0;z-index:3;background:#fbefcf;padding:3px}.team111 details{padding:12px 0}.team111 summary{cursor:pointer}
 .pool111{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,48%),1fr));gap:6px;overflow:visible;padding:2px}
 #mbody .pool111 button{display:flex;align-items:center;position:relative;gap:4px;min-width:0;text-align:left;color:#392330;border:1px solid #c89b55;background:#fff2ce;border-radius:8px;cursor:pointer;padding:6px 3px;min-height:53px;box-shadow:0 2px #c6a477;font:15px Georgia}
@@ -25791,15 +25954,15 @@ function time119(min){
 }
 function reserve119(b){
  const c=capOfBuilding(b),rate=rateOf(b),amount=Math.floor(b.stored||0)
- return "Reserva "+amount+"/"+c+" · "+(amount>=c?"cheia":rate?"cheia em ≈ "+time119((c-amount)/rate):"em pausa")
+ return "Reserva "+amount+"/"+c+" · "+(amount>=c?"cheia":rate?"cheia em ≈ "+time119((c-(b.stored||0))/rate):"em pausa")
 }
 function budget119(){
  const resources={}
  for(const b of S.blds){
   const k=prod116(b.type)
   if(!k||!b.lvl||b.until||isBroken(b))continue
-  const r=resources[k]??={rate:0,stored:0,cap:0}
-  r.rate+=rateOf(b);r.stored+=Math.floor(b.stored||0);r.cap+=capOfBuilding(b)
+  const r=resources[k]??={rate:0,stored:0,cap:0,parts:[]}
+  const rate=rateOf(b),cap=capOfBuilding(b),stored=b.stored||0;r.parts.push({rate,cap,stored});r.rate+=rate;r.stored+=Math.floor(stored);r.cap+=cap
  }
  return resources
 }
@@ -25818,7 +25981,7 @@ function ledger119(b){
  const rows=keys.map(k=>{
   const r=stats[k]||{rate:0,stored:0,cap:0},have=isMat(k)?matOf(k):(S.res[k]||0),short=Math.max(0,Math.ceil((next[k]||0)-have)),room=BASE4.includes(k)?Math.max(0,limit-have):Infinity
   const left=Math.max(0,short-Math.min(room,r.stored))
-  const message=short>0?next[k]>limit&&BASE4.includes(k)?"Evolua o Armazém":!left?"Pronto para coletar":!r.rate?source119(k):short>r.cap?"Colete em etapas":"≈ "+time119(left/r.rate):next[k]?"Disponível":""
+  const message=short>0?next[k]>limit&&BASE4.includes(k)?"Evolua o Armazém":!left?"Pronto para coletar":!r.rate?source119(k):short>r.cap?"Colete em etapas":"≈ "+time119(eta121(r.parts,short)):next[k]?"Disponível":""
   return `<div class="line119"><span>${icon(k)} ${resName62(k)}<small>${r.rate?Number(r.rate.toFixed(1)).toLocaleString('pt-BR')+"/min · "+fmt(r.stored)+" para coletar":"Sem produção local"}</small></span><span>${short?"Faltam "+fmt(short):next[k]?"✓ "+fmt(next[k]):fmt(have)}<small>${message}</small></span></div>`
  }).join("")
  return `<details data-open102="ledger119" class="ledger119"><summary>${icon("chest")} ${b.lvl<10?"Recursos para o nível "+(b.lvl+1):"Produção da vila"}</summary>${rows}<small>Estimativa com a produção atual. Colete para transferir as reservas ao armazém.</small></details>`
@@ -25974,7 +26137,7 @@ function routeCard120(c,i){
  const [title,id,risk,reward]=paths120[i]
  const pct=n=>odds116(c,id,n)+"%"
  const odds=i===2?[1,2,3].map(pct).join(" / "):pct(0)
- return `${crest120(i)}<b>${title}</b><span>${risk}</span><em>${reward}</em>${c.floor55?`<strong>${odds}${i===2?"<small>1, 2 ou 3 baús</small>":""}</strong>`:""}`
+ return `${crest120(i)}<b>${title}</b><span>${risk}</span><em>${reward}</em>${c.floor55?`<strong>Equipamento · ${odds}${i===2?"<small>1, 2 ou 3 baús</small>":""}</strong>`:""}`
 }
 function heading120(c){
  return `<h3>Além dos três selos</h3><p>Bônus na vitória${c.floor55?" · Chance de equipamento extra"+(c.replay90?" reduzida na repetição":""):""}</p>`
@@ -26025,6 +26188,54 @@ function duo120(free,n){
   if(v>best){best=v;team=[a.h,b.h]}
  }
  return team
+}
+
+function duelArmy121(party){
+ const list=order50().filter(k=>S.army[k]>0),mods=partyMods(party)
+ const val=k=>power({[k]:S.army[k]},mods)
+ const slots=6-party.length,keys=list.length>slots?list.sort((a,b)=>val(b)-val(a)).slice(0,slots):list
+ return Object.fromEntries(keys.map(k=>[k,S.army[k]]))
+}
+function previewDuel121(card){
+ const active=["search","joining","confirm"].includes(DUEL.st)?DUEL.me?.card||card:card
+ const shown=active.units.map(u=>u.kind==="hero"?shortName(u.hero):U[u.type].n+" × "+u.n0)
+ return '<div class="roster121">'+active.units.map((u,i)=>'<div>'+unitThumb(u.type,u.hero||"")+'<span>'+escH(shown[i])+'</span></div>').join("")+'</div><p>Até seis grupos. Os heróis disponíveis entram primeiro. Se houver mais tropas, entram os tipos com maior poder.</p>'
+}
+function history121(){
+ const pending=Object.values(S.pending121||{}).filter(p=>p?.uid===CLOUD.uid)
+ const list=(S.recent121||[]).filter(e=>ARENA.tab==="season94"||ARENA.tab===e.kind)
+ const tag=k=>k==="trio"?"Trio":"Duelo"
+ const notice=pending.length?'<div class="waiting121" role="status"><span>'+pending.map(p=>tag(p.result.kind)).join(" e ")+' · Aguardando recibo</span><button class="btn sm alt" onclick="retry121()">Conferir</button></div>':""
+ return notice+(list.length?`<details class="track121" data-open102="recent-${ARENA.tab}"><summary>Partidas recentes · ${list.length}</summary>${list.map(e=>{
+ const stamp=new Date(e.at).toLocaleString('pt-BR',{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})
+ return `<div><span><b>${tag(e.kind)} · ${escH(e.name)}</b><small>${stamp} · ${e.ranked?"Ranqueado":"Amistoso"}</small></span><span>${escH(e.outcome)}<small>${e.confirmed?(e.ranked?(e.delta>0?"+":"")+e.delta+" pts":"Confirmado"):"Sem pontos"}</small></span></div>`
+ }).join("")}</details>`:"")
+}
+const skin121=document.createElement("style")
+skin121.textContent=`
+body:has(#modal:not(.hidden),#battle:not(.hidden),#camp:not(.hidden),#duo65,#trio107,#book55) #jbox.recruit121{display:none!important}
+#mbody .arena102 .roster121{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:4px;margin-block:6px}
+#mbody .arena102 .roster121>div{display:flex;align-items:center;gap:5px;border-radius:6px;font:700 13px/1.2 system-ui;color:#193d44;background:#e8dea966;min-height:38px;padding:2px 5px;overflow-wrap:anywhere}
+#mbody .arena102 .roster121 img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+#mbody .arena102 .track121 summary{color:#145564;cursor:pointer;font:700 15px system-ui;padding:10px 0}
+#mbody .arena102 .track121[open]>div,#mbody .arena102 .waiting121{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:7px 2px;border-bottom:1px solid #97643840;overflow-wrap:anywhere;font:600 14px/1.3 system-ui}
+#mbody .arena102 .track121:not([open])>div{display:none!important}
+#mbody .arena102 .waiting121{color:#88451f;background:#ffecaa;padding:6px}
+#mbody .arena102 .track121 small{display:block;color:#614c37;font:600 12px/1.3 system-ui}
+#mbody .arena102 .track121 div>span:last-child{color:#1d4f47;text-align:right}
+`
+document.head.append(skin121)
+function eta121(parts,goal){
+ let lo=0,hi=0
+ for(const b of parts)if(b.rate>0)hi=Math.max(hi,Math.ceil((b.cap-b.stored)/b.rate))
+ const enough=t=>parts.reduce((n,b)=>n+Math.floor(Math.min(b.cap,b.stored+b.rate*t)+1e-8),0)>=goal
+ if(!enough(hi))return Infinity
+ while(lo<hi){
+  const mid=Math.floor((lo+hi)/2)
+  if(enough(mid))hi=mid
+  else lo=mid+1
+ }
+ return lo
 }
 
 S = piers67(load());grpBuild(); try { applyDecoMoves("home", DECOR); } catch (e) {}
